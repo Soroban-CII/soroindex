@@ -11,7 +11,9 @@ func TestDefaultLimitsAreUnchanged(t *testing.T) {
 	// flag must parse exactly what every earlier release parsed, so this
 	// test fails if a default is ever moved by accident.
 	got := DefaultLimits()
-	want := Limits{MaxWasmBytes: 1 << 20, MaxSectionBytes: 256 << 10, MaxSections: 10_000, MaxXDRDepth: 500}
+	// MaxTypeEntries and MaxTypeNameLen were added with the type table (#60).
+	want := Limits{MaxWasmBytes: 1 << 20, MaxSectionBytes: 256 << 10, MaxSections: 10_000, MaxXDRDepth: 500,
+		MaxTypeEntries: 10_000, MaxTypeNameLen: 1024}
 	if got != want {
 		t.Fatalf("DefaultLimits() = %+v, want %+v", got, want)
 	}

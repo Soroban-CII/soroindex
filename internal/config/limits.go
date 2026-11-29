@@ -54,11 +54,15 @@ func DefaultLimits() Limits {
 // Sepmeta returns the parser limits, for pkg/sepmeta and for every package
 // that parses Wasm through it.
 func (l Limits) Sepmeta() sepmeta.Limits {
+	d := sepmeta.DefaultLimits()
 	return sepmeta.Limits{
 		MaxWasmBytes:    l.MaxWasmBytes,
 		MaxSectionBytes: l.MaxSectionBytes,
 		MaxSections:     l.MaxSections,
 		MaxXDRDepth:     l.MaxXDRDepth,
+		// The type-table caps have no flag; they keep the shipped defaults.
+		MaxTypeEntries: d.MaxTypeEntries,
+		MaxTypeNameLen: d.MaxTypeNameLen,
 	}
 }
 
