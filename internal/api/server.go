@@ -195,18 +195,12 @@ func (s *Server) dispatch(w http.ResponseWriter, r *http.Request) string {
 	ctx = context.WithValue(ctx, backendKey{}, b)
 	// Add rate limit headers when --rate-limit is set (limit > 0).
 	if s.options.RateLimit > 0 {
+		// Set before the handler runs: headers added after the first write
+		// are never sent.
 		w.Header().Set("RateLimit-Limit", strconv.Itoa(s.options.RateLimit))
-		// remaining is the count after the request was charged; if it went
-		// negative (should not happen since we allowed the request), clamp to 0.
-		remaining := rateLimitRemaining
-		if remaining < 0 {
-			remaining = 0
-		}
-		w.Header().Set("RateLimit-Remaining", string(rune('0'+remaining)))
-		// Reset is the time until the window resets, expressed as a
-		// duration string (e.g. "60s"). The ipLimiter resets per minute.
-		resetDur := time.Duration(rateLimitReset) * time.Second
-		w.Header().Set("RateLimit-Reset", resetDur.Round(time.Second).String())
+		w.Header().Set("RateLimit-Remaining", strconv.Itoa(max(rateLimitRemaining, 0)))
+		// Reset is whole seconds until this peer's one-minute window ends.
+		w.Header().Set("RateLimit-Reset", strconv.FormatInt(max(rateLimitReset-time.Now().Unix(), 0), 10))
 	}
 	r = r.WithContext(ctx)
 	if etagEligible(r.URL.Path) {

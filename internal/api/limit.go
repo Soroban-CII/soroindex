@@ -54,7 +54,6 @@ func (l *ipLimiter) allowN(remote string, limit, cost int, now time.Time) (bool,
 		}
 		l.nextSweep = now.Add(time.Minute)
 	}
-	resetEpoch := l.nextSweep.Unix()
 	w, exists := l.windows[ip]
 	if !exists && len(l.windows) >= 50000 {
 		return false, 0, 0
@@ -69,5 +68,5 @@ func (l *ipLimiter) allowN(remote string, limit, cost int, now time.Time) (bool,
 	}
 	w.used += cost
 	l.windows[ip] = w
-	return true, w.remaining, resetEpoch
+	return true, w.remaining, w.start.Add(time.Minute).Unix()
 }
