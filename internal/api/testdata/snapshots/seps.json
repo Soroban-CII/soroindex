@@ -17,7 +17,10 @@
   ],
   "next_cursor": null,
   "ruleset_versions": {
-    "41": "sep41-v0.5.2"
+    "40": "sep40-v0.1.0",
+    "41": "sep41-v0.5.2",
+    "50": "sep50-v0.1.0",
+    "56": "sep56-v0.1.2"
   },
   "parser_version": "1",
   "as_of_ledger": 5062910

@@ -14,6 +14,33 @@
   "anomalies": [],
   "interface_matches": [
     {
+      "sep": 40,
+      "ruleset_version": "sep40-v0.1.0",
+      "status": "mismatch",
+      "ok_count": 0,
+      "missing": [
+        "assets",
+        "base",
+        "decimals",
+        "lastprice",
+        "price",
+        "prices",
+        "resolution"
+      ],
+      "mismatched": [],
+      "matched_variants": {},
+      "extra": [
+        "emit_once",
+        "__constructor"
+      ],
+      "coverage": {
+        "required_ok": 0,
+        "optional_ok": 0,
+        "extra": 2
+      },
+      "matched_version": null
+    },
+    {
       "sep": 41,
       "ruleset_version": "sep41-v0.5.2",
       "status": "mismatch",
@@ -29,6 +56,84 @@
         "symbol",
         "transfer",
         "transfer_from"
+      ],
+      "mismatched": [],
+      "matched_variants": {},
+      "extra": [
+        "emit_once",
+        "__constructor"
+      ],
+      "coverage": {
+        "required_ok": 0,
+        "optional_ok": 0,
+        "extra": 2
+      },
+      "matched_version": null
+    },
+    {
+      "sep": 50,
+      "ruleset_version": "sep50-v0.1.0",
+      "status": "mismatch",
+      "ok_count": 0,
+      "missing": [
+        "approve",
+        "approve_for_all",
+        "balance",
+        "get_approved",
+        "is_approved_for_all",
+        "name",
+        "owner_of",
+        "symbol",
+        "token_uri",
+        "transfer",
+        "transfer_from"
+      ],
+      "mismatched": [],
+      "matched_variants": {},
+      "extra": [
+        "emit_once",
+        "__constructor"
+      ],
+      "coverage": {
+        "required_ok": 0,
+        "optional_ok": 0,
+        "extra": 2
+      },
+      "matched_version": null
+    },
+    {
+      "sep": 56,
+      "ruleset_version": "sep56-v0.1.2",
+      "status": "mismatch",
+      "ok_count": 0,
+      "missing": [
+        "allowance",
+        "approve",
+        "balance",
+        "burn",
+        "burn_from",
+        "convert_to_assets",
+        "convert_to_shares",
+        "decimals",
+        "deposit",
+        "max_deposit",
+        "max_mint",
+        "max_redeem",
+        "max_withdraw",
+        "mint",
+        "name",
+        "preview_deposit",
+        "preview_mint",
+        "preview_redeem",
+        "preview_withdraw",
+        "query_asset",
+        "redeem",
+        "symbol",
+        "total_assets",
+        "total_supply",
+        "transfer",
+        "transfer_from",
+        "withdraw"
       ],
       "mismatched": [],
       "matched_variants": {},

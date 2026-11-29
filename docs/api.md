@@ -628,7 +628,10 @@ GET /v1/contracts?implements=41&tier=inferred
   "parser_version": "1",
   "tier": "inferred",
   "ruleset_versions": {
-    "41": "sep41-v0.5.2"
+    "40": "sep40-v0.1.0",
+    "41": "sep41-v0.5.2",
+    "50": "sep50-v0.1.0",
+    "56": "sep56-v0.1.2"
   }
 }
 ```
@@ -708,6 +711,28 @@ GET /v1/contracts/CDYAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAACHTU
   "archived": false,
   "claims": [
     {
+      "sep": 40,
+      "declared": false,
+      "inferred": {
+        "status": "mismatch",
+        "ruleset_version": "sep40-v0.1.0",
+        "missing": [
+          "assets",
+          "base",
+          "lastprice",
+          "price",
+          "prices",
+          "resolution"
+        ],
+        "mismatched": [],
+        "matched_version": null
+      },
+      "verified": null,
+      "protocol": false,
+      "source": "interface-match",
+      "anomaly": null
+    },
+    {
       "sep": 41,
       "declared": true,
       "inferred": {
@@ -726,6 +751,167 @@ GET /v1/contracts/CDYAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAACHTU
       },
       "protocol": false,
       "source": "sep47-meta",
+      "anomaly": null
+    },
+    {
+      "sep": 50,
+      "declared": false,
+      "inferred": {
+        "status": "mismatch",
+        "ruleset_version": "sep50-v0.1.0",
+        "missing": [
+          "approve_for_all",
+          "get_approved",
+          "is_approved_for_all",
+          "owner_of",
+          "token_uri"
+        ],
+        "mismatched": [
+          {
+            "fn": "approve",
+            "reason": "types",
+            "expected": {
+              "inputs": [
+                "Address",
+                "Address",
+                "u32",
+                "u32"
+              ],
+              "outputs": []
+            },
+            "actual": {
+              "inputs": [
+                "Address",
+                "Address",
+                "i128",
+                "u32"
+              ],
+              "outputs": []
+            }
+          },
+          {
+            "fn": "balance",
+            "reason": "types",
+            "expected": {
+              "inputs": [
+                "Address"
+              ],
+              "outputs": [
+                "u64"
+              ]
+            },
+            "actual": {
+              "inputs": [
+                "Address"
+              ],
+              "outputs": [
+                "i128"
+              ]
+            }
+          },
+          {
+            "fn": "transfer",
+            "reason": "types",
+            "expected": {
+              "inputs": [
+                "Address",
+                "Address",
+                "u32"
+              ],
+              "outputs": []
+            },
+            "actual": {
+              "inputs": [
+                "Address",
+                "MuxedAddress",
+                "i128"
+              ],
+              "outputs": []
+            }
+          },
+          {
+            "fn": "transfer_from",
+            "reason": "types",
+            "expected": {
+              "inputs": [
+                "Address",
+                "Address",
+                "Address",
+                "u32"
+              ],
+              "outputs": []
+            },
+            "actual": {
+              "inputs": [
+                "Address",
+                "Address",
+                "Address",
+                "i128"
+              ],
+              "outputs": []
+            }
+          }
+        ],
+        "matched_version": null
+      },
+      "verified": null,
+      "protocol": false,
+      "source": "interface-match",
+      "anomaly": null
+    },
+    {
+      "sep": 56,
+      "declared": false,
+      "inferred": {
+        "status": "mismatch",
+        "ruleset_version": "sep56-v0.1.2",
+        "missing": [
+          "convert_to_assets",
+          "convert_to_shares",
+          "deposit",
+          "max_deposit",
+          "max_mint",
+          "max_redeem",
+          "max_withdraw",
+          "preview_deposit",
+          "preview_mint",
+          "preview_redeem",
+          "preview_withdraw",
+          "query_asset",
+          "redeem",
+          "total_assets",
+          "total_supply",
+          "withdraw"
+        ],
+        "mismatched": [
+          {
+            "fn": "mint",
+            "reason": "types",
+            "expected": {
+              "inputs": [
+                "i128",
+                "Address",
+                "Address",
+                "Address"
+              ],
+              "outputs": [
+                "i128"
+              ]
+            },
+            "actual": {
+              "inputs": [
+                "Address",
+                "i128"
+              ],
+              "outputs": []
+            }
+          }
+        ],
+        "matched_version": null
+      },
+      "verified": null,
+      "protocol": false,
+      "source": "interface-match",
       "anomaly": null
     }
   ],
@@ -761,6 +947,28 @@ GET /v1/contracts/CDYAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAPWAU
   "archived": false,
   "claims": [
     {
+      "sep": 40,
+      "declared": false,
+      "inferred": {
+        "status": "mismatch",
+        "ruleset_version": "sep40-v0.1.0",
+        "missing": [
+          "assets",
+          "base",
+          "lastprice",
+          "price",
+          "prices",
+          "resolution"
+        ],
+        "mismatched": [],
+        "matched_version": null
+      },
+      "verified": null,
+      "protocol": false,
+      "source": "interface-match",
+      "anomaly": null
+    },
+    {
       "sep": 41,
       "declared": true,
       "inferred": {
@@ -773,6 +981,167 @@ GET /v1/contracts/CDYAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAPWAU
       "verified": null,
       "protocol": false,
       "source": "sep47-meta",
+      "anomaly": null
+    },
+    {
+      "sep": 50,
+      "declared": false,
+      "inferred": {
+        "status": "mismatch",
+        "ruleset_version": "sep50-v0.1.0",
+        "missing": [
+          "approve_for_all",
+          "get_approved",
+          "is_approved_for_all",
+          "owner_of",
+          "token_uri"
+        ],
+        "mismatched": [
+          {
+            "fn": "approve",
+            "reason": "types",
+            "expected": {
+              "inputs": [
+                "Address",
+                "Address",
+                "u32",
+                "u32"
+              ],
+              "outputs": []
+            },
+            "actual": {
+              "inputs": [
+                "Address",
+                "Address",
+                "i128",
+                "u32"
+              ],
+              "outputs": []
+            }
+          },
+          {
+            "fn": "balance",
+            "reason": "types",
+            "expected": {
+              "inputs": [
+                "Address"
+              ],
+              "outputs": [
+                "u64"
+              ]
+            },
+            "actual": {
+              "inputs": [
+                "Address"
+              ],
+              "outputs": [
+                "i128"
+              ]
+            }
+          },
+          {
+            "fn": "transfer",
+            "reason": "types",
+            "expected": {
+              "inputs": [
+                "Address",
+                "Address",
+                "u32"
+              ],
+              "outputs": []
+            },
+            "actual": {
+              "inputs": [
+                "Address",
+                "MuxedAddress",
+                "i128"
+              ],
+              "outputs": []
+            }
+          },
+          {
+            "fn": "transfer_from",
+            "reason": "types",
+            "expected": {
+              "inputs": [
+                "Address",
+                "Address",
+                "Address",
+                "u32"
+              ],
+              "outputs": []
+            },
+            "actual": {
+              "inputs": [
+                "Address",
+                "Address",
+                "Address",
+                "i128"
+              ],
+              "outputs": []
+            }
+          }
+        ],
+        "matched_version": null
+      },
+      "verified": null,
+      "protocol": false,
+      "source": "interface-match",
+      "anomaly": null
+    },
+    {
+      "sep": 56,
+      "declared": false,
+      "inferred": {
+        "status": "mismatch",
+        "ruleset_version": "sep56-v0.1.2",
+        "missing": [
+          "convert_to_assets",
+          "convert_to_shares",
+          "deposit",
+          "max_deposit",
+          "max_mint",
+          "max_redeem",
+          "max_withdraw",
+          "preview_deposit",
+          "preview_mint",
+          "preview_redeem",
+          "preview_withdraw",
+          "query_asset",
+          "redeem",
+          "total_assets",
+          "total_supply",
+          "withdraw"
+        ],
+        "mismatched": [
+          {
+            "fn": "mint",
+            "reason": "types",
+            "expected": {
+              "inputs": [
+                "i128",
+                "Address",
+                "Address",
+                "Address"
+              ],
+              "outputs": [
+                "i128"
+              ]
+            },
+            "actual": {
+              "inputs": [
+                "Address",
+                "i128"
+              ],
+              "outputs": []
+            }
+          }
+        ],
+        "matched_version": null
+      },
+      "verified": null,
+      "protocol": false,
+      "source": "interface-match",
       "anomaly": null
     }
   ],
@@ -810,6 +1179,28 @@ GET /v1/contracts/CDYAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAALGRU/histo
       "exec_ref": null,
       "claims": [
         {
+          "sep": 40,
+          "declared": false,
+          "inferred": {
+            "status": "mismatch",
+            "ruleset_version": "sep40-v0.1.0",
+            "missing": [
+              "assets",
+              "base",
+              "lastprice",
+              "price",
+              "prices",
+              "resolution"
+            ],
+            "mismatched": [],
+            "matched_version": null
+          },
+          "verified": null,
+          "protocol": false,
+          "source": "interface-match",
+          "anomaly": null
+        },
+        {
           "sep": 41,
           "declared": true,
           "inferred": {
@@ -829,6 +1220,167 @@ GET /v1/contracts/CDYAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAALGRU/histo
           "protocol": false,
           "source": "sep47-meta",
           "anomaly": null
+        },
+        {
+          "sep": 50,
+          "declared": false,
+          "inferred": {
+            "status": "mismatch",
+            "ruleset_version": "sep50-v0.1.0",
+            "missing": [
+              "approve_for_all",
+              "get_approved",
+              "is_approved_for_all",
+              "owner_of",
+              "token_uri"
+            ],
+            "mismatched": [
+              {
+                "fn": "approve",
+                "reason": "types",
+                "expected": {
+                  "inputs": [
+                    "Address",
+                    "Address",
+                    "u32",
+                    "u32"
+                  ],
+                  "outputs": []
+                },
+                "actual": {
+                  "inputs": [
+                    "Address",
+                    "Address",
+                    "i128",
+                    "u32"
+                  ],
+                  "outputs": []
+                }
+              },
+              {
+                "fn": "balance",
+                "reason": "types",
+                "expected": {
+                  "inputs": [
+                    "Address"
+                  ],
+                  "outputs": [
+                    "u64"
+                  ]
+                },
+                "actual": {
+                  "inputs": [
+                    "Address"
+                  ],
+                  "outputs": [
+                    "i128"
+                  ]
+                }
+              },
+              {
+                "fn": "transfer",
+                "reason": "types",
+                "expected": {
+                  "inputs": [
+                    "Address",
+                    "Address",
+                    "u32"
+                  ],
+                  "outputs": []
+                },
+                "actual": {
+                  "inputs": [
+                    "Address",
+                    "MuxedAddress",
+                    "i128"
+                  ],
+                  "outputs": []
+                }
+              },
+              {
+                "fn": "transfer_from",
+                "reason": "types",
+                "expected": {
+                  "inputs": [
+                    "Address",
+                    "Address",
+                    "Address",
+                    "u32"
+                  ],
+                  "outputs": []
+                },
+                "actual": {
+                  "inputs": [
+                    "Address",
+                    "Address",
+                    "Address",
+                    "i128"
+                  ],
+                  "outputs": []
+                }
+              }
+            ],
+            "matched_version": null
+          },
+          "verified": null,
+          "protocol": false,
+          "source": "interface-match",
+          "anomaly": null
+        },
+        {
+          "sep": 56,
+          "declared": false,
+          "inferred": {
+            "status": "mismatch",
+            "ruleset_version": "sep56-v0.1.2",
+            "missing": [
+              "convert_to_assets",
+              "convert_to_shares",
+              "deposit",
+              "max_deposit",
+              "max_mint",
+              "max_redeem",
+              "max_withdraw",
+              "preview_deposit",
+              "preview_mint",
+              "preview_redeem",
+              "preview_withdraw",
+              "query_asset",
+              "redeem",
+              "total_assets",
+              "total_supply",
+              "withdraw"
+            ],
+            "mismatched": [
+              {
+                "fn": "mint",
+                "reason": "types",
+                "expected": {
+                  "inputs": [
+                    "i128",
+                    "Address",
+                    "Address",
+                    "Address"
+                  ],
+                  "outputs": [
+                    "i128"
+                  ]
+                },
+                "actual": {
+                  "inputs": [
+                    "Address",
+                    "i128"
+                  ],
+                  "outputs": []
+                }
+              }
+            ],
+            "matched_version": null
+          },
+          "verified": null,
+          "protocol": false,
+          "source": "interface-match",
+          "anomaly": null
         }
       ]
     },
@@ -838,6 +1390,28 @@ GET /v1/contracts/CDYAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAALGRU/histo
       "to_ledger": null,
       "exec_ref": null,
       "claims": [
+        {
+          "sep": 40,
+          "declared": false,
+          "inferred": {
+            "status": "mismatch",
+            "ruleset_version": "sep40-v0.1.0",
+            "missing": [
+              "assets",
+              "base",
+              "lastprice",
+              "price",
+              "prices",
+              "resolution"
+            ],
+            "mismatched": [],
+            "matched_version": null
+          },
+          "verified": null,
+          "protocol": false,
+          "source": "interface-match",
+          "anomaly": null
+        },
         {
           "sep": 41,
           "declared": true,
@@ -854,6 +1428,169 @@ GET /v1/contracts/CDYAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAALGRU/histo
           "verified": null,
           "protocol": false,
           "source": "sep47-meta",
+          "anomaly": null
+        },
+        {
+          "sep": 50,
+          "declared": false,
+          "inferred": {
+            "status": "mismatch",
+            "ruleset_version": "sep50-v0.1.0",
+            "missing": [
+              "approve_for_all",
+              "get_approved",
+              "is_approved_for_all",
+              "owner_of",
+              "token_uri"
+            ],
+            "mismatched": [
+              {
+                "fn": "approve",
+                "reason": "types",
+                "expected": {
+                  "inputs": [
+                    "Address",
+                    "Address",
+                    "u32",
+                    "u32"
+                  ],
+                  "outputs": []
+                },
+                "actual": {
+                  "inputs": [
+                    "Address",
+                    "Address",
+                    "i128",
+                    "u32"
+                  ],
+                  "outputs": []
+                }
+              },
+              {
+                "fn": "balance",
+                "reason": "types",
+                "expected": {
+                  "inputs": [
+                    "Address"
+                  ],
+                  "outputs": [
+                    "u64"
+                  ]
+                },
+                "actual": {
+                  "inputs": [
+                    "Address"
+                  ],
+                  "outputs": [
+                    "i128"
+                  ]
+                }
+              },
+              {
+                "fn": "transfer",
+                "reason": "types",
+                "expected": {
+                  "inputs": [
+                    "Address",
+                    "Address",
+                    "u32"
+                  ],
+                  "outputs": []
+                },
+                "actual": {
+                  "inputs": [
+                    "Address",
+                    "MuxedAddress",
+                    "i128"
+                  ],
+                  "outputs": []
+                }
+              },
+              {
+                "fn": "transfer_from",
+                "reason": "types",
+                "expected": {
+                  "inputs": [
+                    "Address",
+                    "Address",
+                    "Address",
+                    "u32"
+                  ],
+                  "outputs": []
+                },
+                "actual": {
+                  "inputs": [
+                    "Address",
+                    "Address",
+                    "Address",
+                    "i128"
+                  ],
+                  "outputs": []
+                }
+              }
+            ],
+            "matched_version": null
+          },
+          "verified": null,
+          "protocol": false,
+          "source": "interface-match",
+          "anomaly": null
+        },
+        {
+          "sep": 56,
+          "declared": false,
+          "inferred": {
+            "status": "mismatch",
+            "ruleset_version": "sep56-v0.1.2",
+            "missing": [
+              "burn",
+              "burn_from",
+              "convert_to_assets",
+              "convert_to_shares",
+              "deposit",
+              "max_deposit",
+              "max_mint",
+              "max_redeem",
+              "max_withdraw",
+              "preview_deposit",
+              "preview_mint",
+              "preview_redeem",
+              "preview_withdraw",
+              "query_asset",
+              "redeem",
+              "total_assets",
+              "total_supply",
+              "withdraw"
+            ],
+            "mismatched": [
+              {
+                "fn": "mint",
+                "reason": "types",
+                "expected": {
+                  "inputs": [
+                    "i128",
+                    "Address",
+                    "Address",
+                    "Address"
+                  ],
+                  "outputs": [
+                    "i128"
+                  ]
+                },
+                "actual": {
+                  "inputs": [
+                    "Address",
+                    "i128"
+                  ],
+                  "outputs": []
+                }
+              }
+            ],
+            "matched_version": null
+          },
+          "verified": null,
+          "protocol": false,
+          "source": "interface-match",
           "anomaly": null
         }
       ]
@@ -907,6 +1644,40 @@ GET /v1/wasm/2cf19ac29ba8a9f53eda71c1b15a322d7704db28ed8d98d9e77ea8ce22fa5880
   "anomalies": [],
   "interface_matches": [
     {
+      "sep": 40,
+      "ruleset_version": "sep40-v0.1.0",
+      "status": "mismatch",
+      "ok_count": 1,
+      "missing": [
+        "assets",
+        "base",
+        "lastprice",
+        "price",
+        "prices",
+        "resolution"
+      ],
+      "mismatched": [],
+      "matched_variants": {},
+      "extra": [
+        "mint",
+        "name",
+        "symbol",
+        "approve",
+        "balance",
+        "upgrade",
+        "transfer",
+        "allowance",
+        "__constructor",
+        "transfer_from"
+      ],
+      "coverage": {
+        "required_ok": 1,
+        "optional_ok": 0,
+        "extra": 10
+      },
+      "matched_version": null
+    },
+    {
       "sep": 41,
       "ruleset_version": "sep41-v0.5.2",
       "status": "partial",
@@ -928,6 +1699,182 @@ GET /v1/wasm/2cf19ac29ba8a9f53eda71c1b15a322d7704db28ed8d98d9e77ea8ce22fa5880
         "required_ok": 8,
         "optional_ok": 0,
         "extra": 3
+      },
+      "matched_version": null
+    },
+    {
+      "sep": 50,
+      "ruleset_version": "sep50-v0.1.0",
+      "status": "mismatch",
+      "ok_count": 2,
+      "missing": [
+        "approve_for_all",
+        "get_approved",
+        "is_approved_for_all",
+        "owner_of",
+        "token_uri"
+      ],
+      "mismatched": [
+        {
+          "fn": "approve",
+          "reason": "types",
+          "expected": {
+            "inputs": [
+              "Address",
+              "Address",
+              "u32",
+              "u32"
+            ],
+            "outputs": []
+          },
+          "actual": {
+            "inputs": [
+              "Address",
+              "Address",
+              "i128",
+              "u32"
+            ],
+            "outputs": []
+          }
+        },
+        {
+          "fn": "balance",
+          "reason": "types",
+          "expected": {
+            "inputs": [
+              "Address"
+            ],
+            "outputs": [
+              "u64"
+            ]
+          },
+          "actual": {
+            "inputs": [
+              "Address"
+            ],
+            "outputs": [
+              "i128"
+            ]
+          }
+        },
+        {
+          "fn": "transfer",
+          "reason": "types",
+          "expected": {
+            "inputs": [
+              "Address",
+              "Address",
+              "u32"
+            ],
+            "outputs": []
+          },
+          "actual": {
+            "inputs": [
+              "Address",
+              "MuxedAddress",
+              "i128"
+            ],
+            "outputs": []
+          }
+        },
+        {
+          "fn": "transfer_from",
+          "reason": "types",
+          "expected": {
+            "inputs": [
+              "Address",
+              "Address",
+              "Address",
+              "u32"
+            ],
+            "outputs": []
+          },
+          "actual": {
+            "inputs": [
+              "Address",
+              "Address",
+              "Address",
+              "i128"
+            ],
+            "outputs": []
+          }
+        }
+      ],
+      "matched_variants": {},
+      "extra": [
+        "mint",
+        "upgrade",
+        "decimals",
+        "allowance",
+        "__constructor"
+      ],
+      "coverage": {
+        "required_ok": 2,
+        "optional_ok": 0,
+        "extra": 5
+      },
+      "matched_version": null
+    },
+    {
+      "sep": 56,
+      "ruleset_version": "sep56-v0.1.2",
+      "status": "mismatch",
+      "ok_count": 8,
+      "missing": [
+        "burn",
+        "burn_from",
+        "convert_to_assets",
+        "convert_to_shares",
+        "deposit",
+        "max_deposit",
+        "max_mint",
+        "max_redeem",
+        "max_withdraw",
+        "preview_deposit",
+        "preview_mint",
+        "preview_redeem",
+        "preview_withdraw",
+        "query_asset",
+        "redeem",
+        "total_assets",
+        "total_supply",
+        "withdraw"
+      ],
+      "mismatched": [
+        {
+          "fn": "mint",
+          "reason": "types",
+          "expected": {
+            "inputs": [
+              "i128",
+              "Address",
+              "Address",
+              "Address"
+            ],
+            "outputs": [
+              "i128"
+            ]
+          },
+          "actual": {
+            "inputs": [
+              "Address",
+              "i128"
+            ],
+            "outputs": []
+          }
+        }
+      ],
+      "matched_variants": {
+        "transfer.inputs[1]": "MuxedAddress"
+      },
+      "extra": [
+        "upgrade",
+        "__constructor"
+      ],
+      "coverage": {
+        "required_ok": 8,
+        "optional_ok": 0,
+        "extra": 2
       },
       "matched_version": null
     }
