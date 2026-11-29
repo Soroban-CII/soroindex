@@ -5,6 +5,7 @@ import (
 	"encoding/json"
 	"net/http"
 	"net/http/httptest"
+	"net/url"
 	"path/filepath"
 	"strings"
 	"testing"
@@ -65,6 +66,9 @@ func newFuzzServer(tb testing.TB) *Server {
 	return s
 }
 
+// fuzzRequest sends GET path. Callers path-escape fuzzed segments, so any
+// fuzzed value reaches the router as data instead of making NewRequest panic
+// on an invalid escape such as "%0X".
 func fuzzRequest(s *Server, path string) *httptest.ResponseRecorder {
 	w := httptest.NewRecorder()
 	s.ServeHTTP(w, httptest.NewRequest(http.MethodGet, path, nil))
@@ -142,7 +146,7 @@ func FuzzContractByID(f *testing.F) {
 		if !utf8.ValidString(id) || containsHTTPSep(id) {
 			t.Skip()
 		}
-		w := fuzzRequest(s, "/v1/contracts/"+id)
+		w := fuzzRequest(s, "/v1/contracts/"+url.PathEscape(id))
 		checkResponse(t, w.Body.String(), w.Code)
 	})
 }
@@ -161,7 +165,7 @@ func FuzzWasmByHash(f *testing.F) {
 		if !utf8.ValidString(hash) || containsHTTPSep(hash) {
 			t.Skip()
 		}
-		w := fuzzRequest(s, "/v1/wasm/"+hash)
+		w := fuzzRequest(s, "/v1/wasm/"+url.PathEscape(hash))
 		checkResponse(t, w.Body.String(), w.Code)
 	})
 }
@@ -178,7 +182,7 @@ func FuzzContractHistoryID(f *testing.F) {
 		if !utf8.ValidString(id) || containsHTTPSep(id) {
 			t.Skip()
 		}
-		w := fuzzRequest(s, "/v1/contracts/"+id+"/history")
+		w := fuzzRequest(s, "/v1/contracts/"+url.PathEscape(id)+"/history")
 		checkResponse(t, w.Body.String(), w.Code)
 	})
 }
