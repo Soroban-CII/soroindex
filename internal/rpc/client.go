@@ -54,6 +54,13 @@ func (e *HTTPError) Error() string { return fmt.Sprintf("%s: status %d", ErrHTTP
 // Is makes errors.Is(err, ErrHTTP) true for any *HTTPError.
 func (e *HTTPError) Is(t error) bool { return t == ErrHTTP }
 
+// DefaultMaxResponseBytes is the largest response body the client reads when
+// Config.MaxResponseBytes is zero. It is exported because it also bounds
+// every base64 XDR string the indexer can see: no single field of a response
+// can be longer than the whole body, so an operator-configured XDR string
+// limit is validated against it.
+const DefaultMaxResponseBytes int64 = 256 << 20
+
 // Config holds client settings. Zero fields take the defaults shown.
 type Config struct {
 	URL              string
@@ -66,21 +73,36 @@ type Config struct {
 	MaxJSONDepth     int           // max nesting of objects and arrays; default 64
 	HTTPClient       *http.Client  // default: a client with no overall timeout (Timeout applies per attempt)
 	Logger           *slog.Logger  // default: slog.Default()
+	// AuthHeaderName and AuthHeaderValue add an authenticated header to every
+	// request. AuthHeaderValue is never logged, returned in errors, or stored.
+	// Both must be set or both must be empty.
+	AuthHeaderName  string
+	AuthHeaderValue string
 }
 
 // Client is safe for concurrent use.
 type Client struct {
-	cfg    Config
-	sem    chan struct{}
-	nextID atomic.Uint64
+	cfg     Config
+	sem     chan struct{}
+	nextID  atomic.Uint64
+	retries atomic.Int64
 	// sleep waits for d or until ctx ends; replaced in tests.
 	sleep func(ctx context.Context, d time.Duration) error
 }
+
+// RetryCount returns the cumulative number of RPC retry events since the
+// client was created. Each element of this count is one fired retry (a
+// sleep before a re-attempt), not an initial attempt. The value is safe
+// to read from any goroutine and excludes all credential and payload content.
+func (c *Client) RetryCount() int64 { return c.retries.Load() }
 
 // New returns a Client. It does no I/O.
 func New(cfg Config) (*Client, error) {
 	if cfg.URL == "" {
 		return nil, errors.New("rpc: URL is required")
+	}
+	if (cfg.AuthHeaderName == "") != (cfg.AuthHeaderValue == "") {
+		return nil, errors.New("rpc: AuthHeaderName and AuthHeaderValue must both be set or both be empty")
 	}
 	if cfg.Timeout <= 0 {
 		cfg.Timeout = 30 * time.Second
@@ -98,7 +120,7 @@ func New(cfg Config) (*Client, error) {
 		cfg.MaxBackoff = 10 * time.Second
 	}
 	if cfg.MaxResponseBytes <= 0 {
-		cfg.MaxResponseBytes = 256 << 20
+		cfg.MaxResponseBytes = DefaultMaxResponseBytes
 	}
 	if cfg.MaxJSONDepth <= 0 {
 		cfg.MaxJSONDepth = 64
@@ -170,6 +192,7 @@ func (c *Client) call(ctx context.Context, method string, params, out any) error
 		if retryAfter > wait {
 			wait = min(retryAfter, c.cfg.MaxBackoff)
 		}
+		c.retries.Add(1)
 		c.cfg.Logger.LogAttrs(ctx, slog.LevelWarn, "rpc retry",
 			slog.String("method", method), slog.Int("attempt", attempt),
 			slog.Duration("wait", wait), slog.String("err", lastErr.Error()))
@@ -201,6 +224,9 @@ func (c *Client) attempt(ctx context.Context, method string, id uint64, body []b
 	}
 	req.Header.Set("Content-Type", "application/json")
 	req.Header.Set("Accept", "application/json")
+	if c.cfg.AuthHeaderName != "" {
+		req.Header.Set(c.cfg.AuthHeaderName, c.cfg.AuthHeaderValue)
+	}
 
 	resp, err := c.cfg.HTTPClient.Do(req)
 	if err != nil {

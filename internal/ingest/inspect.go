@@ -8,6 +8,7 @@ import (
 	"errors"
 	"sort"
 
+	"github.com/Soroban-CII/soroindex/internal/match"
 	"github.com/Soroban-CII/soroindex/internal/store"
 	"github.com/Soroban-CII/soroindex/pkg/sepmeta"
 )
@@ -26,6 +27,9 @@ type Evidence struct {
 	ParseStatus   string              `json:"parse_status"`
 	ParseError    *string             `json:"parse_error"`
 	ParserVersion string              `json:"parser_version"`
+	// InterfaceVersion is from contractenvmetav0, as in store.WasmDetail.
+	InterfaceVersion    *uint32 `json:"interface_version"`
+	InterfacePrerelease *uint32 `json:"interface_prerelease"`
 }
 
 // Inspect analyzes code the way the indexer does and returns the rows it
@@ -40,7 +44,8 @@ func (ix *Indexer) Inspect(ctx context.Context, code []byte) (Evidence, error) {
 		return Evidence{}, err
 	}
 	e := Evidence{Hash: hash, Meta: json.RawMessage("null"), Claims: []store.WasmClaim{}, Anomalies: []store.WasmAnomaly{}, Matches: []store.WasmMatch{},
-		ParseStatus: a.wasm.ParseStatus, ParserVersion: a.wasm.ParserVersion}
+		ParseStatus: a.wasm.ParseStatus, ParserVersion: a.wasm.ParserVersion,
+		InterfaceVersion: a.wasm.InterfaceVersion, InterfacePrerelease: a.wasm.InterfacePrerelease}
 	if a.wasm.MetaJSON != "" {
 		if !json.Valid([]byte(a.wasm.MetaJSON)) {
 			return Evidence{}, errors.New("inspect: metadata did not encode as JSON")
@@ -92,13 +97,28 @@ func (ix *Indexer) Inspect(ctx context.Context, code []byte) (Evidence, error) {
 	sort.Slice(e.Anomalies, func(i, j int) bool { return e.Anomalies[i].RawToken < e.Anomalies[j].RawToken })
 
 	var fns []sepmeta.FnSig
-	haveFns := ix.Versions != nil && a.wasm.FunctionsJSON != "" && json.Unmarshal([]byte(a.wasm.FunctionsJSON), &fns) == nil
+	haveFns := a.wasm.FunctionsJSON != "" && json.Unmarshal([]byte(a.wasm.FunctionsJSON), &fns) == nil
+	ruleMap := map[int]match.RuleFile{}
+	for _, rf := range ix.Rules {
+		ruleMap[rf.SEP] = rf
+	}
 	for _, m := range a.matches {
 		wm := store.WasmMatch{SEP: m.SEP, RulesetVersion: m.RulesetVersion, Status: m.Status, OKCount: m.OKCount,
 			Missing: json.RawMessage(m.MissingJSON), Mismatched: json.RawMessage(m.MismatchedJSON), MatchedVariants: json.RawMessage(m.MatchedVariantsJSON)}
 		if haveFns && m.Status != "no_spec" {
-			if v := ix.Versions(m.SEP, fns); v != "" {
-				wm.MatchedVersion = &v
+			if ix.Versions != nil {
+				if v := ix.Versions(m.SEP, fns); v != "" {
+					wm.MatchedVersion = &v
+				}
+			}
+			if rf, ok := ruleMap[m.SEP]; ok {
+				res := ix.Matcher.Match(fns, rf)
+				wm.Extra = res.Extra
+				wm.Coverage = &store.CoverageSummary{
+					RequiredOK: res.Coverage.RequiredOK,
+					OptionalOK: res.Coverage.OptionalOK,
+					Extra:      res.Coverage.Extra,
+				}
 			}
 		}
 		e.Matches = append(e.Matches, wm)

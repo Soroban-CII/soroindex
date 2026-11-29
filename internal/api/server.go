@@ -10,6 +10,7 @@ import (
 	"net/http"
 	"net/url"
 	"strconv"
+	"strings"
 	"time"
 
 	"github.com/Soroban-CII/soroindex/internal/match"
@@ -33,12 +34,18 @@ type Backend struct {
 // Options binds one or more read-only networks to a server. Set Networks to
 // serve several; Store, Network and RPC are the single-network shorthand.
 type Options struct {
-	Store     *store.Store
-	Network   string
-	RPC       LatestLedger
-	Networks  map[string]Backend
-	RateLimit int
-	Rulesets  map[int]string
+	Store              *store.Store
+	Network            string
+	RPC                LatestLedger
+	Networks           map[string]Backend
+	RateLimit          int
+	Rulesets           map[int]string
+	CORSAllowedOrigins []string
+	// Metrics serves request counts and latency histograms at /metrics.
+	// It is off by default: the path is not part of the fixed /v1 surface.
+	Metrics bool
+	// Logger receives one access line per request; nil uses slog.Default.
+	Logger *slog.Logger
 }
 
 // Server is an HTTP handler with bounded request contexts.
@@ -46,11 +53,21 @@ type Server struct {
 	options  Options
 	versions match.Versions // current and historical rule files, for matched_version
 	mux      *http.ServeMux
-	limiter  ipLimiter
+	limiter  *ipLimiter
 	backends map[string]Backend
+	metrics  metrics
 }
 
 type backendKey struct{}
+
+type gzipKey struct{}
+
+type testTickerIntervalKeyType struct{}
+
+// TestTickerIntervalKey shortens the ticker interval of streaming handlers
+// when set in a request context. Only tests set it; this package's and
+// pkg/client's tests both need it, so it is exported.
+var TestTickerIntervalKey = testTickerIntervalKeyType{}
 
 func backendFrom(ctx context.Context) Backend {
 	b, _ := ctx.Value(backendKey{}).(Backend)
@@ -61,6 +78,11 @@ func backendFrom(ctx context.Context) Backend {
 func New(o Options) (*Server, error) {
 	if o.RateLimit < 0 {
 		return nil, errors.New("api: rate-limit must not be negative")
+	}
+	for _, origin := range o.CORSAllowedOrigins {
+		if err := validateCORSOrigin(origin); err != nil {
+			return nil, err
+		}
 	}
 	if len(o.Networks) == 0 {
 		o.Networks = map[string]Backend{o.Network: {Store: o.Store, Network: o.Network, RPC: o.RPC}}
@@ -88,7 +110,8 @@ func New(o Options) (*Server, error) {
 	if err != nil {
 		return nil, err
 	}
-	s := &Server{options: o, versions: versions, mux: http.NewServeMux(), backends: o.Networks}
+	limiter := newIPLimiter()
+	s := &Server{options: o, versions: versions, mux: http.NewServeMux(), backends: o.Networks, limiter: limiter}
 	s.mux.HandleFunc("GET /v1/health", s.health)
 	s.mux.HandleFunc("GET /v1/contracts", s.contracts)
 	s.mux.HandleFunc("GET /contracts", s.contracts)
@@ -118,31 +141,39 @@ func validateBackend(name string, b Backend) error {
 	return nil
 }
 
-// ServeHTTP adds GET CORS, selects the network and bounds the request context
+// dispatch adds GET CORS, selects the network and bounds the request context
 // before dispatching. A network query parameter is removed before handlers
 // see it, so handlers that reject unknown query parameters still work.
-func (s *Server) ServeHTTP(w http.ResponseWriter, r *http.Request) {
-	w.Header().Set("Access-Control-Allow-Origin", "*")
-	w.Header().Set("Access-Control-Allow-Methods", "GET, OPTIONS")
+func (s *Server) dispatch(w http.ResponseWriter, r *http.Request) string {
+	corsAllowed := s.setCORSHeaders(w, r)
 	if r.Method == http.MethodOptions {
+		if len(s.options.CORSAllowedOrigins) > 0 {
+			w.Header().Add("Vary", "Access-Control-Request-Method")
+			w.Header().Add("Vary", "Access-Control-Request-Headers")
+			if corsAllowed {
+				if requestedHeaders := r.Header.Get("Access-Control-Request-Headers"); requestedHeaders != "" {
+					w.Header().Set("Access-Control-Allow-Headers", requestedHeaders)
+				}
+			}
+		}
 		w.WriteHeader(http.StatusNoContent)
-		return
+		return ""
 	}
 	if r.Method != http.MethodGet {
 		w.Header().Set("Allow", "GET, OPTIONS")
 		writeError(w, http.StatusMethodNotAllowed, "bad_request", "only GET is supported")
-		return
+		return ""
 	}
 	q, err := url.ParseQuery(r.URL.RawQuery)
 	if err != nil {
 		writeError(w, http.StatusBadRequest, "bad_request", "invalid query")
-		return
+		return ""
 	}
 	network := ""
 	if values, ok := q["network"]; ok {
 		if len(values) != 1 || values[0] == "" {
 			writeError(w, http.StatusBadRequest, "bad_request", "network must be given once")
-			return
+			return ""
 		}
 		network = values[0]
 		q.Del("network")
@@ -151,17 +182,64 @@ func (s *Server) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	b, err := s.selectBackend(network)
 	if err != nil {
 		writeError(w, http.StatusBadRequest, "bad_request", err.Error())
-		return
+		return ""
 	}
-	if !s.limiter.allowN(r.RemoteAddr, s.options.RateLimit, lookupCost(r.URL.Path, q), time.Now()) {
+	rateLimitAllowed, rateLimitRemaining, rateLimitReset := s.limiter.allowN(r.RemoteAddr, s.options.RateLimit, lookupCost(r.URL.Path, q), time.Now())
+	if !rateLimitAllowed {
 		w.Header().Set("Retry-After", "60")
 		writeError(w, http.StatusTooManyRequests, "rate_limited", "request limit exceeded")
-		return
+		return ""
 	}
 	ctx, cancel := context.WithTimeout(r.Context(), 15*time.Second)
 	defer cancel()
 	ctx = context.WithValue(ctx, backendKey{}, b)
-	s.mux.ServeHTTP(w, r.WithContext(ctx))
+	// Add rate limit headers when --rate-limit is set (limit > 0).
+	if s.options.RateLimit > 0 {
+		// Set before the handler runs: headers added after the first write
+		// are never sent.
+		w.Header().Set("RateLimit-Limit", strconv.Itoa(s.options.RateLimit))
+		w.Header().Set("RateLimit-Remaining", strconv.Itoa(max(rateLimitRemaining, 0)))
+		// Reset is whole seconds until this peer's one-minute window ends.
+		w.Header().Set("RateLimit-Reset", strconv.FormatInt(max(rateLimitReset-time.Now().Unix(), 0), 10))
+	}
+	r = r.WithContext(ctx)
+	if etagEligible(r.URL.Path) {
+		s.serveTagged(w, r, b, s.mux)
+		return r.Pattern
+	}
+	s.mux.ServeHTTP(w, r)
+	return r.Pattern
+}
+
+func (s *Server) setCORSHeaders(w http.ResponseWriter, r *http.Request) bool {
+	if len(s.options.CORSAllowedOrigins) == 0 {
+		w.Header().Set("Access-Control-Allow-Origin", "*")
+		w.Header().Set("Access-Control-Allow-Methods", "GET, OPTIONS")
+		return true
+	}
+	w.Header().Add("Vary", "Origin")
+	origins := r.Header.Values("Origin")
+	if len(origins) != 1 {
+		return false
+	}
+	for _, allowed := range s.options.CORSAllowedOrigins {
+		if origins[0] == allowed {
+			w.Header().Set("Access-Control-Allow-Origin", origins[0])
+			w.Header().Set("Access-Control-Allow-Methods", "GET, OPTIONS")
+			return true
+		}
+	}
+	return false
+}
+
+func validateCORSOrigin(origin string) error {
+	u, err := url.Parse(origin)
+	if err != nil || (u.Scheme != "http" && u.Scheme != "https") || u.Host == "" ||
+		u.Hostname() == "" || strings.TrimSpace(origin) != origin || u.User != nil ||
+		u.Opaque != "" || u.Path != "" || u.RawQuery != "" || u.Fragment != "" {
+		return fmt.Errorf("api: invalid CORS origin %q: expected an http(s) origin without a path", origin)
+	}
+	return nil
 }
 
 func (s *Server) selectBackend(network string) (Backend, error) {
@@ -267,11 +345,6 @@ func writeError(w http.ResponseWriter, status int, code, message string) {
 // Last-Event-ID header is also supported for automatic resume.
 // The stream sends events with id=<ledger> and data=<JSON VersionChange>.
 // Connection limits and idle timeouts are enforced by the HTTP server settings.
-type testTickerIntervalKeyType struct{}
-
-// TestTickerIntervalKey is a context key for overriding the SSE ticker interval in tests.
-var TestTickerIntervalKey = testTickerIntervalKeyType{}
-
 func (s *Server) upgradesSSE(w http.ResponseWriter, r *http.Request) {
 	// Only allow GET.
 	if r.Method != http.MethodGet {

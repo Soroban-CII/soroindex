@@ -36,6 +36,21 @@ type LedgerHasher interface {
 	LedgerHash(ctx context.Context, seq uint32) (string, error)
 }
 
+// BatchMetrics summarises one committed batch. Fields are zeroed when
+// caughtUp is true (no batch was processed in that Progress call).
+//
+// Units:
+//   - Duration: wall-clock time from the first Source.Fetch call to the end
+//     of the transaction commit, in nanoseconds (access via time.Duration).
+//   - FactsProcessed: number of ledgers committed in this batch.
+//   - RPCRetries: RPC retry events fired during the batch. Only populated
+//     when Loop.RetryCounter is non-nil; excludes credentials and payloads.
+type BatchMetrics struct {
+	Duration       time.Duration
+	FactsProcessed int
+	RPCRetries     int64
+}
+
 // Source supplies consecutive ledger batches and fresh retention/tip observations.
 type Source interface {
 	Window(context.Context) (ingest.Window, error)
@@ -49,10 +64,20 @@ type Loop struct {
 	Apply            func(context.Context, *store.Tx, ingest.ContractFacts) error
 	RetryWasmFetches func(context.Context, *store.Tx) (int, int, error)
 	StartLedger      uint32
-	Follow           bool
-	Interval         time.Duration
+	// StopLedger, when non-zero, causes Run to exit nil after committing this
+	// ledger. It must not be less than StartLedger. A value of 0 means no limit.
+	StopLedger uint32
+	Follow     bool
+	Interval   time.Duration
+	// RetryCounter, if non-nil, is called once before and once after a batch
+	// to populate BatchMetrics.RPCRetries. It must be safe for concurrent use.
+	RetryCounter func() int64
+	// VerifyBatch, when non-nil, is called with each fetched batch before it
+	// commits. Return an error to halt the loop without writing anything.
+	VerifyBatch func(ctx context.Context, b ingest.Batch) error
 	// Progress runs after a batch commits or a fresh tip confirms caught_up.
-	Progress func(last, latest uint32, caughtUp bool)
+	// m is zeroed when caughtUp is true (no batch was processed).
+	Progress func(last, latest uint32, caughtUp bool, m BatchMetrics)
 	// Prefetch, when set, runs after a batch is fetched and before its
 	// transaction opens (Wasm fetch and analysis on a bounded pool). It
 	// writes nothing; a cancelled prefetch leaves last_ledger unchanged.
@@ -72,6 +97,10 @@ func (l *Loop) Run(ctx context.Context) error {
 	if l.Interval < 0 {
 		return errors.New("sync: interval must be positive")
 	}
+	// Validate stop before any network contact so the caller hears about it immediately.
+	if l.StopLedger > 0 && l.StartLedger > 0 && l.StopLedger < l.StartLedger {
+		return fmt.Errorf("sync: --stop-ledger %d is less than --start-ledger %d", l.StopLedger, l.StartLedger)
+	}
 	interval := l.Interval
 	if interval == 0 {
 		interval = 5 * time.Second
@@ -79,6 +108,10 @@ func (l *Loop) Run(ctx context.Context) error {
 	last, err := l.lastLedger(ctx)
 	if err != nil {
 		return err
+	}
+	// Already at or past the stop point (e.g. database was pre-seeded).
+	if l.StopLedger > 0 && last >= l.StopLedger {
+		return nil
 	}
 	checked := false // the hash checkpoint is compared once, before the first write
 	protocol, haveProtocol, err := l.Store.LastProtocol(ctx)
@@ -113,7 +146,7 @@ func (l *Loop) Run(ctx context.Context) error {
 		}
 		if last == w.Latest {
 			if l.Progress != nil {
-				l.Progress(last, w.Latest, true)
+				l.Progress(last, w.Latest, true, BatchMetrics{})
 			}
 			if !l.Follow {
 				return nil
@@ -127,6 +160,13 @@ func (l *Loop) Run(ctx context.Context) error {
 			}
 			continue
 		}
+
+		var retriesBefore int64
+		if l.RetryCounter != nil {
+			retriesBefore = l.RetryCounter()
+		}
+		fetchStart := time.Now()
+
 		b, err := l.Source.Fetch(ctx, last+1)
 		if err != nil {
 			return err
@@ -136,6 +176,20 @@ func (l *Loop) Run(ctx context.Context) error {
 		}
 		if b.To > b.Latest {
 			return fmt.Errorf("sync: batch %d exceeds latest %d", b.To, b.Latest)
+		}
+		// Truncate the batch at StopLedger so we never commit past it.
+		if l.StopLedger > 0 && b.To > l.StopLedger {
+			n := l.StopLedger - b.From + 1
+			b.Facts = b.Facts[:n]
+			if len(b.Hashes) > int(n) {
+				b.Hashes = b.Hashes[:n]
+			}
+			b.To = l.StopLedger
+		}
+		if l.VerifyBatch != nil {
+			if err := l.VerifyBatch(ctx, b); err != nil {
+				return err
+			}
 		}
 		if l.Prefetch != nil {
 			if err := l.Prefetch(ctx, b); err != nil {
@@ -155,8 +209,16 @@ func (l *Loop) Run(ctx context.Context) error {
 			protocol, haveProtocol = f.Protocol, true
 		}
 		last = b.To
+
 		if l.Progress != nil {
-			l.Progress(last, b.Latest, false)
+			m := BatchMetrics{
+				Duration:       time.Since(fetchStart),
+				FactsProcessed: len(b.Facts),
+			}
+			if l.RetryCounter != nil {
+				m.RPCRetries = l.RetryCounter() - retriesBefore
+			}
+			l.Progress(last, b.Latest, false, m)
 		}
 		// Retry queued Wasm fetches after each batch in a separate transaction.
 		if l.RetryWasmFetches != nil {
@@ -165,12 +227,16 @@ func (l *Loop) Run(ctx context.Context) error {
 				return fmt.Errorf("begin retry transaction: %w", err)
 			}
 			if _, _, err := l.RetryWasmFetches(ctx, tx); err != nil {
-				_ = tx.Rollback()
+				_ = tx.Rollback() // the retry error is the one to report
 				return fmt.Errorf("retry wasm fetches: %w", err)
 			}
 			if err := tx.Commit(); err != nil {
 				return fmt.Errorf("commit retry transaction: %w", err)
 			}
+		}
+		// Exit cleanly once the stop point is committed.
+		if l.StopLedger > 0 && last >= l.StopLedger {
+			return nil
 		}
 		// Window calls getLatestLedger again before any caught_up report.
 	}

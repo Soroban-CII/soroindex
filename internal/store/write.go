@@ -104,9 +104,14 @@ type WasmRow struct {
 	SEPEntryCount   int
 	MetaJSON        string // JSON array of {"key","value"}; "" for NULL
 	FunctionsJSON   string // JSON array of sepmeta.FnSig; "" for NULL
-	ParseStatus     string
-	ParseError      string
-	ParserVersion   string
+	// InterfaceVersion and InterfacePrerelease are from contractenvmetav0.
+	// nil means the section is absent or unreadable, which is stored as
+	// NULL, never as 0.
+	InterfaceVersion    *uint32
+	InterfacePrerelease *uint32
+	ParseStatus         string
+	ParseError          string
+	ParserVersion       string
 }
 
 // UpsertWasm inserts or updates a Wasm row. first_seen_ledger keeps the
@@ -115,8 +120,8 @@ type WasmRow struct {
 // (CLAUDE.md §5.9).
 func (t *Tx) UpsertWasm(ctx context.Context, w WasmRow) error {
 	return t.exec(ctx, "upsert wasm "+w.Hash, `
-INSERT INTO wasm (hash, size_bytes, first_seen_ledger, has_meta, has_spec, sep_entry_count, meta_json, functions_json, parse_status, parse_error, parser_version)
-VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+INSERT INTO wasm (hash, size_bytes, first_seen_ledger, has_meta, has_spec, sep_entry_count, meta_json, functions_json, interface_version, interface_prerelease, parse_status, parse_error, parser_version)
+VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
 ON CONFLICT (hash) DO UPDATE SET
   first_seen_ledger = CASE
     WHEN wasm.first_seen_ledger IS NULL THEN excluded.first_seen_ledger
@@ -128,11 +133,14 @@ ON CONFLICT (hash) DO UPDATE SET
   sep_entry_count = CASE WHEN excluded.parse_status = 'archived' THEN wasm.sep_entry_count ELSE excluded.sep_entry_count END,
   meta_json       = CASE WHEN excluded.parse_status = 'archived' THEN wasm.meta_json       ELSE excluded.meta_json END,
   functions_json  = CASE WHEN excluded.parse_status = 'archived' THEN wasm.functions_json  ELSE excluded.functions_json END,
+  interface_version    = CASE WHEN excluded.parse_status = 'archived' THEN wasm.interface_version    ELSE excluded.interface_version END,
+  interface_prerelease = CASE WHEN excluded.parse_status = 'archived' THEN wasm.interface_prerelease ELSE excluded.interface_prerelease END,
   parse_error     = CASE WHEN excluded.parse_status = 'archived' AND wasm.parse_status <> 'archived' THEN wasm.parse_error ELSE excluded.parse_error END,
   parser_version  = CASE WHEN excluded.parse_status = 'archived' AND wasm.parse_status <> 'archived' THEN wasm.parser_version ELSE excluded.parser_version END,
   parse_status    = CASE WHEN excluded.parse_status = 'archived' AND wasm.parse_status <> 'archived' THEN wasm.parse_status ELSE excluded.parse_status END`,
 		w.Hash, nullInt(w.SizeBytes, w.ParseStatus != "archived"), nullLedger(w.FirstSeenLedger), w.HasMeta, w.HasSpec, w.SEPEntryCount,
-		nullStr(w.MetaJSON), nullStr(w.FunctionsJSON), w.ParseStatus, nullStr(w.ParseError), w.ParserVersion)
+		nullStr(w.MetaJSON), nullStr(w.FunctionsJSON), nullUint32(w.InterfaceVersion), nullUint32(w.InterfacePrerelease),
+		w.ParseStatus, nullStr(w.ParseError), w.ParserVersion)
 }
 
 // ClaimRow is one wasm_claims row.
@@ -234,16 +242,27 @@ type ContractRow struct {
 	SACAsset        string
 	CreatedLedger   uint32 // 0 for unknown
 	UpdatedLedger   uint32
+	LiveUntilLedger *uint32 // NULL if not yet observed
 	Archived        bool
+	// CreatedTxHash and CreatedSourceAccount carry provenance from the ingest
+	// layer to SetVersion. They are not persisted to the contracts table.
+	CreatedTxHash        string
+	CreatedSourceAccount string
 }
 
 // UpsertContract writes a contract's current state. created_ledger keeps
 // the first known value; updated_ledger never moves backwards, so replaying
-// an older batch cannot regress it.
+// an older batch cannot regress it. live_until_ledger keeps the highest value
+// seen: a TTL extension never shrinks it, and a row without a TTL keeps the
+// stored value.
 func (t *Tx) UpsertContract(ctx context.Context, c ContractRow) error {
+	var liveUntil any
+	if c.LiveUntilLedger != nil {
+		liveUntil = *c.LiveUntilLedger
+	}
 	return t.exec(ctx, "upsert contract "+c.ID, `
-INSERT INTO contracts (contract_id, kind, current_wasm_hash, exec_ref_owner, exec_ref_tag, sac_asset, created_ledger, updated_ledger, archived)
-VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
+INSERT INTO contracts (contract_id, kind, current_wasm_hash, exec_ref_owner, exec_ref_tag, sac_asset, created_ledger, updated_ledger, live_until_ledger, archived)
+VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
 ON CONFLICT (contract_id) DO UPDATE SET
   kind = excluded.kind, current_wasm_hash = excluded.current_wasm_hash,
   exec_ref_owner = excluded.exec_ref_owner, exec_ref_tag = excluded.exec_ref_tag,
@@ -252,10 +271,13 @@ ON CONFLICT (contract_id) DO UPDATE SET
   updated_ledger = CASE WHEN excluded.updated_ledger IS NULL THEN contracts.updated_ledger
                         WHEN contracts.updated_ledger IS NULL THEN excluded.updated_ledger
                         ELSE max(contracts.updated_ledger, excluded.updated_ledger) END,
+  live_until_ledger = CASE WHEN excluded.live_until_ledger IS NULL THEN contracts.live_until_ledger
+                           WHEN contracts.live_until_ledger IS NULL THEN excluded.live_until_ledger
+                           ELSE max(contracts.live_until_ledger, excluded.live_until_ledger) END,
   archived = excluded.archived
 WHERE contracts.updated_ledger IS NULL OR excluded.updated_ledger IS NULL OR excluded.updated_ledger >= contracts.updated_ledger`,
 		c.ID, c.Kind, nullStr(c.CurrentWasmHash), nullStr(c.ExecRefOwner), nullStr(c.ExecRefTag), nullStr(c.SACAsset),
-		nullLedger(c.CreatedLedger), nullLedger(c.UpdatedLedger), c.Archived)
+		nullLedger(c.CreatedLedger), nullLedger(c.UpdatedLedger), liveUntil, c.Archived)
 }
 
 // SetContractArchived marks a contract archived or live without touching
@@ -266,12 +288,14 @@ func (t *Tx) SetContractArchived(ctx context.Context, id string, archived bool) 
 
 // Version is one contract_versions row.
 type Version struct {
-	ContractID   string
-	WasmHash     string // "" for NULL
-	ExecRefOwner string
-	ExecRefTag   string
-	FromLedger   uint32
-	ToLedger     uint32 // 0 while current
+	ContractID           string
+	WasmHash             string // "" for NULL
+	ExecRefOwner         string
+	ExecRefTag           string
+	FromLedger           uint32
+	ToLedger             uint32 // 0 while current
+	CreatedTxHash        string // "" for NULL; lowercase hex of the tx that opened this version
+	CreatedSourceAccount string // "" for NULL; G-address of that tx's source account
 }
 
 // CurrentVersion returns a contract's open version row.
@@ -324,10 +348,12 @@ func (t *Tx) SetVersion(ctx context.Context, v Version) (changed bool, err error
 		}
 	}
 	return true, t.exec(ctx, "open version "+v.ContractID, `INSERT INTO contract_versions
-		(contract_id, wasm_hash, exec_ref_owner, exec_ref_tag, from_ledger, to_ledger) VALUES (?, ?, ?, ?, ?, NULL)
+		(contract_id, wasm_hash, exec_ref_owner, exec_ref_tag, from_ledger, to_ledger, created_tx_hash, created_source_account)
+		VALUES (?, ?, ?, ?, ?, NULL, ?, ?)
 		ON CONFLICT (contract_id, from_ledger) DO UPDATE SET wasm_hash = excluded.wasm_hash,
 		  exec_ref_owner = excluded.exec_ref_owner, exec_ref_tag = excluded.exec_ref_tag, to_ledger = NULL`,
-		v.ContractID, nullStr(v.WasmHash), nullStr(v.ExecRefOwner), nullStr(v.ExecRefTag), v.FromLedger)
+		v.ContractID, nullStr(v.WasmHash), nullStr(v.ExecRefOwner), nullStr(v.ExecRefTag), v.FromLedger,
+		nullStr(v.CreatedTxHash), nullStr(v.CreatedSourceAccount))
 }
 
 // UpsertExecRef records a CAP-85 reference entry's current hash.
@@ -374,6 +400,13 @@ func nullLedger(l uint32) any {
 		return nil
 	}
 	return int64(l)
+}
+
+func nullUint32(v *uint32) any {
+	if v == nil {
+		return nil
+	}
+	return int64(*v)
 }
 
 func nullInt(n int, valid bool) any {

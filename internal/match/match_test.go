@@ -14,17 +14,139 @@ import (
 
 func sep41(t *testing.T) RuleFile {
 	t.Helper()
+	return loadRule(t, 41)
+}
+
+func loadRule(t *testing.T, sep int) RuleFile {
+	t.Helper()
 	rules, err := LoadRules(os.DirFS("../../rules"))
 	if err != nil {
 		t.Fatal(err)
 	}
 	for _, r := range rules {
-		if r.SEP == 41 {
+		if r.SEP == sep {
 			return r
 		}
 	}
-	t.Fatal("no sep-0041.json")
+	t.Fatalf("no rule file for SEP-%d", sep)
 	return RuleFile{}
+}
+
+func TestMatchStructuralUDT(t *testing.T) {
+	ruleJSON := `{
+		"sep": 40,
+		"ruleset_version": "sep40-v0.1.0",
+		"source": "stellar/stellar-protocol sep-0040.md test version with long source description",
+		"types": {
+			"PriceData": {
+				"kind": "struct",
+				"fields": [["i128"], ["u64"]]
+			},
+			"Asset": {
+				"kind": "union",
+				"cases": [["Address"], ["Symbol"]]
+			}
+		},
+		"required": [
+			{"fn": "price", "inputs": [["udt:Asset"], ["u64"]], "output": ["Option<udt:PriceData>"]},
+			{"fn": "base", "inputs": [], "output": ["udt:Asset"]}
+		],
+		"optional": []
+	}`
+	r, err := ParseRuleFile([]byte(ruleJSON))
+	if err != nil {
+		t.Fatalf("ParseRuleFile: %v", err)
+	}
+
+	t.Run("same-structure different-name matches", func(t *testing.T) {
+		fns := []sepmeta.FnSig{
+			fn("price", []string{"udt:CustomAsset", "u64"}, "Option<udt:CustomPriceData>"),
+			fn("base", nil, "udt:CustomAsset"),
+		}
+		typeTable := sepmeta.TypeTable{
+			"CustomPriceData": sepmeta.UDTDef{
+				Name: "CustomPriceData",
+				Kind: sepmeta.UDTKindStruct,
+				Fields: []sepmeta.StructField{
+					{Name: "amount", Type: "i128"},
+					{Name: "time", Type: "u64"},
+				},
+			},
+			"CustomAsset": sepmeta.UDTDef{
+				Name: "CustomAsset",
+				Kind: sepmeta.UDTKindUnion,
+				Cases: []sepmeta.UnionCase{
+					{Name: "StellarType", Types: []string{"Address"}},
+					{Name: "OtherType", Types: []string{"Symbol"}},
+				},
+			},
+		}
+		res := WithTypes(fns, typeTable, r)
+		if res.Status != StatusMatch || res.OKCount != 2 || len(res.Missing) != 0 || len(res.Mismatched) != 0 {
+			t.Fatalf("expected match, got %+v", res)
+		}
+	})
+
+	t.Run("same-name different-structure mismatches and reports structure", func(t *testing.T) {
+		fns := []sepmeta.FnSig{
+			fn("price", []string{"udt:Asset", "u64"}, "Option<udt:PriceData>"),
+			fn("base", nil, "udt:Asset"),
+		}
+		typeTable := sepmeta.TypeTable{
+			"PriceData": sepmeta.UDTDef{
+				Name: "PriceData",
+				Kind: sepmeta.UDTKindStruct,
+				Fields: []sepmeta.StructField{
+					{Name: "price", Type: "u128"},
+					{Name: "timestamp", Type: "u64"},
+				},
+			},
+			"Asset": sepmeta.UDTDef{
+				Name: "Asset",
+				Kind: sepmeta.UDTKindUnion,
+				Cases: []sepmeta.UnionCase{
+					{Name: "Stellar", Types: []string{"Address"}},
+					{Name: "Other", Types: []string{"Symbol"}},
+				},
+			},
+		}
+		res := WithTypes(fns, typeTable, r)
+		if res.Status != StatusPartial || res.OKCount != 1 || len(res.Mismatched) != 1 {
+			t.Fatalf("expected partial match with 1 mismatch, got %+v", res)
+		}
+		mm := res.Mismatched[0]
+		if mm.Fn != "price" || mm.Reason != "types" {
+			t.Errorf("mismatch fn=%s reason=%s, want price types", mm.Fn, mm.Reason)
+		}
+		if len(mm.Expected.Outputs) != 1 || mm.Expected.Outputs[0] != "Option<struct(i128,u64)>" {
+			t.Errorf("Expected.Outputs = %v, want Option<struct(i128,u64)>", mm.Expected.Outputs)
+		}
+		if len(mm.Actual.Outputs) != 1 || mm.Actual.Outputs[0] != "Option<struct(u128,u64)>" {
+			t.Errorf("Actual.Outputs = %v, want Option<struct(u128,u64)>", mm.Actual.Outputs)
+		}
+	})
+
+	t.Run("matches oracle_sep40 with rule declaring PriceData and Asset", func(t *testing.T) {
+		wasmBytes, err := os.ReadFile("../../testdata/wasm/oracle_sep40.wasm")
+		if err != nil {
+			t.Fatal(err)
+		}
+		secs, err := sepmeta.ReadCustomSections(wasmBytes, []string{sepmeta.SectionSpec}, sepmeta.DefaultLimits())
+		if err != nil {
+			t.Fatal(err)
+		}
+		spec, err := sepmeta.DecodeSpec(secs[sepmeta.SectionSpec], sepmeta.DefaultLimits())
+		if err != nil {
+			t.Fatal(err)
+		}
+		fns := sepmeta.Functions(spec)
+		tt := sepmeta.UDTTable(spec)
+
+		res := WithTypes(fns, tt, r)
+		if res.Status != StatusMatch || res.OKCount != 2 {
+			t.Fatalf("expected match on oracle_sep40, got %+v", res)
+		}
+	})
 }
 
 // fixtureFns returns Functions() of a golden Wasm, or ok=false if it has no spec.
@@ -47,6 +169,87 @@ func fixtureFns(t *testing.T, name string) ([]sepmeta.FnSig, bool) {
 		t.Fatal(err)
 	}
 	return sepmeta.Functions(spec), true
+}
+
+func fixtureEvents(t *testing.T, name string) ([]sepmeta.EventSig, bool) {
+	t.Helper()
+	w, err := fs.ReadFile(os.DirFS("../../testdata/wasm"), name)
+	if err != nil {
+		t.Fatal(err)
+	}
+	secs, err := sepmeta.ReadCustomSections(w, []string{sepmeta.SectionSpec}, sepmeta.DefaultLimits())
+	if err != nil {
+		t.Fatal(err)
+	}
+	s, ok := secs[sepmeta.SectionSpec]
+	if !ok {
+		return nil, false
+	}
+	spec, err := sepmeta.DecodeSpec(s, sepmeta.DefaultLimits())
+	if err != nil {
+		t.Fatal(err)
+	}
+	return sepmeta.Events(spec), true
+}
+
+func TestMatchEventsFixtures(t *testing.T) {
+	r := sep41(t)
+	m := Matcher{}
+
+	t.Run("token_full_sep.wasm has all required events", func(t *testing.T) {
+		events, ok := fixtureEvents(t, "token_full_sep.wasm")
+		if !ok {
+			t.Fatal("no spec")
+		}
+		res := m.MatchEvents(events, r)
+		if res == nil {
+			t.Fatal("expected non-nil event result")
+		}
+		if res.Status != StatusMatch || res.OKCount != 4 || len(res.Missing) != 0 || len(res.Mismatched) != 0 {
+			t.Fatalf("got status=%v ok=%d missing=%v mismatched=%v", res.Status, res.OKCount, res.Missing, res.Mismatched)
+		}
+	})
+
+	t.Run("token_partial.wasm has missing event", func(t *testing.T) {
+		events, ok := fixtureEvents(t, "token_partial.wasm")
+		if !ok {
+			t.Fatal("no spec")
+		}
+		res := m.MatchEvents(events, r)
+		if res == nil {
+			t.Fatal("expected non-nil event result")
+		}
+		if res.Status != StatusPartial || res.OKCount != 3 {
+			t.Fatalf("got status=%v ok=%d", res.Status, res.OKCount)
+		}
+		if len(res.Missing) != 1 || res.Missing[0] != "burn" {
+			t.Fatalf("expected missing [burn], got %v", res.Missing)
+		}
+	})
+
+	t.Run("nft_sep50.wasm has mismatched event types", func(t *testing.T) {
+		events, ok := fixtureEvents(t, "nft_sep50.wasm")
+		if !ok {
+			t.Fatal("no spec")
+		}
+		res := m.MatchEvents(events, r)
+		if res == nil {
+			t.Fatal("expected non-nil event result")
+		}
+		if len(res.Mismatched) == 0 {
+			t.Fatal("expected mismatched events for nft_sep50 against sep41")
+		}
+		foundTransferMismatch := false
+		for _, mm := range res.Mismatched {
+			if mm.Name == "transfer" && mm.Reason == "types" {
+				foundTransferMismatch = true
+				break
+			}
+		}
+		if !foundTransferMismatch {
+			t.Fatalf("expected transfer mismatch with reason types, got %v", res.Mismatched)
+		}
+	})
 }
 
 func TestMatchFixtures(t *testing.T) {
@@ -391,6 +594,15 @@ func TestParseRuleFileRejects(t *testing.T) {
 		{"two outputs", strings.Replace(good, `"output":[]`, `"output":["u32","u32"]`, 1)},
 		{"missing inputs", strings.Replace(good, `"inputs":[["u32"]],`, ``, 1)},
 		{"duplicate function", strings.Replace(good, `"optional":[]`, `"optional":[{"fn":"x","inputs":[],"output":[]}]`, 1)},
+		{"bad udt name", strings.Replace(good, `"optional":[]`, `"optional":[],"types":{"bad name!":{"kind":"struct","fields":[["u32"]]}}`, 1)},
+		{"unknown udt kind", strings.Replace(good, `"optional":[]`, `"optional":[],"types":{"Foo":{"kind":"unknown"}}`, 1)},
+		{"udt field accepts nothing", strings.Replace(good, `"optional":[]`, `"optional":[],"types":{"Foo":{"kind":"struct","fields":[[]]}}`, 1)},
+		{"udt field invalid type", strings.Replace(good, `"optional":[]`, `"optional":[],"types":{"Foo":{"kind":"struct","fields":[["invalid type!"]]}}`, 1)},
+		{"udt case invalid type", strings.Replace(good, `"optional":[]`, `"optional":[],"types":{"Foo":{"kind":"union","cases":[["invalid type!"]]}}`, 1)},
+		{"bad event name", strings.Replace(good, `"optional":[]`, `"optional":[],"events":[{"name":"bad event!","topics":[],"data":[]}]`, 1)},
+		{"duplicate event", strings.Replace(good, `"optional":[]`, `"optional":[],"events":[{"name":"ev","topics":[],"data":[]},{"name":"ev","topics":[],"data":[]}]`, 1)},
+		{"event topic accepting nothing", strings.Replace(good, `"optional":[]`, `"optional":[],"events":[{"name":"ev","topics":[[]],"data":[]}]`, 1)},
+		{"event data invalid type", strings.Replace(good, `"optional":[]`, `"optional":[],"events":[{"name":"ev","topics":[],"data":[["bad type!"]]}]`, 1)},
 	}
 	if _, err := ParseRuleFile([]byte(good)); err != nil {
 		t.Fatalf("baseline rule rejected: %v", err)
@@ -402,6 +614,154 @@ func TestParseRuleFileRejects(t *testing.T) {
 			}
 		})
 	}
+}
+
+// fullNFT returns a spec satisfying every SEP-50 rule, using u64 for TokenID/Balance.
+func fullNFT() []sepmeta.FnSig {
+	return []sepmeta.FnSig{
+		fn("balance", []string{"Address"}, "u64"),
+		fn("owner_of", []string{"u64"}, "Address"),
+		fn("transfer", []string{"Address", "Address", "u64"}),
+		fn("transfer_from", []string{"Address", "Address", "Address", "u64"}),
+		fn("approve", []string{"Address", "Address", "u64", "u32"}),
+		fn("approve_for_all", []string{"Address", "Address", "u32"}),
+		fn("get_approved", []string{"u64"}, "Option<Address>"),
+		fn("is_approved_for_all", []string{"Address", "Address"}, "bool"),
+		fn("name", nil, "String"),
+		fn("symbol", nil, "String"),
+		fn("token_uri", []string{"u64"}, "String"),
+	}
+}
+
+// fullVault returns a spec satisfying every SEP-56 rule (SEP-41 base + vault functions).
+func fullVault() []sepmeta.FnSig {
+	return []sepmeta.FnSig{
+		fn("allowance", []string{"Address", "Address"}, "i128"),
+		fn("approve", []string{"Address", "Address", "i128", "u32"}),
+		fn("balance", []string{"Address"}, "i128"),
+		fn("transfer", []string{"Address", "MuxedAddress", "i128"}),
+		fn("transfer_from", []string{"Address", "Address", "Address", "i128"}),
+		fn("burn", []string{"Address", "i128"}),
+		fn("burn_from", []string{"Address", "Address", "i128"}),
+		fn("decimals", nil, "u32"),
+		fn("name", nil, "String"),
+		fn("symbol", nil, "String"),
+		fn("total_supply", nil, "i128"),
+		fn("query_asset", nil, "Address"),
+		fn("total_assets", nil, "i128"),
+		fn("convert_to_shares", []string{"i128"}, "i128"),
+		fn("convert_to_assets", []string{"i128"}, "i128"),
+		fn("max_deposit", []string{"Address"}, "i128"),
+		fn("preview_deposit", []string{"i128"}, "i128"),
+		fn("deposit", []string{"i128", "Address", "Address", "Address"}, "i128"),
+		fn("max_mint", []string{"Address"}, "i128"),
+		fn("preview_mint", []string{"i128"}, "i128"),
+		fn("mint", []string{"i128", "Address", "Address", "Address"}, "i128"),
+		fn("max_withdraw", []string{"Address"}, "i128"),
+		fn("preview_withdraw", []string{"i128"}, "i128"),
+		fn("withdraw", []string{"i128", "Address", "Address", "Address"}, "i128"),
+		fn("max_redeem", []string{"Address"}, "i128"),
+		fn("preview_redeem", []string{"i128"}, "i128"),
+		fn("redeem", []string{"i128", "Address", "Address", "Address"}, "i128"),
+	}
+}
+
+func TestMatchSEP50Rules(t *testing.T) {
+	r := loadRule(t, 50)
+	if len(r.Required) != 11 {
+		t.Fatalf("SEP-50 required count = %d, want 11", len(r.Required))
+	}
+	t.Run("full NFT is match", func(t *testing.T) {
+		got := Match(fullNFT(), r)
+		if got.Status != StatusMatch || got.OKCount != 11 {
+			t.Fatalf("status %s ok %d, want match 11", got.Status, got.OKCount)
+		}
+	})
+	t.Run("u32 TokenID as input also matches", func(t *testing.T) {
+		fns := fullNFT()
+		for i, f := range fns {
+			for j, in := range f.Inputs {
+				if in == "u64" {
+					fns[i].Inputs[j] = "u32"
+				}
+			}
+			// Do not change balance output: rule file specifies u64 output.
+		}
+		got := Match(fns, r)
+		if got.Status != StatusMatch || got.OKCount != 11 {
+			t.Fatalf("u32 input variant: status %s ok %d, want match 11", got.Status, got.OKCount)
+		}
+	})
+	t.Run("missing 6 of 11 is mismatch", func(t *testing.T) {
+		got := Match(without(fullNFT(), "approve", "approve_for_all", "get_approved", "is_approved_for_all", "token_uri", "transfer_from"), r)
+		if got.Status != StatusMismatch || got.OKCount != 5 {
+			t.Fatalf("status %s ok %d, want mismatch 5", got.Status, got.OKCount)
+		}
+	})
+	t.Run("missing 5 of 11 is partial", func(t *testing.T) {
+		got := Match(without(fullNFT(), "approve", "approve_for_all", "get_approved", "is_approved_for_all", "token_uri"), r)
+		if got.Status != StatusPartial || got.OKCount != 6 {
+			t.Fatalf("status %s ok %d, want partial 6", got.Status, got.OKCount)
+		}
+	})
+	t.Run("wrong output on balance is mismatched", func(t *testing.T) {
+		fns := append(without(fullNFT(), "balance"), fn("balance", []string{"Address"}, "i128"))
+		got := Match(fns, r)
+		if got.Status != StatusPartial || got.OKCount != 10 || len(got.Mismatched) != 1 {
+			t.Fatalf("status %s ok %d mis %d, want partial 10 1-mismatch", got.Status, got.OKCount, len(got.Mismatched))
+		}
+	})
+	t.Run("ruleset version and SEP carried", func(t *testing.T) {
+		got := Match(fullNFT(), r)
+		if got.RulesetVersion != "sep50-v0.1.0" || got.SEP != 50 {
+			t.Errorf("result carries %d/%s", got.SEP, got.RulesetVersion)
+		}
+	})
+}
+
+func TestMatchSEP56Rules(t *testing.T) {
+	r := loadRule(t, 56)
+	if len(r.Required) != 27 {
+		t.Fatalf("SEP-56 required count = %d, want 27", len(r.Required))
+	}
+	t.Run("full vault is match", func(t *testing.T) {
+		got := Match(fullVault(), r)
+		if got.Status != StatusMatch || got.OKCount != 27 {
+			t.Fatalf("status %s ok %d, want match 27", got.Status, got.OKCount)
+		}
+	})
+	t.Run("transfer.to Address also matches", func(t *testing.T) {
+		fns := fullVault()
+		for i, f := range fns {
+			if f.Name == "transfer" && len(f.Inputs) > 1 && f.Inputs[1] == "MuxedAddress" {
+				fns[i].Inputs[1] = "Address"
+			}
+		}
+		got := Match(fns, r)
+		if got.Status != StatusMatch || got.OKCount != 27 {
+			t.Fatalf("Address variant: status %s ok %d, want match 27", got.Status, got.OKCount)
+		}
+	})
+	t.Run("missing vault functions only is partial", func(t *testing.T) {
+		got := Match(without(fullVault(), "total_supply", "query_asset", "total_assets",
+			"convert_to_shares", "convert_to_assets", "max_deposit", "preview_deposit",
+			"deposit", "max_mint", "preview_mint", "mint", "max_withdraw", "preview_withdraw"), r)
+		if got.Status != StatusPartial || got.OKCount != 14 {
+			t.Fatalf("status %s ok %d, want partial 14", got.Status, got.OKCount)
+		}
+	})
+	t.Run("empty spec is mismatch", func(t *testing.T) {
+		got := Match(nil, r)
+		if got.Status != StatusMismatch || got.OKCount != 0 {
+			t.Fatalf("status %s ok %d, want mismatch 0", got.Status, got.OKCount)
+		}
+	})
+	t.Run("ruleset version and SEP carried", func(t *testing.T) {
+		got := Match(fullVault(), r)
+		if got.RulesetVersion != "sep56-v0.1.2" || got.SEP != 56 {
+			t.Errorf("result carries %d/%s", got.SEP, got.RulesetVersion)
+		}
+	})
 }
 
 func TestLoadRules(t *testing.T) {
@@ -428,6 +788,135 @@ func TestLoadRules(t *testing.T) {
 	t.Run("unexpected file name is rejected", func(t *testing.T) {
 		if _, err := LoadRules(fstest.MapFS{"sep-41.json": body("41")}); !errors.Is(err, ErrInvalidRules) {
 			t.Fatalf("err = %v", err)
+		}
+	})
+}
+
+func TestExtraFunctionsAndCoverageOnFixtures(t *testing.T) {
+	rule := sep41(t)
+
+	t.Run("token_full_sep extra and coverage", func(t *testing.T) {
+		fns, ok := fixtureFns(t, "token_full_sep.wasm")
+		if !ok {
+			t.Fatal("expected spec in token_full_sep.wasm")
+		}
+		res := Match(fns, rule)
+		if res.Status != StatusMatch {
+			t.Fatalf("status = %v, want %v", res.Status, StatusMatch)
+		}
+		wantExtra := []string{"mint", "upgrade", "__constructor"}
+		if !reflect.DeepEqual(res.Extra, wantExtra) {
+			t.Fatalf("extra = %v, want %v", res.Extra, wantExtra)
+		}
+		wantCoverage := Coverage{RequiredOK: 10, OptionalOK: 0, Extra: 3}
+		if res.Coverage != wantCoverage {
+			t.Fatalf("coverage = %+v, want %+v", res.Coverage, wantCoverage)
+		}
+	})
+
+	t.Run("token_partial extra and coverage", func(t *testing.T) {
+		fns, ok := fixtureFns(t, "token_partial.wasm")
+		if !ok {
+			t.Fatal("expected spec in token_partial.wasm")
+		}
+		res := Match(fns, rule)
+		if res.Status != StatusPartial {
+			t.Fatalf("status = %v, want %v", res.Status, StatusPartial)
+		}
+		wantExtra := []string{"mint", "upgrade", "__constructor"}
+		if !reflect.DeepEqual(res.Extra, wantExtra) {
+			t.Fatalf("extra = %v, want %v", res.Extra, wantExtra)
+		}
+		wantCoverage := Coverage{RequiredOK: 8, OptionalOK: 0, Extra: 3}
+		if res.Coverage != wantCoverage {
+			t.Fatalf("coverage = %+v, want %+v", res.Coverage, wantCoverage)
+		}
+	})
+
+	t.Run("not_token extra and coverage", func(t *testing.T) {
+		fns, ok := fixtureFns(t, "not_token.wasm")
+		if !ok {
+			t.Fatal("expected spec in not_token.wasm")
+		}
+		res := Match(fns, rule)
+		if res.Status != StatusMismatch {
+			t.Fatalf("status = %v, want %v", res.Status, StatusMismatch)
+		}
+		wantExtra := []string{"add", "hello", "version"}
+		if !reflect.DeepEqual(res.Extra, wantExtra) {
+			t.Fatalf("extra = %v, want %v", res.Extra, wantExtra)
+		}
+		wantCoverage := Coverage{RequiredOK: 0, OptionalOK: 0, Extra: 3}
+		if res.Coverage != wantCoverage {
+			t.Fatalf("coverage = %+v, want %+v", res.Coverage, wantCoverage)
+		}
+	})
+}
+
+func sep40(t *testing.T) RuleFile {
+	t.Helper()
+	rules, err := LoadRules(os.DirFS("../../rules"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, r := range rules {
+		if r.SEP == 40 {
+			return r
+		}
+	}
+	t.Fatal("no sep-0040.json")
+	return RuleFile{}
+}
+
+// fullOracle returns a spec satisfying every SEP-40 rule.
+func fullOracle() []sepmeta.FnSig {
+	return []sepmeta.FnSig{
+		fn("base", nil, "udt:Asset"),
+		fn("assets", nil, "Vec<udt:Asset>"),
+		fn("decimals", nil, "u32"),
+		fn("resolution", nil, "u32"),
+		fn("price", []string{"udt:Asset", "u64"}, "Option<udt:PriceData>"),
+		fn("prices", []string{"udt:Asset", "u32"}, "Option<Vec<udt:PriceData>>"),
+		fn("lastprice", []string{"udt:Asset"}, "Option<udt:PriceData>"),
+	}
+}
+
+func TestSEP40Match(t *testing.T) {
+	r := sep40(t)
+	if r.RulesetVersion != "sep40-v0.1.0" || r.SEP != 40 {
+		t.Fatalf("unexpected rule: sep=%d version=%s", r.SEP, r.RulesetVersion)
+	}
+	t.Run("full oracle matches", func(t *testing.T) {
+		got := Match(fullOracle(), r)
+		if got.Status != StatusMatch || got.OKCount != 7 || got.RequiredCount != 7 {
+			t.Fatalf("status %s ok %d/%d, want match 7/7", got.Status, got.OKCount, got.RequiredCount)
+		}
+		if len(got.Missing) != 0 {
+			t.Errorf("unexpected missing: %v", got.Missing)
+		}
+	})
+	t.Run("non-oracle (sep-41 token) mismatches", func(t *testing.T) {
+		got := Match(fullToken(), r)
+		if got.Status != StatusMismatch {
+			t.Fatalf("status %s, want mismatch", got.Status)
+		}
+		if got.OKCount != 1 {
+			t.Fatalf("ok %d, want 1 (decimals)", got.OKCount)
+		}
+	})
+	t.Run("missing lastprice is partial", func(t *testing.T) {
+		got := Match(without(fullOracle(), "lastprice"), r)
+		if got.Status != StatusPartial {
+			t.Fatalf("status %s, want partial", got.Status)
+		}
+		if got.OKCount != 6 {
+			t.Fatalf("ok %d, want 6", got.OKCount)
+		}
+	})
+	t.Run("empty spec is mismatch", func(t *testing.T) {
+		got := Match(nil, r)
+		if got.Status != StatusMismatch || got.OKCount != 0 {
+			t.Fatalf("status %s ok %d, want mismatch 0", got.Status, got.OKCount)
 		}
 	})
 }

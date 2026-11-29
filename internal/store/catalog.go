@@ -3,7 +3,6 @@ package store
 import (
 	"context"
 	"database/sql"
-	"encoding/base64"
 	"encoding/json"
 	"errors"
 	"fmt"
@@ -26,6 +25,9 @@ type Filter struct {
 	Cursor        string
 	// Rulesets pins inferred results to the loaded rules, not obsolete versions.
 	Rulesets map[int]string
+	// ExpiringBefore, when non-nil, restricts results to contracts whose
+	// live_until_ledger is less than this value (i.e. archived before that ledger).
+	ExpiringBefore *uint32
 }
 
 // ContractSummary is the current executable of one contract.
@@ -123,21 +125,10 @@ func (s *Store) Contracts(ctx context.Context, f Filter) (Page, error) {
 	}
 	after := ""
 	if f.Cursor != "" {
-		if len(f.Cursor) > 256 {
-			return page, ErrBadQuery
+		var err error
+		if after, err = decodeContractCursor(f.Cursor, f.Rulesets); err != nil {
+			return page, err
 		}
-		data, err := base64.RawURLEncoding.DecodeString(f.Cursor)
-		if err != nil {
-			return page, ErrBadQuery
-		}
-		var cursor struct {
-			Version int    `json:"v"`
-			ID      string `json:"id"`
-		}
-		if err := json.Unmarshal(data, &cursor); err != nil || cursor.Version != 1 || ValidateContractID(cursor.ID) != nil {
-			return page, ErrBadQuery
-		}
-		after = cursor.ID
 	}
 	where := []string{"c.contract_id > ?"}
 	args := []any{after}
@@ -154,6 +145,10 @@ func (s *Store) Contracts(ctx context.Context, f Filter) (Page, error) {
 	if f.ExecRefOwner != "" {
 		where = append(where, "c.exec_ref_owner = ?")
 		args = append(args, f.ExecRefOwner)
+	}
+	if f.ExpiringBefore != nil {
+		where = append(where, "c.live_until_ledger IS NOT NULL AND c.live_until_ledger < ?")
+		args = append(args, *f.ExpiringBefore)
 	}
 	predicate := func(sep int) (string, []any, error) {
 		if sep < 0 || sep > 999999 {
@@ -253,14 +248,7 @@ func (s *Store) Contracts(ctx context.Context, f Filter) (Page, error) {
 	}
 	if len(page.Contracts) > f.Limit {
 		page.Contracts = page.Contracts[:f.Limit]
-		b, err := json.Marshal(struct {
-			Version int    `json:"v"`
-			ID      string `json:"id"`
-		}{1, page.Contracts[f.Limit-1].ID})
-		if err != nil {
-			return page, err
-		}
-		cursor := base64.RawURLEncoding.EncodeToString(b)
+		cursor := encodeContractCursor(page.Contracts[f.Limit-1].ID, f.Rulesets)
 		page.NextCursor = &cursor
 	}
 	return page, nil

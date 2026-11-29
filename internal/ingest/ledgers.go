@@ -26,7 +26,9 @@ type LedgerSource struct {
 	RPC RPC
 	// Limit is the most ledgers per getLedgers call: 1..200, default 200.
 	Limit uint32
-	// MetaLimits bounds each ledger's metadata; default 64 MiB of base64.
+	// MetaLimits bounds each ledger's metadata, the largest XDR the indexer
+	// decodes. The sync command sets it from the operator's configured
+	// ceiling (XDRBudget.LedgerMeta); zero means DefaultXDRBase64Len.
 	MetaLimits XDRLimits
 }
 
@@ -39,7 +41,7 @@ func (s *LedgerSource) limit() uint32 {
 
 func (s *LedgerSource) metaLimits() XDRLimits {
 	if s.MetaLimits.MaxBase64Len == 0 {
-		return XDRLimits{MaxBase64Len: 64 << 20, MaxDepth: s.MetaLimits.MaxDepth}
+		return XDRLimits{MaxBase64Len: DefaultXDRBase64Len, MaxDepth: s.MetaLimits.MaxDepth}
 	}
 	return s.MetaLimits
 }
@@ -93,7 +95,8 @@ func (s *LedgerSource) LedgerHash(ctx context.Context, seq uint32) (string, erro
 type Batch struct {
 	From, To uint32 // inclusive; To < From when the batch is empty
 	Facts    []ContractFacts
-	Latest   uint32 // the node's latest ledger when this batch was read
+	Hashes   []string // parallel to Facts: Hashes[i] is the hash of ledger From+i
+	Latest   uint32   // the node's latest ledger when this batch was read
 }
 
 // Fetch returns the facts of ledgers from..from+n-1 (n at most the limit),
@@ -131,6 +134,7 @@ func (s *LedgerSource) Fetch(ctx context.Context, from uint32) (Batch, error) {
 			return Batch{}, fmt.Errorf("ledger %d: RPC hash %s differs from metadata hash %s", l.Sequence, l.Hash, f.Hash)
 		}
 		b.Facts = append(b.Facts, f)
+		b.Hashes = append(b.Hashes, l.Hash)
 		b.To = l.Sequence
 	}
 	return b, nil

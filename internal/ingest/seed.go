@@ -27,9 +27,16 @@ type SeedRow struct {
 // BackfillSource lists contracts to seed the index with, so a new index
 // does not depend on RPC history it cannot reach. SeedFileSource reads a
 // CSV; a data-lake source is planned (out of scope for v0.1.0).
+//
+// Rows streams each distinct contract without collecting all rows first,
+// so a large source (e.g. the 156,000-row Hubble export) stays within
+// bounded memory per batch rather than loading the whole file at once.
 type BackfillSource interface {
 	Name() string
-	Contracts(ctx context.Context) ([]SeedRow, error)
+	// Rows calls fn once for each distinct contract in source order.
+	// Duplicate contract IDs are silently dropped. If fn returns an error,
+	// streaming stops and that error is returned.
+	Rows(ctx context.Context, fn func(SeedRow) error) error
 }
 
 // SeedFileSource reads a CSV with a contract_id column and an optional
@@ -44,23 +51,51 @@ type SeedFileSource struct {
 // Name implements BackfillSource.
 func (SeedFileSource) Name() string { return "seed-file" }
 
-// Contracts implements BackfillSource. Duplicates are dropped; an invalid
-// contract ID is an error naming its line.
-func (s SeedFileSource) Contracts(_ context.Context) ([]SeedRow, error) {
+// Rows implements BackfillSource. It streams the CSV row by row, calling
+// fn for each unique contract ID. Duplicates are dropped; an invalid
+// contract ID is an error naming its row number.
+func (s SeedFileSource) Rows(ctx context.Context, fn func(SeedRow) error) error {
 	cr := csv.NewReader(s.R)
 	cr.FieldsPerRecord = -1
 	first, err := cr.Read()
 	if errors.Is(err, io.EOF) {
-		return nil, errors.New("seed file is empty")
+		return errors.New("seed file is empty")
 	}
 	if err != nil {
-		return nil, fmt.Errorf("seed file line 1: %w", err)
+		return fmt.Errorf("seed file line 1: %w", err)
 	}
 	idCol, hashCol := 0, 1
-	var rows [][]string
+	seen := map[string]bool{}
+
+	// rowNum is the 1-based index of data rows (header excluded).
+	rowNum := 0
+	emit := func(rec []string) error {
+		rowNum++
+		if idCol >= len(rec) {
+			return fmt.Errorf("seed file row %d: no contract_id field", rowNum)
+		}
+		id := strings.TrimSpace(rec[idCol])
+		if !isContractID(id) {
+			return fmt.Errorf("seed file row %d: %q is not a contract ID", rowNum, id)
+		}
+		if seen[id] {
+			return nil
+		}
+		seen[id] = true
+		r := SeedRow{ContractID: id}
+		if hashCol >= 0 && hashCol < len(rec) {
+			r.WasmHash = strings.ToLower(strings.TrimSpace(rec[hashCol]))
+		}
+		return fn(r)
+	}
+
 	if isContractID(strings.TrimSpace(first[0])) {
-		rows = append(rows, first) // headerless
+		// Headerless: first row is a data row.
+		if err := emit(first); err != nil {
+			return err
+		}
 	} else {
+		// Header row: find the required column positions.
 		idCol, hashCol = -1, -1
 		for i, h := range first {
 			switch strings.TrimSpace(strings.TrimPrefix(h, "\ufeff")) {
@@ -71,40 +106,26 @@ func (s SeedFileSource) Contracts(_ context.Context) ([]SeedRow, error) {
 			}
 		}
 		if idCol < 0 {
-			return nil, fmt.Errorf("seed file header %v has no contract_id column", first)
+			return fmt.Errorf("seed file header %v has no contract_id column", first)
 		}
 	}
+
 	for {
+		if err := ctx.Err(); err != nil {
+			return err
+		}
 		rec, err := cr.Read()
 		if errors.Is(err, io.EOF) {
 			break
 		}
 		if err != nil {
-			return nil, fmt.Errorf("seed file: %w", err)
+			return fmt.Errorf("seed file: %w", err)
 		}
-		rows = append(rows, rec)
+		if err := emit(rec); err != nil {
+			return err
+		}
 	}
-	seen := map[string]bool{}
-	var out []SeedRow
-	for i, rec := range rows {
-		if idCol >= len(rec) {
-			return nil, fmt.Errorf("seed file row %d: no contract_id field", i+1)
-		}
-		id := strings.TrimSpace(rec[idCol])
-		if !isContractID(id) {
-			return nil, fmt.Errorf("seed file row %d: %q is not a contract ID", i+1, id)
-		}
-		if seen[id] {
-			continue
-		}
-		seen[id] = true
-		r := SeedRow{ContractID: id}
-		if hashCol >= 0 && hashCol < len(rec) {
-			r.WasmHash = strings.ToLower(strings.TrimSpace(rec[hashCol]))
-		}
-		out = append(out, r)
-	}
-	return out, nil
+	return nil
 }
 
 func isContractID(s string) bool {
@@ -123,6 +144,11 @@ type SeedStats struct {
 	LastLedger   uint32 // sync_state.last_ledger after the seed
 }
 
+// seedWindowRows bounds how many streamed seed rows are held at once: 64
+// batches of rpc.MaxLedgerEntryKeys, far more than the pipeline's look-ahead,
+// so windows rarely stall the workers.
+const seedWindowRows = 64 * rpc.MaxLedgerEntryKeys
+
 // Seed writes every contract src lists: its current instance, resolved
 // code, Wasm analysis and an initial version row. Each batch of up to 200
 // contracts is one transaction. Seeding is idempotent, so a crashed seed is
@@ -138,35 +164,56 @@ type SeedStats struct {
 // the contract's earlier history is unknown to a seed, and the index does
 // not claim it. last_ledger is set to the lowest latestLedger any batch
 // reported, so incremental sync replays from a point every batch reflects.
+//
+// Rows are streamed from src in windows of seedWindowRows, so a large CSV
+// is processed without holding all of it in memory at once.
 func (ix *Indexer) Seed(ctx context.Context, src BackfillSource) (SeedStats, error) {
-	rows, err := src.Contracts(ctx)
-	if err != nil {
-		return SeedStats{}, err
-	}
-	st := SeedStats{Requested: len(rows)}
-	var batches [][]SeedRow
-	for start := 0; start < len(rows); start += rpc.MaxLedgerEntryKeys {
-		batches = append(batches, rows[start:min(start+rpc.MaxLedgerEntryKeys, len(rows))])
-	}
+	var st SeedStats
 	ix.dropPrefetched()
 	defer ix.dropPrefetched()
+	// window holds at most seedWindowRows streamed rows. Each full window
+	// runs through the prepare/commit pipeline before more rows are read, so
+	// memory stays bounded for a large CSV while preparation stays parallel.
+	var window []SeedRow
 	done := 0
-	err = ix.pipeline(ctx, len(batches), func(ctx context.Context, i int) (seedPrepared, error) {
-		return ix.prepareSeed(ctx, batches[i])
-	}, func(ctx context.Context, i int, p seedPrepared) error {
-		if err := ix.commitSeed(ctx, p, &st); err != nil {
-			return fmt.Errorf("seed batch at %d: %w", i*rpc.MaxLedgerEntryKeys, err)
+	runWindow := func() error {
+		if len(window) == 0 {
+			return nil
 		}
-		if st.LastLedger == 0 || p.latest < st.LastLedger {
-			st.LastLedger = p.latest
+		var batches [][]SeedRow
+		for start := 0; start < len(window); start += rpc.MaxLedgerEntryKeys {
+			batches = append(batches, window[start:min(start+rpc.MaxLedgerEntryKeys, len(window))])
 		}
-		done += len(batches[i])
-		ix.Log.LogAttrs(ctx, slog.LevelInfo, "seed batch", slog.Int("done", done), slog.Int("of", len(rows)))
+		window = nil // batches keep the old backing array until the pipeline returns
+		base := done
+		return ix.pipeline(ctx, len(batches), func(ctx context.Context, i int) (seedPrepared, error) {
+			return ix.prepareSeed(ctx, batches[i])
+		}, func(ctx context.Context, i int, p seedPrepared) error {
+			if err := ix.commitSeed(ctx, p, &st); err != nil {
+				return fmt.Errorf("seed batch at %d: %w", base+i*rpc.MaxLedgerEntryKeys, err)
+			}
+			if st.LastLedger == 0 || p.latest < st.LastLedger {
+				st.LastLedger = p.latest
+			}
+			done += len(batches[i])
+			ix.Log.LogAttrs(ctx, slog.LevelInfo, "seed batch", slog.Int("done", done), slog.Int("read", st.Requested))
+			return nil
+		})
+	}
+	if err := src.Rows(ctx, func(row SeedRow) error {
+		st.Requested++
+		window = append(window, row)
+		if len(window) >= seedWindowRows {
+			return runWindow()
+		}
 		return nil
-	})
-	if err != nil {
+	}); err != nil {
 		return st, err
 	}
+	if err := runWindow(); err != nil {
+		return st, err
+	}
+
 	if st.LastLedger == 0 {
 		return st, nil
 	}
@@ -268,9 +315,10 @@ func (ix *Indexer) pipeline(ctx context.Context, n int, prepare func(context.Con
 
 // seeded is one contract instance read from the node.
 type seeded struct {
-	inst     Instance
-	from     uint32
-	archived bool
+	inst      Instance
+	from      uint32
+	archived  bool
+	liveUntil *uint32 // nil if the node did not return a TTL
 }
 
 // seedPrepared is everything one seed batch read from the network, ready
@@ -310,7 +358,7 @@ func (ix *Indexer) prepareSeed(ctx context.Context, batch []SeedRow) (seedPrepar
 		if !ok {
 			return p, fmt.Errorf("node returned unrequested key %s", e.Key)
 		}
-		data, err := DecodeLedgerEntryDataBase64(e.XDR, XDRLimits{MaxBase64Len: 16 << 20})
+		data, err := DecodeLedgerEntryDataBase64(e.XDR, ix.XDR.Instance())
 		if err != nil || data.Type != xdr.LedgerEntryTypeContractData {
 			return p, fmt.Errorf("instance of %s: undecodable (%v)", row.ContractID, err)
 		}
@@ -319,7 +367,7 @@ func (ix *Indexer) prepareSeed(ctx context.Context, batch []SeedRow) (seedPrepar
 			return p, fmt.Errorf("instance of %s: %w", row.ContractID, err)
 		}
 		archived := e.LiveUntilLedgerSeq != nil && *e.LiveUntilLedgerSeq < res.LatestLedger
-		p.got = append(p.got, seeded{inst: inst, from: e.LastModifiedLedgerSeq, archived: archived})
+		p.got = append(p.got, seeded{inst: inst, from: e.LastModifiedLedgerSeq, archived: archived, liveUntil: e.LiveUntilLedgerSeq})
 		if row.WasmHash != "" && inst.Kind == KindWasm && row.WasmHash != inst.WasmHash {
 			p.hintMismatch++
 		}
@@ -354,7 +402,7 @@ func (ix *Indexer) prepareSeed(ctx context.Context, batch []SeedRow) (seedPrepar
 			return p, err
 		}
 		for _, e := range rr.Entries {
-			data, err := DecodeLedgerEntryDataBase64(e.XDR, XDRLimits{})
+			data, err := DecodeLedgerEntryDataBase64(e.XDR, ix.XDR.ExecRef())
 			if err != nil || data.Type != xdr.LedgerEntryTypeContractData {
 				return p, fmt.Errorf("exec ref %s: undecodable (%v)", e.Key, err)
 			}
@@ -415,7 +463,8 @@ func (ix *Indexer) commitSeed(ctx context.Context, p seedPrepared, st *SeedStats
 	for _, s := range p.got {
 		in := s.inst
 		row := store.ContractRow{ID: in.ContractID, Kind: string(in.Kind), CurrentWasmHash: in.WasmHash,
-			ExecRefOwner: in.RefOwner, ExecRefTag: in.RefTag, SACAsset: in.SACAsset, UpdatedLedger: s.from, Archived: s.archived}
+			ExecRefOwner: in.RefOwner, ExecRefTag: in.RefTag, SACAsset: in.SACAsset,
+			UpdatedLedger: s.from, LiveUntilLedger: s.liveUntil, Archived: s.archived}
 		if in.Kind == KindSAC {
 			row.CurrentWasmHash = ""
 		}

@@ -36,7 +36,8 @@ var sampleRows = map[string][]map[string]any{
 	},
 	"wasm": {
 		{"hash": hex64("a"), "size_bytes": 2048, "first_seen_ledger": 10, "has_meta": 1, "has_spec": 1, "sep_entry_count": 2,
-			"meta_json": `[{"key":"sep","value":"41, 040"}]`, "parse_status": "ok", "parser_version": "1"},
+			"meta_json": `[{"key":"sep","value":"41, 040"}]`, "interface_version": 28, "interface_prerelease": 0,
+			"parse_status": "ok", "parser_version": "1"},
 		{"hash": hex64("b"), "size_bytes": 4096, "first_seen_ledger": 30, "has_meta": 1, "has_spec": 1, "sep_entry_count": 1,
 			"meta_json": `[{"key":"sep","value":"SEP-41"}]`, "parse_status": "partial", "parse_error": "truncated entry", "parser_version": "1"},
 		{"hash": hex64("c"), "size_bytes": 512, "first_seen_ledger": 7, "parse_status": "archived", "parser_version": "1"},
@@ -54,6 +55,8 @@ var sampleRows = map[string][]map[string]any{
 		{"owner_contract_id": "COWNER", "tag": "v1", "wasm_hash": hex64("a"), "updated_ledger": 11, "archived": 0},
 		{"owner_contract_id": "COWNER", "tag": "gone", "updated_ledger": 12, "archived": 1},
 	},
+	// Populated by init() with real checksums so verifyChecksums() accepts them.
+	"migration_checksums": {},
 	"wasm_claims": {
 		{"wasm_hash": hex64("a"), "sep": 41, "source": "sep47-meta", "raw_token": "41"},
 		{"wasm_hash": hex64("a"), "sep": 40, "source": "sep47-meta", "raw_token": "040", "anomaly": "leading_zero"},
@@ -72,6 +75,10 @@ var sampleRows = map[string][]map[string]any{
 			"missing_json": "[]", "mismatched_json": `[{"fn":"transfer"}]`, "matched_variants_json": "{}", "computed_at": "2026-09-01T00:00:00Z"},
 		{"wasm_hash": hex64("d"), "sep": 41, "ruleset_version": "sep41-v0.5.2", "status": "no_spec", "ok_count": 0,
 			"missing_json": "[]", "mismatched_json": "[]", "matched_variants_json": "{}", "computed_at": "2026-10-07T00:00:00Z"},
+	},
+	"wasm_fetch_queue": {
+		{"hash": hex64("c"), "first_failed_at": "2026-10-07T00:00:00Z", "attempt_count": 2,
+			"next_retry_at": "2026-10-07T00:01:00Z", "last_error": "timeout"},
 	},
 	"verifications": {
 		{"contract_id": "CWASM", "wasm_hash": hex64("a"), "sep": 41, "tool": "soroban-guard", "tool_version": "0.4.2",
@@ -192,8 +199,13 @@ func seed(t *testing.T, db *sql.DB, version int) {
 			// Table and column names come from sqlite_master and the fixed
 			// sampleRows literal above; every value is bound.
 			q := `INSERT INTO "` + table + `" ("` + strings.Join(names, `","`) + `") VALUES (` + strings.Join(marks, ",") + `)` // #nosec G202 -- test-only, names from schema
-			if table == "sync_state" {
+			switch table {
+			case "sync_state":
 				q += ` ON CONFLICT (key) DO UPDATE SET value = excluded.value`
+			case "migration_checksums":
+				// buildAtVersion populates this table via migrate(); use upsert
+				// so sampleRows can still exercise it without a unique conflict.
+				q += ` ON CONFLICT (version) DO UPDATE SET name=excluded.name, checksum=excluded.checksum`
 			}
 			if _, err := db.Exec(q, args...); err != nil {
 				t.Fatalf("schema %d: seed %s row %d: %v", version, table, i, err)
@@ -381,4 +393,18 @@ func TestMigration0002LeavesOldFunctionsNull(t *testing.T) {
 	if err := s.DB.QueryRow(`SELECT count(*) FROM wasm WHERE has_spec = 1 AND functions_json IS NULL`).Scan(&withSpec); err != nil || withSpec == 0 {
 		t.Fatalf("expected pre-0002 Wasm with a spec and no signatures (the --recompute re-fetch case); got %d, %v", withSpec, err)
 	}
+}
+
+func init() {
+	// Populate migration_checksums sampleRows with the real checksums so that
+	// verifyChecksums() does not reject a database seeded for upgrade tests.
+	ms, err := loadMigrations()
+	if err != nil {
+		panic("migration_upgrade_test init: " + err.Error())
+	}
+	rows := make([]map[string]any, 0, len(ms))
+	for _, m := range ms {
+		rows = append(rows, map[string]any{"version": m.version, "name": m.name, "checksum": m.checksum})
+	}
+	sampleRows["migration_checksums"] = rows
 }

@@ -2,7 +2,7 @@
   "input": {
     "kind": "fixture",
     "name": "oracle_sep40",
-    "wasm_sha256": "03f3a0d83727eb583fe741ef78721b1c12c082e5a0a74df0bd47510158fa0604"
+    "wasm_sha256": "126e4d926adf78b831a6f51322389ac46b8a5b97764c62a8a9efcded622294ec"
   },
   "py_stellar_sdk": {
     "items": [

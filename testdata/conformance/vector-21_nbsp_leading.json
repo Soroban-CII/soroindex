@@ -1,0 +1,62 @@
+{
+  "input": {
+    "kind": "vector",
+    "name": "21_nbsp_leading",
+    "wasm_sha256": "c63558ddb3652c795d6a8759c76acc257040a600d84b6bbe1aac023c453aa642"
+  },
+  "py_stellar_sdk": {
+    "items": [
+      [
+        "sep",
+        " 41"
+      ]
+    ],
+    "ok": true,
+    "parts": [
+      [
+        {
+          "lenient": {
+            "ok": true,
+            "seps": [
+              41
+            ]
+          },
+          "part": " 41",
+          "strict": {
+            "ok": true,
+            "seps": [
+              41
+            ]
+          }
+        }
+      ]
+    ],
+    "supported_seps": {
+      "ok": true,
+      "seps": [
+        41
+      ]
+    },
+    "supported_seps_strict": {
+      "ok": true,
+      "seps": [
+        41
+      ]
+    }
+  },
+  "stellar_cli": {
+    "interface": {
+      "error": "❌ error: no interface present in provided WASM file",
+      "ok": false
+    },
+    "meta": {
+      "entries": [
+        [
+          "sep",
+          "\\xc2\\xa041"
+        ]
+      ],
+      "ok": true
+    }
+  }
+}

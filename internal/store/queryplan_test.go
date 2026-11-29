@@ -178,7 +178,7 @@ const measured = `\(SELECT c\.contract_id, c\.current_wasm_hash AS h FROM contra
 // detailQueries are the per-version claim lookups contract detail and
 // history share.
 var detailQueries = []planQuery{
-	{match: `^SELECT wasm_hash,from_ledger,to_ledger,exec_ref_owner,exec_ref_tag FROM contract_versions WHERE contract_id = \?`, indexes: []string{idxVersionsPK}},
+	{match: `^SELECT wasm_hash,from_ledger,to_ledger,exec_ref_owner,exec_ref_tag,created_tx_hash,created_source_account FROM contract_versions WHERE contract_id = \?`, indexes: []string{idxVersionsPK}},
 	{match: `^SELECT sep,source,anomaly FROM wasm_claims WHERE wasm_hash = \?`, indexes: []string{idxClaimsPK}},
 	{match: `^SELECT sep,status,ruleset_version,missing_json,mismatched_json FROM interface_matches WHERE wasm_hash = \?`, indexes: []string{idxMatchesPK}},
 	{match: `^SELECT sep,verdict,tool,tool_version,run_at FROM verifications WHERE contract_id = \?`, indexes: []string{idxVerifPK}},
@@ -224,7 +224,7 @@ var planCases = []planCase{
 	{
 		name: "catalog declared kind=wasm_ref with a cursor",
 		run: func(ctx context.Context, s *Store, in fixtureInfo) error {
-			_, err := s.Contracts(ctx, Filter{Implements: []int{41}, Kind: "wasm_ref", Limit: 50, Cursor: encodeContractCursor(in.IDs[len(in.IDs)/3])})
+			_, err := s.Contracts(ctx, Filter{Implements: []int{41}, Kind: "wasm_ref", Limit: 50, Cursor: encodeContractCursor(in.IDs[len(in.IDs)/3], nil)})
 			return err
 		},
 		queries: []planQuery{{match: catalogQuery, indexes: []string{idxContractsPK, "idx_claims_sep"}}},
@@ -282,7 +282,7 @@ var planCases = []planCase{
 			return err
 		},
 		queries: []planQuery{
-			{match: `^SELECT meta_json,parse_status,parse_error,parser_version FROM wasm WHERE hash = \?$`, indexes: []string{idxWasmPK}},
+			{match: `^SELECT meta_json,parse_status,parse_error,parser_version,interface_version,interface_prerelease FROM wasm WHERE hash = \?$`, indexes: []string{idxWasmPK}},
 			lastLedgerQuery,
 			{match: `^SELECT sep,source,raw_token,anomaly FROM wasm_claims WHERE wasm_hash = \?`, indexes: []string{idxClaimsPK}},
 			{match: `^SELECT raw_token,anomaly FROM parse_anomalies WHERE wasm_hash = \?`, indexes: []string{idxAnomaliesPK}},

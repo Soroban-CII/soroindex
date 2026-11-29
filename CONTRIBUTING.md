@@ -6,6 +6,10 @@ Thanks for helping. This page covers setup, the checks your change must pass, ho
 
 You need Go 1.27.4. `go.mod` pins it with `toolchain go1.27.4`, so an older supported Go can download it automatically. Nothing else is needed for normal work: no CGO, no Rust, no database server.
 
+[Architecture diagrams](https://github.com/Soroban-CII/soroindex/blob/main/docs/architecture.md)
+show the RPC-to-index data flow, batch transaction boundary and CAP-85
+executable-reference fan-out.
+
 ```sh
 git clone https://github.com/Soroban-CII/soroindex
 cd soroindex
@@ -23,10 +27,14 @@ GOPROXY=https://proxy.golang.org,direct make test
 | Target | What it runs | CI job |
 | --- | --- | --- |
 | `make test` | `go test ./...` | `test` (with `-race`) |
+| `make coverage` | Runs tests with `-race -coverprofile` and verifies per-package thresholds | `test` |
 | `make lint` | `golangci-lint run ./...` (govet, staticcheck, errcheck, gosec, revive) | `lint` |
 | `make rules-check` | Validates `rules/sep-*.json` against `rules/schema.json` | `lint` |
 | `make tidy-check` | Fails if `go.mod`/`go.sum` are not tidy | `lint` |
+| `make gofmt` | Fails if go source files are not gofmt'd | — |
+| `make check` | Runs `tidy-check`, `gofmt`, `vet`, `lint` and `test` in order | — |
 | `make fuzz-smoke` | Each fuzz target for 30 s | `fuzz-smoke` |
+| `make fuzz-nightly` | Each fuzz target for 10 minutes | `fuzz` (nightly workflow) |
 | `make fuzz FUZZTIME=10m` | Each fuzz target for 10 minutes | — |
 | `make build` | Static binary, `CGO_ENABLED=0` | `build` (linux/darwin × amd64/arm64) |
 | `make fixtures` | Rebuilds `testdata/wasm` from Rust sources (needs Rust and stellar-cli) | — |
@@ -36,11 +44,29 @@ GOPROXY=https://proxy.golang.org,direct make test
 | `make bench-budget` | `pkg/sepmeta` benchmarks over every fixture; fails if allocs/op or B/op exceeds `pkg/sepmeta/testdata/alloc-budgets.txt` | `bench-budget` (not required) |
 | `make bench-budget-update` | Rewrites the budgets from a fresh run; say why in the commit body | — |
 
-The required checks are `lint`, `test`, `fuzz-smoke` and `build`. Security and docs workflows provide additional review evidence.
+The required checks are `lint`, `test`, `fuzz-smoke` and `build`. Security, scorecard, fuzz, and docs workflows provide additional review evidence.
+
+## Code coverage and thresholds
+
+Coverage is collected in CI during the `test` job and verified by `scripts/check-coverage` against committed minimum statement coverage thresholds in `scripts/coverage-thresholds.json`.
+
+- Every package with tests has a committed minimum threshold starting at current measured values.
+- If a pull request causes any package's coverage to fall below its threshold, the check fails.
+- Run `make coverage` locally to verify coverage across all packages before opening a pull request. No third-party service or authentication token is required.
+
+Two workflows run the testnet follow check, which needs the network and so
+carries the `integration` build tag: `integration` follows for 30 minutes
+nightly, and `soak` runs the same test for 24 hours in five chained segments,
+weekly and on dispatch. Both are read-only against testnet. Only the soak
+enforces the lag and memory thresholds (`SEP47IDX_SOAK_ENFORCE`); the nightly
+run reports them and keeps its original pass/fail conditions. MAINTAINING.md
+explains the thresholds, the artifacts and what the segmentation cannot
+prove.
 
 ## Rules for code
 
 - Treat Wasm and XDR from the network as hostile. Check every length against the bytes remaining and a limit before allocating.
+- The limits themselves are operator configuration (`internal/config.Limits`, `sepmeta.Limits`, `ingest.XDRBudget`), validated once at startup against hard caps. Do not re-introduce a hard-coded limit at a call site: take it from the `Limits` or `XDRBudget` the caller was given, and keep a zero value meaning "the shipped default".
 - No panics outside `main` setup and tests. Malformed input becomes a recorded error.
 - Every I/O function takes a `context.Context` first, and every RPC call has a timeout.
 - SQL is parameterized. Database writes are idempotent.

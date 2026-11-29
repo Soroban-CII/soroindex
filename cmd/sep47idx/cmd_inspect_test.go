@@ -10,6 +10,7 @@ import (
 	"log/slog"
 	"os"
 	"path/filepath"
+	"slices"
 	"strings"
 	"testing"
 	"time"
@@ -97,7 +98,8 @@ func TestInspectOutputMatchesIndexedWasm(t *testing.T) {
 				t.Fatal(err)
 			}
 			want, _ := json.Marshal(ingest.Evidence{Hash: d.Hash, Meta: d.Meta, Claims: d.Claims, Anomalies: d.Anomalies, Matches: d.Matches,
-				ParseStatus: d.ParseStatus, ParseError: d.ParseError, ParserVersion: d.ParserVersion})
+				ParseStatus: d.ParseStatus, ParseError: d.ParseError, ParserVersion: d.ParserVersion,
+				InterfaceVersion: d.InterfaceVersion, InterfacePrerelease: d.InterfacePrerelease})
 			got, _ := json.Marshal(e)
 			if !bytes.Equal(compactJSON(t, got), compactJSON(t, want)) {
 				t.Fatalf("JSON drift\ninspect: %s\n   wasm: %s", got, want)
@@ -201,12 +203,17 @@ func TestInspectReportsMatchedVersion(t *testing.T) {
 			if err := json.Unmarshal(out.Bytes(), &e); err != nil {
 				t.Fatal(err)
 			}
-			got := ""
-			if len(e.Matches) == 1 && e.Matches[0].MatchedVersion != nil {
-				got = *e.Matches[0].MatchedVersion
+			// Other shipped rule files add their own matches; pick SEP-41's.
+			i := slices.IndexFunc(e.Matches, func(m store.WasmMatch) bool { return m.SEP == 41 })
+			if i < 0 {
+				t.Fatalf("no SEP-41 match in %+v", e.Matches)
 			}
-			if got != tt.want || e.Matches[0].RulesetVersion != "sep41-v0.5.2" {
-				t.Fatalf("matched_version = %q (ruleset %s), want %q against the unchanged current ruleset", got, e.Matches[0].RulesetVersion, tt.want)
+			got := ""
+			if e.Matches[i].MatchedVersion != nil {
+				got = *e.Matches[i].MatchedVersion
+			}
+			if got != tt.want || e.Matches[i].RulesetVersion != "sep41-v0.5.2" {
+				t.Fatalf("matched_version = %q (ruleset %s), want %q against the unchanged current ruleset", got, e.Matches[i].RulesetVersion, tt.want)
 			}
 		})
 	}

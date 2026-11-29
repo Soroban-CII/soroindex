@@ -62,6 +62,86 @@ $ echo $?
 contracts and indexed ledger. After deployment and indexing, `sep47idx wasm <hash>`
 shows the same evidence for the stored code. See the [CLI reference](cli.md#inspect).
 
+## Add to CI with the GitHub Action
+
+The `Soroban-CII/soroindex` repository ships a composite action that downloads a pinned `sep47idx` release, verifies its `SHA256SUMS`, and runs `inspect --require-match` for you:
+
+```yaml
+# .github/workflows/check-sep.yml
+name: check SEP declarations
+on: [push, pull_request]
+jobs:
+  inspect:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: stellar/stellar-contract-action@v1   # builds your contract
+      - uses: Soroban-CII/soroindex/.github/actions/inspect-sep@main
+        with:
+          wasm: target/wasm32-unknown-unknown/release/my_contract.wasm
+          require-sep: 41          # fail if SEP-41 interface does not match
+```
+
+The action exposes two outputs you can use in later steps:
+
+| Output | Description |
+| --- | --- |
+| `hash` | SHA-256 hash of the Wasm, as the network will record it |
+| `parse-status` | `ok`, `partial`, or `error` |
+
+**Inputs**
+
+| Input | Default | Description |
+| --- | --- | --- |
+| `wasm` | _(required)_ | Path to the compiled `.wasm` file |
+| `require-sep` | `41` | SEP whose inferred interface must be `match` |
+| `release-tag` | _(latest)_ | Pin to a specific release, e.g. `v0.1.0` |
+| `verify-checksums` | `true` | Verify `SHA256SUMS` after download |
+| `bin-path` | _(auto)_ | Use a pre-built binary; skips download |
+
+The action fails (exit 1) when the binary's inferred interface status is not `match`, so the CI job reports failure before the contract is deployed. It succeeds silently when the interface matches.
+
+## If the index lists your contract as an undeclared match
+
+Some contracts match a SEP's function types but declare nothing. `sep47idx gap
+--sep 41 --outreach` groups those contracts by Wasm hash and writes the exact
+line to add plus a pull-request body you can use in your repository. It never
+opens a pull request, and it names code by hash only: the index stores no
+project name.
+
+Grouped output from the committed fixture index, captured by the command's test
+on 24 November 2026:
+
+````text
+$ sep47idx gap --sep 41 --outreach --db fixture.db
+# SEP-41 outreach for undeclared interfaces
+
+**Inferred, not declared.** Every group below matches the SEP-41 interface (sep41-v0.5.2) in the index's rule file and declares no SEP. ...
+
+2 Wasm hashes / 3 live contracts.
+
+## Wasm `bbbb…` — 2 contract(s)
+
+- `CBNA…`
+- `CBNQ…`
+
+Add this line to the contract crate:
+
+```rust
+contractmeta!(key = "sep", val = "41");
+```
+
+<details>
+<summary>Pull-request body</summary>
+...
+</details>
+````
+
+The body inside `<details>` is the reviewed template at
+`internal/outreach/pr_template.md`, filled with the hash, SEP and contracts. It
+asks for the declaration and a redeploy; it does not claim the contract is safe
+to use.
+
 ## Declaring is a claim, not proof
 
 The `declared` tier records what you say. The `inferred` tier checks your function types against the SEP's rule file. If you declare SEP-41 without its 10 functions, the index shows both facts side by side.

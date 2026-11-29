@@ -37,7 +37,7 @@ script refuses any other version of these tools:
 | --- | --- | --- |
 | stellar-cli | 30.0.1 (`f2a7b741`), passed as `$STELLAR_CLI` | `scripts/record-conformance.sh` |
 | stellar-sdk (Python) | 17.0.1, installed by `uv` for the run | `scripts/record-conformance.sh` |
-| Python | 3.13 (3.13.14 when recorded) | `scripts/record-conformance.sh` |
+| Python | 3.13 (3.13.18 at the last recording, 29 November 2026) | `scripts/record-conformance.sh` |
 
 These were the latest releases on 2026-11-25, when the recordings were
 made. stellar-cli 30.0.1 is passed by path because the fixture build needs

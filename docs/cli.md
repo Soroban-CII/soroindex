@@ -1,6 +1,6 @@
 # CLI reference
 
-The binary is `sep47idx`. Historical outputs below were captured on 7 October 2026. Command captures were refreshed from a Linux build on 9 October 2026 (Go 1.27.2). The `maintenance` captures come from a darwin/arm64 build on 20 November 2026 (Go 1.27.4). The help output and the `inspect` captures come from a darwin/arm64 build on 21 November 2026 (Go 1.27.4).
+The binary is `sep47idx`. Historical outputs below were captured on 7 October 2026. Command captures were refreshed from a Linux build on 9 October 2026 (Go 1.27.2). The `maintenance` captures come from a darwin/arm64 build on 20 November 2026 (Go 1.27.4). The `inspect` captures come from a darwin/arm64 build on 21 November 2026 (Go 1.27.4). The `doctor` and `export` captures come from a linux/amd64 build on 24 November 2026 (Go 1.27.3). The `diff` captures come from a linux/amd64 build on 25 November 2026 (Go 1.27.4). The help output was captured from a linux/amd64 build on 29 November 2026 (Go 1.27.4).
 
 Every flag also has an environment variable: `SEP47IDX_` plus the flag name in capitals, dashes as underscores (`--rpc-url` is `SEP47IDX_RPC_URL`). A flag on the command line overrides the variable. Exit codes: `0` ok, `1` error, `2` not found.
 
@@ -9,13 +9,20 @@ $ ./sep47idx help
 usage: sep47idx <command> [flags]
 
 commands:
+  backup       create a consistent online snapshot of the database (safe while sync runs)
   check        compare a seeded sample of stored contracts with live RPC entries
   contract     show a contract's claims and optional full history
+  diff         compare two stored Wasm: metadata, declarations, functions and inferred verdicts
+  doctor       check the database, RPC, lag, disk and rules, and suggest fixes
+  export       write a checksummed CSV bundle of the index and a manifest
   gap          list contracts that match a SEP's interface but declare nothing (inferred)
+  health       check HTTP health of a running sep47idx instance
   inspect      analyze a local Wasm file offline, as the indexer would
   maintenance  check integrity, refresh query statistics and vacuum while no sync is writing
+  migrate      show migration status or preview pending migrations without applying them
   phase0       measure SEP-47 adoption and write the adoption report
   query        query current contracts by SEP and trust tier
+  seed         validate a seed CSV against the RPC without writing to the database
   serve        serve the index through the read-only JSON API
   stats        show stored adoption gap anomalies and sync progress
   sync         seed the index, sync ledgers or recompute matches
@@ -33,6 +40,59 @@ commands:
 | `--json` | off | JSON output. |
 | `--rpc-timeout` | `30s` | Timeout per RPC attempt. |
 | `--rpc-concurrency` | `4` | RPC requests in flight. |
+
+## Parser and XDR limits
+
+`sync`, `phase0`, `inspect` and `check` are the commands that parse untrusted
+Wasm or XDR, so they accept the five limits that bound it. Sizes take a plain
+byte count or a suffix (`4MiB`, `512KiB`, `2MB`). Each has an environment
+variable, and a flag overrides it. A zero, a negative number, an unparseable
+size, or anything above a hard cap is refused at startup, before a database is
+opened or a byte is read.
+
+| Flag | Env var | Default | Hard cap |
+| --- | --- | --- | --- |
+| `--max-wasm-bytes` | `SEP47IDX_MAX_WASM_BYTES` | `1MiB` | `64MiB` |
+| `--max-section-bytes` | `SEP47IDX_MAX_SECTION_BYTES` | `256KiB` | `--max-wasm-bytes` |
+| `--max-sections` | `SEP47IDX_MAX_SECTIONS` | `10000` | `--max-wasm-bytes`/2 |
+| `--max-xdr-depth` | `SEP47IDX_MAX_XDR_DEPTH` | `500` | `1500` |
+| `--max-xdr-base64-bytes` | `SEP47IDX_MAX_XDR_BASE64_BYTES` | `64MiB` | `256MiB` |
+
+Raising `--max-wasm-bytes` raises the base64 cap on the `CONTRACT_CODE` entry
+with it, so one flag is enough to index a larger module. The limits a `sync`
+ran with are recorded in `sync_state` and printed by `stats`. Each cap and the
+memory trade-off are explained in
+[Self-hosting](self-hosting.md#parser-and-xdr-limits).
+
+```text
+$ sep47idx sync --db testnet.db --max-wasm-bytes 65MiB --start-ledger 1
+sep47idx sync: --max-wasm-bytes: invalid limit: MaxWasmBytes is 68157440, want at most 67108864 bytes, the hard cap
+$ echo "exit=$?"
+exit=1
+```
+
+## Errors and exit codes
+
+Every failure has a stable code. In text mode a command prints
+`sep47idx <command>: <message>`; with `--json` (or `SEP47IDX_JSON=true`) it
+writes one JSON line to stderr instead, in the same shape the API uses:
+
+```text
+$ sep47idx gap --sep 0 --json
+{"error":{"code":"bad_request","message":"unexpected argument, invalid SEP or limit (want 1..500)"}}
+$ echo $?
+1
+$ sep47idx gap --sep 49 --json
+{"error":{"code":"not_found","message":"no rule file for SEP-49, so no interface can be inferred"}}
+$ echo $?
+2
+```
+
+Exit status is 0 on success, 1 on error and 2 when the requested object does
+not exist. The full list of codes, the sentinel each maps from, and the exit
+status is the [CLI error catalog](errors.md). It is generated from
+`internal/clierr` by `scripts/gen-error-catalog.sh`, and a test fails when the
+committed page is stale.
 
 ## phase0
 
@@ -64,7 +124,11 @@ SEP-41 match, contracts                     100        100  ok
 ...
 ```
 
-Other flags: `--sample`, `--strata`, `--page-size` (testnet); `--exec-refs` (mainnet, CAP-85 references); `--partial-threshold`; `--rules <dir>`; `--render-only`; `--record-instance-archival <db>`.
+Other flags: `--sample`, `--strata`, `--page-size` (testnet); `--exec-refs` (mainnet, CAP-85 references); `--partial-threshold`; `--top-hashes <n>` (1..100, default 10); `--rules <dir>`; `--render-only`; `--record-instance-archival <db>`; `--record-toolchains <db>`.
+
+`--record-toolchains` adds the `rsver`, `rssdkver` and `cliver` distribution to `ADOPTION.md` from the stored metadata of a database seeded from the same `<network>-contracts.csv`. Each version is weighted by unique hash and by contract, and a missing or ambiguous value is its own `unknown` or `multiple` bucket. With no database in the repository, the committed 7 October 2026 report records that this section was not measured rather than estimating it.
+
+`ADOPTION.md` ranks the `--top-hashes` Wasm hashes that the most live measured contracts run, with their declared SEPs, SEP-41 interface status and share of measured contracts. One factory hash carried 125,628 of mainnet's 141,977 measured contracts (88.48%) on 7 October 2026, which is the gap between the by-hash and by-contract declaration rates. Rows name code by hash only; the index stores no off-chain project name. For a summary written before the ranking was stored, `--render-only` derives it from the committed `<network>-raw.csv`.
 
 If testnet retention advances during sampling, the command confirms the new
 bounds with a fresh successful RPC probe and retries up to three times per
@@ -81,6 +145,8 @@ Seeds an index, recomputes interface matches, or applies consecutive ledger batc
 | Flag | Meaning |
 | --- | --- |
 | `--start-ledger` | First ledger to index when the database has no resume point. An existing resume point takes precedence. |
+| `--stop-ledger` | Stop and exit cleanly after committing this ledger sequence number. Must not be less than `--start-ledger` when both are set. `0` means no limit (default). Useful for bounded back-fills or reproducible test runs. |
+| `--verify-url` | Secondary Stellar RPC URL whose `getLedgers` responses are cross-checked against the primary. The two endpoints must serve the same network passphrase. If a ledger hash in any batch does not match, the loop halts without committing that batch. |
 | `--follow` | Keep polling after catching up. Combine with a seed to seed and then follow. |
 | `--interval` | Positive polling duration, default `5s`. |
 
@@ -118,6 +184,8 @@ sep47idx gap --sep 41 --limit 100 --json
 sep47idx gap --sep 41 --limit 100 --cursor '<next_cursor>' --json
 ```
 
+`--outreach` returns the same gap grouped by Wasm hash instead of by contract: the contracts running each hash, the exact `contractmeta!(key = "sep", val = "41")` line to add, and the reviewed pull-request body from `internal/outreach/pr_template.md`, as Markdown or `--json`. Groups are ordered by contract count, largest first. `--limit` becomes the maximum number of hashes (1..500), and `--cursor` is rejected because the whole gap is grouped in one read. Every label says inferred: no group is a declaration and no row names a project.
+
 ```text
 $ sep47idx gap --sep 41 --network testnet --db smoke.db
 Undeclared gap for SEP-41 (inferred: interface matches sep41-v0.5.2, no SEP declared): 1 contracts
@@ -127,9 +195,36 @@ CDH4BTGP7GRDFO6Y24AP4RP34NMC3V2RXTTUA4ABCFRMFEYWR6AG6GK6  a5f6b06ca8fb10a7f3d12b
 A SEP without a rule file exits 2:
 
 ```text
-$ sep47idx gap --sep 50 --network testnet --db smoke.db
-sep47idx gap: no rule file for SEP-50, so no interface can be inferred
+$ sep47idx gap --sep 49 --network testnet --db smoke.db
+sep47idx gap: no rule file for SEP-49, so no interface can be inferred
 ```
+
+`--outreach` output from the committed fixture index (the test fixture has two gap hashes, one with two contracts):
+
+````text
+$ sep47idx gap --sep 41 --outreach --db fixture.db
+# SEP-41 outreach for undeclared interfaces
+
+**Inferred, not declared.** Every group below matches the SEP-41 interface (sep41-v0.5.2) in the index's rule file and declares no SEP. ...
+
+2 Wasm hashes / 3 live contracts.
+
+## Wasm `bbbb…` — 2 contract(s)
+
+- `CBNA…`
+- `CBNQ…`
+
+Add this line to the contract crate:
+
+```rust
+contractmeta!(key = "sep", val = "41");
+```
+
+<details>
+<summary>Pull-request body</summary>
+...
+</details>
+````
 
 ## version
 
@@ -289,8 +384,10 @@ functions. It opens no database and makes no RPC call, so it works offline,
 before a contract is deployed. The file is parsed, never executed.
 
 It calls the same code `sync` uses to analyze and store a Wasm, with the same
-limits (`sepmeta.DefaultLimits`: 1 MiB per module, 256 KiB per section, 10,000
-sections). A file over the 1 MiB module limit exits 1 before it is read in full.
+limits (by default 1 MiB per module, 256 KiB per section, 10,000 sections; see
+[Parser and XDR limits](#parser-and-xdr-limits)). A file over the module limit
+exits 1 before it is read in full, and `--max-wasm-bytes` raises that limit for
+this command as it does for `sync`.
 Malformed Wasm is not an error: it is analyzed and its `parse_status` and
 `parse_error` are printed, as the indexer would store them.
 
@@ -424,6 +521,171 @@ $ /workspace/scratch/stage-g/sep47idx wasm 7494c2bb5e9f6dd3f831b078400746b86f748
 }
 ```
 
+## diff
+
+Compares two stored Wasm. `contract <id> --history` says *that* a contract's
+code changed; `diff` says *how*. It reads only what the index already holds: no
+Wasm is fetched, parsed or executed.
+
+```text
+sep47idx diff <hashA> <hashB> [--json]
+```
+
+Both arguments must be 64 lowercase hex characters, or the command exits 1. A
+hash the index has never seen exits 2 and names the hash. Flags may come before
+or after the hashes.
+
+Output has five sections, and a section with nothing to report is left out:
+
+| Section | Compares |
+| --- | --- |
+| `Metadata` | every `contractmetav0` key. A key can repeat, so values are compared as a set. |
+| `Declared SEPs` | declared-tier claims, by SEP and claim source, with the raw token and anomaly. |
+| `Anomalies` | tokens that produced no claim, keyed by the raw token. |
+| `Functions` | the stored signatures, as added (`+`), removed (`-`) and changed (`~`). |
+| `Verdicts` | the inferred-tier interface match for every SEP matched on either side. |
+
+`+`, `-` and `~` mark an addition, a removal and a change. A function's
+signature already contains `->`, so a changed function reads `was ..., now ...`.
+The verdict list prints every SEP, changed or not, with `~` only on the ones
+that moved; nothing in it is a declaration or a verification.
+
+The captures below come from a database built from the committed golden
+fixtures, where one contract was upgraded from `token_full_sep.wasm` to
+`token_partial.wasm`:
+
+```text
+$ ./sep47idx contract CAIQAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAS6B --history --db fixtures.db
+CAIQAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAS6B (testnet), as of ledger 140
+100..140  1645f559c74fd1adc0fb0b27ed2005e1b272cdfc3a40b55d05e696417c0cae96
+SEP-41: declared=true, inferred=match (sep41-v0.5.2), verified=not run, protocol=false
+140..current  2cf19ac29ba8a9f53eda71c1b15a322d7704db28ed8d98d9e77ea8ce22fa5880
+SEP-41: declared=true, inferred=partial (sep41-v0.5.2), verified=not run, protocol=false
+```
+
+Feeding those two hashes to `diff` shows what the upgrade removed:
+
+```text
+$ ./sep47idx diff 1645f559c74fd1adc0fb0b27ed2005e1b272cdfc3a40b55d05e696417c0cae96 2cf19ac29ba8a9f53eda71c1b15a322d7704db28ed8d98d9e77ea8ce22fa5880 --db fixtures.db
+1645f559c74fd1adc0fb0b27ed2005e1b272cdfc3a40b55d05e696417c0cae96 -> 2cf19ac29ba8a9f53eda71c1b15a322d7704db28ed8d98d9e77ea8ce22fa5880 (testnet), as of ledger 140
+from 1645f559c74fd1adc0fb0b27ed2005e1b272cdfc3a40b55d05e696417c0cae96: parse ok, parser 1, spec true, functions stored true
+to   2cf19ac29ba8a9f53eda71c1b15a322d7704db28ed8d98d9e77ea8ce22fa5880: parse ok, parser 1, spec true, functions stored true
+
+Functions
+  - burn: (Address, i128) -> ()
+  - burn_from: (Address, Address, i128) -> ()
+
+Verdicts (inferred tier; not a claim and not a verification)
+  ~ SEP-41: match (sep41-v0.5.2, 10 functions matched, implements sep41-v0.5.2) -> partial (sep41-v0.5.2, 8 functions matched)
+```
+
+`--json` carries the same comparison. Every list is sorted by key, so two runs
+over the same database print identical bytes:
+
+```text
+$ ./sep47idx diff 1645f559c74fd1adc0fb0b27ed2005e1b272cdfc3a40b55d05e696417c0cae96 2cf19ac29ba8a9f53eda71c1b15a322d7704db28ed8d98d9e77ea8ce22fa5880 --db fixtures.db --json
+{
+  "network": "testnet",
+  "as_of_ledger": 140,
+  "from": {
+    "wasm_hash": "1645f559c74fd1adc0fb0b27ed2005e1b272cdfc3a40b55d05e696417c0cae96",
+    "parse_status": "ok",
+    "parser_version": "1",
+    "has_spec": true,
+    "functions_stored": true,
+    "needs_refetch": false
+  },
+  "to": {
+    "wasm_hash": "2cf19ac29ba8a9f53eda71c1b15a322d7704db28ed8d98d9e77ea8ce22fa5880",
+    "parse_status": "ok",
+    "parser_version": "1",
+    "has_spec": true,
+    "functions_stored": true,
+    "needs_refetch": false
+  },
+  "identical": false,
+  "metadata": {
+    "added": [],
+    "removed": [],
+    "changed": []
+  },
+  "declared": {
+    "added": [],
+    "removed": [],
+    "changed": []
+  },
+  "anomalies": {
+    "added": [],
+    "removed": [],
+    "changed": []
+  },
+  "functions": {
+    "comparable": true,
+    "added": [],
+    "removed": [
+      {
+        "name": "burn",
+        "from": [
+          "(Address, i128) -\u003e ()"
+        ]
+      },
+      {
+        "name": "burn_from",
+        "from": [
+          "(Address, Address, i128) -\u003e ()"
+        ]
+      }
+    ],
+    "changed": []
+  },
+  "inferred_verdicts": [
+    {
+      "sep": 41,
+      "changed": true,
+      "from": {
+        "status": "match",
+        "ruleset_version": "sep41-v0.5.2",
+        "ok_count": 10,
+        "matched_version": "sep41-v0.5.2"
+      },
+      "to": {
+        "status": "partial",
+        "ruleset_version": "sep41-v0.5.2",
+        "ok_count": 8,
+        "matched_version": null
+      }
+    }
+  ]
+}
+```
+
+A hash the index does not hold exits 2:
+
+```text
+$ ./sep47idx diff 1645f559c74fd1adc0fb0b27ed2005e1b272cdfc3a40b55d05e696417c0cae96 0000000000000000000000000000000000000000000000000000000000000000 --db fixtures.db
+sep47idx diff: 0000000000000000000000000000000000000000000000000000000000000000: not found
+exit=2
+```
+
+The interface comparison uses `wasm.functions_json`, added by migration 0002. A
+Wasm that has a spec section but no stored signatures is reported as needing a
+re-fetch rather than as having lost every function, and `identical` stays false
+because the comparison could not be made. The capture below is the same pair
+against a copy of the database with that one column set to NULL:
+
+```text
+$ ./sep47idx diff 1645f559c74fd1adc0fb0b27ed2005e1b272cdfc3a40b55d05e696417c0cae96 2cf19ac29ba8a9f53eda71c1b15a322d7704db28ed8d98d9e77ea8ce22fa5880 --db fixtures-pre0002.db
+1645f559c74fd1adc0fb0b27ed2005e1b272cdfc3a40b55d05e696417c0cae96 -> 2cf19ac29ba8a9f53eda71c1b15a322d7704db28ed8d98d9e77ea8ce22fa5880 (testnet), as of ledger 140
+from 1645f559c74fd1adc0fb0b27ed2005e1b272cdfc3a40b55d05e696417c0cae96: parse ok, parser 1, spec true, functions stored true
+to   2cf19ac29ba8a9f53eda71c1b15a322d7704db28ed8d98d9e77ea8ce22fa5880: parse ok, parser 1, spec true, functions stored false
+
+Functions
+  not compared: 2cf19ac29ba8a9f53eda71c1b15a322d7704db28ed8d98d9e77ea8ce22fa5880: no stored function signatures, so the interface cannot be compared; the Wasm needs a re-fetch (analyzed before migration 0002)
+
+Verdicts (inferred tier; not a claim and not a verification)
+  ~ SEP-41: match (sep41-v0.5.2, 10 functions matched, implements sep41-v0.5.2) -> partial (sep41-v0.5.2, 8 functions matched)
+```
+
 ## stats
 
 Reads adoption, the inferred undeclared gap, anomaly tokens and the last indexed
@@ -438,6 +700,13 @@ It refuses a provider on another network. It reports `latest_ledger` and
 index is an error, not a negative lag. Without `--lag`, the JSON has no `lag`
 field, so a missing value is never mistaken for lag 0.
 `TestStatsCLILag` in `cmd/sep47idx/cmd_stats_test.go` covers each case.
+
+A `Limits (recorded by the last sync)` line reports the parser and XDR limits
+the last `sync` ran with, read from `sync_state`, with the same values under a
+`limits` key in JSON. An index synced before those limits were recorded prints
+`Limits: not recorded` rather than the binary's current defaults, because
+nothing in that database says what its data was parsed with. The HTTP
+`GET /v1/stats` body is a fixed surface and does not carry them.
 
 ```text
 $ /workspace/scratch/stage-g/sep47idx stats --db /workspace/scratch/stage-g/testnet.db
@@ -489,7 +758,12 @@ $ /workspace/scratch/stage-g/sep47idx stats --db /workspace/scratch/stage-g/test
 
 Requires an existing index and opens it read-only. RPC network validation runs
 at startup; mainnet needs `--rpc-url`. `--addr` defaults to `:8080` and
-`--rate-limit` defaults to 0 (off). GET requests have deadlines and CORS.
+`--rate-limit` defaults to 0 (off). `--metrics` (off by default) serves
+Prometheus-text request metrics at `/metrics`; see [self-hosting](self-hosting.md).
+GET requests have deadlines and CORS.
+`--cors-allowed-origins` takes a comma-separated allow-list of exact origins;
+it defaults to `*` when unset. `SEP47IDX_CORS_ALLOWED_ORIGINS` provides the
+same setting.
 SIGINT and SIGTERM shut down gracefully. The server does not sync the index.
 
 Captured local start on 9 October 2026:
@@ -650,6 +924,198 @@ The corrupted-database path is covered by `TestMaintainReportsCorruptedCopy` in
 `internal/store/maintenance_test.go`: it flips one byte of a stored hash inside
 an index page, and maintenance reports `row … missing from index …`, exits with
 `ErrIntegrity`, and leaves the file byte-for-byte unchanged.
+
+## doctor
+
+Checks the things a stuck index fails on, in one pass, and prints the fix for
+each failure. It opens the database read-only and never writes: no WAL, no
+schema change, no sync_state update. Exit 0 means every check passed; exit 1
+means at least one check failed or the command could not run; exit 2 is not
+used.
+
+```sh
+sep47idx doctor --network testnet --db ./data/testnet.db --rpc-url https://soroban-testnet.stellar.org
+```
+
+| Flag | Default | Meaning |
+| --- | --- | --- |
+| `--max-lag` | `0` | Fail when the index is more than this many ledgers behind the RPC tip. `0` reports the lag without failing. |
+| `--min-free-mb` | `100` | Fail when the database filesystem has less free space than this. |
+
+Checks, in order: `rules` (embedded rule files load and validate), `database`
+(file opens read-only and carries this network's passphrase), `integrity`
+(`PRAGMA quick_check`), `sync_state` (`last_ledger` exists and parses), `rpc`
+(reachable and serving this network), `lag`, and `disk`. A missing database
+skips `sync_state` and everything after it that needs one, so the output still
+shows which check to fix first.
+
+```text
+$ ./sep47idx doctor --network testnet --db testnet.db --rpc-url https://soroban-testnet.stellar.org
+PASS rules      embedded rule files load and validate
+PASS database   testnet.db opens read-only and records the testnet network passphrase
+PASS integrity  PRAGMA quick_check reports ok
+PASS sync_state last_ledger is 5899112
+PASS rpc        https://soroban-testnet.stellar.org serves testnet at ledger 5899114
+PASS lag        2 ledgers behind the RPC tip
+PASS disk       . has 37832 MiB free
+
+All checks passed for testnet (testnet.db).
+```
+
+A lag threshold and a missing database, in one run each:
+
+```text
+$ ./sep47idx doctor --network testnet --db testnet.db --rpc-url https://soroban-testnet.stellar.org --max-lag 1; echo "exit $?"
+PASS rules      embedded rule files load and validate
+PASS database   testnet.db opens read-only and records the testnet network passphrase
+PASS integrity  PRAGMA quick_check reports ok
+PASS sync_state last_ledger is 5899112
+PASS rpc        https://soroban-testnet.stellar.org serves testnet at ledger 5899120
+FAIL lag        8 ledgers behind
+     fix: check that the follow process is running and advancing, not only that health is green
+PASS disk       . has 37832 MiB free
+
+Some checks failed for testnet (testnet.db). Fix them in the order shown.
+exit 1
+```
+
+```text
+$ ./sep47idx doctor --network testnet --db missing.db --rpc-url https://soroban-testnet.stellar.org --min-free-mb 999999999; echo "exit $?"
+PASS rules      embedded rule files load and validate
+FAIL database   inspect schema: unable to open database file (14)
+     fix: check --db; if the file is missing, run: sep47idx sync --network <network> --seed <contracts.csv>
+PASS rpc        https://soroban-testnet.stellar.org serves testnet at ledger 5899120
+SKIP lag        sync_state has no last_ledger
+FAIL disk       . has 37832 MiB free, below the 999999999 MiB requirement
+     fix: free space, move the database to a larger volume, or lower --min-free-mb deliberately
+
+Some checks failed for testnet (missing.db). Fix them in the order shown.
+exit 1
+```
+
+`--json` prints the same checks:
+
+```text
+$ ./sep47idx doctor --json --network testnet --db testnet.db --rpc-url https://soroban-testnet.stellar.org
+{
+  "ok": true,
+  "network": "testnet",
+  "db": "testnet.db",
+  "checks": [
+    {
+      "name": "rules",
+      "status": "pass",
+      "detail": "embedded rule files load and validate"
+    },
+...
+    {
+      "name": "disk",
+      "status": "pass",
+      "detail": ". has 37832 MiB free"
+    }
+  ]
+}
+```
+
+## export
+
+Writes the whole index as CSV plus `manifest.json`, for researchers and for
+anyone who wants the data without running the server. The export is one
+read-only transaction: every file shows the same ledger, even if a sync is
+committing while it runs. Each table is streamed row by row, so memory does
+not grow with the table.
+
+```sh
+sep47idx export --network testnet --db ./data/testnet.db --out bundle/
+```
+
+| Flag | Default | Meaning |
+| --- | --- | --- |
+| `--out` | none (required) | Directory for the bundle. Created if missing; existing files with the same names are overwritten. |
+
+Six tables are written in this order: `contracts.csv`, `versions.csv`,
+`wasm.csv`, `claims.csv`, `anomalies.csv`, `matches.csv`. Column order is
+stable; new columns are appended, never inserted. A NULL value is an empty
+field. The timestamp-free manifest makes an unchanged index re-export
+byte-identically, so a checksum change always means the data changed.
+
+`contracts.csv` columns:
+
+| Column | Meaning |
+| --- | --- |
+| `contract_id` | `C...` strkey. |
+| `kind` | `wasm`, `wasm_ref` or `sac`. |
+| `current_wasm_hash` | Resolved hash, empty for a SAC or an unresolved reference. |
+| `exec_ref_owner`, `exec_ref_tag` | CAP-85 reference, empty unless `kind` is `wasm_ref`. |
+| `sac_asset` | `native` or `CODE:ISSUER`, empty for Wasm contracts. |
+| `created_ledger`, `updated_ledger` | Ledger numbers, empty when unknown. |
+| `archived` | `1` when the contract's entries are archived. |
+| `declared_seps` | Comma-separated SEPs from the contract's meta, ordered. |
+| `inferred_seps` | SEPs whose current rule file the contract's spec matches. |
+| `verified_seps` | SEPs with a passing testnet verification for this exact hash. |
+| `protocol_seps` | `41` for a SAC, otherwise empty. |
+
+The four tier columns are separate on purpose (see the trust-tier rules in the
+README): a contract that matches SEP-41 without declaring it is never in
+`declared_seps`, and a SAC is never in `declared_seps` either.
+
+`versions.csv` columns: `contract_id`, `wasm_hash`, `exec_ref_owner`,
+`exec_ref_tag`, `from_ledger`, `to_ledger` (empty while current). The remaining
+files are the stored tables verbatim: `wasm.csv` (hash, size, flags,
+`meta_json`, `functions_json`, CLI interface version, parse status and version),
+`claims.csv` (hash, SEP, source, raw token, anomaly), `anomalies.csv` (hash,
+raw token, anomaly) and `matches.csv` (hash, SEP, ruleset version and rule-file
+sha256, status, OK count, missing/mismatched/variants JSON, computed at).
+
+```text
+$ ./sep47idx export --network testnet --db testnet.db --out bundle; echo "exit $?"
+Wrote 6 files to bundle for testnet at ledger 5899112
+  contracts.csv         1 rows  7d5d73e08ea4d339f0c4a501578211d32fed1d3e496d40a850b9f3c03563d523
+  versions.csv          1 rows  a5390cfcbb7734f1e9973530ff9e10e171f3cf722ef87463ceb205a5090948a7
+  wasm.csv              0 rows  f4ac2447998ee0bd562d1214b412d925b1994908e5460a70ae57972f6a4361d5
+  claims.csv            0 rows  9db7bcce8424b1ca3228078a5f7fed8416c768fcafe281a161742a02bc94c5a8
+  anomalies.csv         0 rows  9ed2a3011fba347c15f08979abb8fecae24e443d14a1a89afc116169e28f89f9
+  matches.csv           0 rows  d5feeca47388b93efc48cec352c5ff94ae7f1f12f3424681e34e86320f0fb9c1
+exit 0
+```
+
+```text
+$ cat bundle/manifest.json
+{
+  "format": "sep47idx-export",
+  "format_version": 1,
+  "network": "testnet",
+  "last_ledger": 5899112,
+  "schema_version": 5,
+  "parser_version": "1",
+  "ruleset_versions": {
+    "41": "sep41-v0.5.2"
+  },
+  "files": [
+    {
+      "name": "contracts.csv",
+      "rows": 1,
+      "sha256": "7d5d73e08ea4d339f0c4a501578211d32fed1d3e496d40a850b9f3c03563d523"
+    },
+...
+  ]
+}
+```
+
+With one SAC contract in the database:
+
+```text
+$ cat bundle/contracts.csv
+contract_id,kind,current_wasm_hash,exec_ref_owner,exec_ref_tag,sac_asset,created_ledger,updated_ledger,archived,declared_seps,inferred_seps,verified_seps,protocol_seps
+CDLZFC3SYJYDZT7K67VZ75HPJVIEUVNIXF47ZG2FB2RMQQVU2HHGCYSC,sac,,,,native,,4609662,0,,,,41
+```
+
+A re-export of the unchanged index is byte-identical:
+
+```text
+$ ./sep47idx export --network testnet --db testnet.db --out bundle2 >/dev/null && cmp bundle/manifest.json bundle2/manifest.json && echo "manifest identical"
+manifest identical
+```
 
 ## verify
 

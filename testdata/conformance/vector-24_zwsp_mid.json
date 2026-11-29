@@ -1,0 +1,54 @@
+{
+  "input": {
+    "kind": "vector",
+    "name": "24_zwsp_mid",
+    "wasm_sha256": "3a923026db4a56ac59ec2058900518c37fbfae1c0b94f259bf49bae63cce53f4"
+  },
+  "py_stellar_sdk": {
+    "items": [
+      [
+        "sep",
+        "4​1"
+      ]
+    ],
+    "ok": true,
+    "parts": [
+      [
+        {
+          "lenient": {
+            "ok": true,
+            "seps": []
+          },
+          "part": "4​1",
+          "strict": {
+            "error": "ValueError: Invalid SEP identifier: '4\\u200b1'.",
+            "ok": false
+          }
+        }
+      ]
+    ],
+    "supported_seps": {
+      "ok": true,
+      "seps": []
+    },
+    "supported_seps_strict": {
+      "error": "ValueError: Invalid SEP identifier: '4\\u200b1'.",
+      "ok": false
+    }
+  },
+  "stellar_cli": {
+    "interface": {
+      "error": "❌ error: no interface present in provided WASM file",
+      "ok": false
+    },
+    "meta": {
+      "entries": [
+        [
+          "sep",
+          "4\\xe2\\x80\\x8b1"
+        ]
+      ],
+      "ok": true
+    }
+  }
+}

@@ -5,13 +5,13 @@ GO        ?= go
 BINARY    := sep47idx
 PKG       := ./cmd/sep47idx
 FUZZTIME  ?= 30s
-FUZZPKGS  ?= ./pkg/sepmeta ./internal/ingest
+FUZZPKGS  ?= ./pkg/sepmeta ./internal/ingest ./internal/api
 VERSION   ?= $(shell git describe --tags --always --dirty 2>/dev/null || echo dev)
 LDFLAGS   := -s -w -X main.version=$(VERSION)
 
 export CGO_ENABLED := 0
 
-.PHONY: all test lint fuzz fuzz-smoke build fixtures docs tidy-check rules-check bench bench-10m bench-budget bench-budget-update clean
+.PHONY: all test lint coverage fuzz fuzz-smoke fuzz-nightly build fixtures docs error-catalog tidy-check rules-check check gofmt bench bench-10m bench-budget bench-budget-update clean
 
 all: lint test build
 
@@ -37,6 +37,15 @@ fuzz:
 ## fuzz-smoke: the CI variant of fuzz (30s per target)
 fuzz-smoke:
 	$(MAKE) fuzz FUZZTIME=30s
+
+## fuzz-nightly: extended fuzzing for scheduled CI and deep testing
+fuzz-nightly:
+	$(MAKE) fuzz FUZZTIME=10m
+
+## coverage: run tests with race detector and verify per-package coverage thresholds
+coverage:
+	CGO_ENABLED=1 $(GO) test -race -count=1 -coverprofile=coverage.out ./cmd/... ./internal/... ./pkg/...
+	$(GO) run ./scripts/check-coverage -profile coverage.out -thresholds scripts/coverage-thresholds.json
 
 ## bench: p50/p95 for every API query and the materialized alternative on
 ## the deterministic 1M-claim fixture (docs/query-benchmark.md)
@@ -76,10 +85,25 @@ fixtures:
 docs:
 	mkdocs build --strict
 
+## error-catalog: regenerate docs/errors.md from internal/clierr
+error-catalog:
+	./scripts/gen-error-catalog.sh
+
 ## rules-check: validate every rules/sep-*.json and rules/history/*.json against rules/schema.json
 CHECK_JSONSCHEMA_VERSION ?= 0.38.2
 rules-check:
 	pipx run --spec check-jsonschema==$(CHECK_JSONSCHEMA_VERSION) check-jsonschema --schemafile rules/schema.json rules/sep-*.json rules/history/*.json
+
+## gofmt: fail if go source files are not gofmt'd
+gofmt:
+	@test -z "$$(gofmt -l .)"
+
+## check: run tidy-check, gofmt, vet, lint and test in the same order as CI
+check: tidy-check gofmt vet lint test
+
+## vet: run go vet
+vet:
+	$(GO) vet ./...
 
 ## tidy-check: fail if go.mod/go.sum are not tidy
 tidy-check:

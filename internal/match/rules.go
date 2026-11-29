@@ -21,17 +21,33 @@ var ErrInvalidRules = errors.New("invalid rule file")
 
 // RuleFile is one SEP's interface rules (rules/sep-NNNN.json).
 type RuleFile struct {
-	SEP            int      `json:"sep"`
-	RulesetVersion string   `json:"ruleset_version"`
-	Source         string   `json:"source"`
-	Required       []FnRule `json:"required"`
-	Optional       []FnRule `json:"optional"`
-	Requires       []int    `json:"requires"` // other SEP numbers this SEP requires to match
+	SEP            int                `json:"sep"`
+	RulesetVersion string             `json:"ruleset_version"`
+	Source         string             `json:"source"`
+	Required       []FnRule           `json:"required"`
+	Optional       []FnRule           `json:"optional"`
+	Types          map[string]UDTRule `json:"types,omitempty"`
+	Events         []EventRule        `json:"events,omitempty"`
+	Requires       []int              `json:"requires,omitempty"`
 }
 
-// FnRule describes one function. Inputs has one element per parameter, each
-// listing the types accepted at that position; Output is empty for a
-// function that returns nothing.
+// UDTRule is the structure a SEP gives one of its user-defined types: struct
+// field types or union case types in order.
+type UDTRule struct {
+	Kind   string     `json:"kind"`
+	Fields [][]string `json:"fields,omitempty"`
+	Cases  [][]string `json:"cases,omitempty"`
+}
+
+// EventRule is one event a SEP specifies, by name and topic and data types.
+type EventRule struct {
+	Name   string     `json:"name"`
+	Topics [][]string `json:"topics"`
+	Data   [][]string `json:"data"`
+}
+
+// FnRule is one function a SEP specifies: the types accepted at each input
+// position and the output type.
 type FnRule struct {
 	Fn     string     `json:"fn"`
 	Inputs [][]string `json:"inputs"`
@@ -111,6 +127,76 @@ func (r RuleFile) validate() error {
 		for _, t := range f.Output {
 			if !typeRe.MatchString(t) {
 				return fmt.Errorf("%s: output type %q invalid", f.Fn, t)
+			}
+		}
+	}
+	for name, udt := range r.Types {
+		if !fnNameRe.MatchString(name) {
+			return fmt.Errorf("type name %q invalid", name)
+		}
+		switch udt.Kind {
+		case "struct":
+			for i, alts := range udt.Fields {
+				if len(alts) == 0 {
+					return fmt.Errorf("%s: field %d accepts no type", name, i)
+				}
+				dup := map[string]bool{}
+				for _, t := range alts {
+					if !typeRe.MatchString(t) || dup[t] {
+						return fmt.Errorf("%s: field %d type %q invalid or repeated", name, i, t)
+					}
+					dup[t] = true
+				}
+			}
+		case "union":
+			for i, alts := range udt.Cases {
+				dup := map[string]bool{}
+				for _, t := range alts {
+					if !typeRe.MatchString(t) || dup[t] {
+						return fmt.Errorf("%s: case %d type %q invalid or repeated", name, i, t)
+					}
+					dup[t] = true
+				}
+			}
+		case "enum", "error_enum":
+		default:
+			return fmt.Errorf("type %s: unknown kind %q", name, udt.Kind)
+		}
+	}
+	seenEvents := map[string]bool{}
+	for _, ev := range r.Events {
+		if !fnNameRe.MatchString(ev.Name) {
+			return fmt.Errorf("event name %q invalid", ev.Name)
+		}
+		if seenEvents[ev.Name] {
+			return fmt.Errorf("event %q listed twice", ev.Name)
+		}
+		seenEvents[ev.Name] = true
+		if ev.Topics == nil || ev.Data == nil {
+			return fmt.Errorf("event %s: topics and data must be present", ev.Name)
+		}
+		for i, alts := range ev.Topics {
+			if len(alts) == 0 {
+				return fmt.Errorf("event %s: topic %d accepts no type", ev.Name, i)
+			}
+			dup := map[string]bool{}
+			for _, t := range alts {
+				if !typeRe.MatchString(t) || dup[t] {
+					return fmt.Errorf("event %s: topic %d type %q invalid or repeated", ev.Name, i, t)
+				}
+				dup[t] = true
+			}
+		}
+		for i, alts := range ev.Data {
+			if len(alts) == 0 {
+				return fmt.Errorf("event %s: data %d accepts no type", ev.Name, i)
+			}
+			dup := map[string]bool{}
+			for _, t := range alts {
+				if !typeRe.MatchString(t) || dup[t] {
+					return fmt.Errorf("event %s: data %d type %q invalid or repeated", ev.Name, i, t)
+				}
+				dup[t] = true
 			}
 		}
 	}
