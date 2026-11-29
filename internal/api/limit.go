@@ -17,8 +17,9 @@ type ipLimiter struct {
 	nextSweep time.Time
 }
 
-// newIPLimiter creates a new limiter with the given request limit per minute.
-func newIPLimiter(limit int) *ipLimiter {
+// newIPLimiter creates an empty limiter. The per-minute limit is passed to
+// each allowN call, so one limiter serves any configured limit.
+func newIPLimiter() *ipLimiter {
 	return &ipLimiter{windows: make(map[string]ipWindow), nextSweep: time.Now().Add(time.Minute)}
 }
 

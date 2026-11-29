@@ -563,7 +563,7 @@ func Summarize(c Census, results map[string]ingest.WasmResult, population []stri
 		}
 	}
 
-	s.CohortStats = summarizeCohorts(measured, contractsByHash, c, c.Network)
+	s.CohortStats = summarizeCohorts(measured, contractsByHash, c)
 
 	return s
 }
@@ -592,7 +592,7 @@ func Decide(byHashPct float64) string {
 // Cohort count is configurable (default 10); ledger ranges are converted to
 // approximate dates only for display. The primary identifier is the ledger range.
 // Wasm with no measurable data are reported in the "unknown" count.
-func summarizeCohorts(measured []ingest.WasmResult, contractsByHash map[string]int, censusCensus Census, network string) *CohortStats {
+func summarizeCohorts(measured []ingest.WasmResult, contractsByHash map[string]int, censusCensus Census) *CohortStats {
 	const defaultCohortCount = 10
 
 	unknownHashes := 0

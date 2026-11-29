@@ -64,6 +64,9 @@ type gzipKey struct{}
 
 type testTickerIntervalKeyType struct{}
 
+// TestTickerIntervalKey shortens the ticker interval of streaming handlers
+// when set in a request context. Only tests set it; this package's and
+// pkg/client's tests both need it, so it is exported.
 var TestTickerIntervalKey = testTickerIntervalKeyType{}
 
 func backendFrom(ctx context.Context) Backend {
@@ -107,7 +110,7 @@ func New(o Options) (*Server, error) {
 	if err != nil {
 		return nil, err
 	}
-	limiter := newIPLimiter(o.RateLimit)
+	limiter := newIPLimiter()
 	s := &Server{options: o, versions: versions, mux: http.NewServeMux(), backends: o.Networks, limiter: limiter}
 	s.mux.HandleFunc("GET /v1/health", s.health)
 	s.mux.HandleFunc("GET /v1/contracts", s.contracts)

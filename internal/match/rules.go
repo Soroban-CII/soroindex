@@ -31,18 +31,23 @@ type RuleFile struct {
 	Requires       []int              `json:"requires,omitempty"`
 }
 
+// UDTRule is the structure a SEP gives one of its user-defined types: struct
+// field types or union case types in order.
 type UDTRule struct {
 	Kind   string     `json:"kind"`
 	Fields [][]string `json:"fields,omitempty"`
 	Cases  [][]string `json:"cases,omitempty"`
 }
 
+// EventRule is one event a SEP specifies, by name and topic and data types.
 type EventRule struct {
 	Name   string     `json:"name"`
 	Topics [][]string `json:"topics"`
 	Data   [][]string `json:"data"`
 }
 
+// FnRule is one function a SEP specifies: the types accepted at each input
+// position and the output type.
 type FnRule struct {
 	Fn     string     `json:"fn"`
 	Inputs [][]string `json:"inputs"`

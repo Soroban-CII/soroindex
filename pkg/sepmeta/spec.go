@@ -49,8 +49,11 @@ func Functions(spec []xdr.ScSpecEntry) []FnSig {
 	return out
 }
 
+// UDTKind names the kind of a user-defined type in a TypeTable, so the
+// matcher can compare a struct with a struct and a union with a union.
 type UDTKind string
 
+// The four user-defined type kinds a spec can declare.
 const (
 	UDTKindStruct    UDTKind = "struct"
 	UDTKindUnion     UDTKind = "union"
@@ -58,21 +61,25 @@ const (
 	UDTKindErrorEnum UDTKind = "error_enum"
 )
 
+// StructField is one struct field with its rendered type name.
 type StructField struct {
 	Name string `json:"name"`
 	Type string `json:"type"`
 }
 
+// UnionCase is one union case; a void case has no types.
 type UnionCase struct {
 	Name  string   `json:"name"`
 	Types []string `json:"types"`
 }
 
+// EnumCase is one enum or error-enum value with its explicit integer.
 type EnumCase struct {
 	Name  string `json:"name"`
 	Value uint32 `json:"value"`
 }
 
+// UDTDef is one user-defined type's structure as the matcher compares it.
 type UDTDef struct {
 	Name   string        `json:"name"`
 	Kind   UDTKind       `json:"kind"`
@@ -144,12 +151,16 @@ func UDTTable(spec []xdr.ScSpecEntry) TypeTable {
 	return table
 }
 
+// EventParam is one event parameter and whether it is published as a topic
+// or in the data payload.
 type EventParam struct {
 	Name     string `json:"name"`
 	Type     string `json:"type"`
 	Location string `json:"location"`
 }
 
+// EventSig is one event spec entry with its topic and data types in order,
+// the form a rule file's events are matched against.
 type EventSig struct {
 	Name         string       `json:"name"`
 	PrefixTopics []string     `json:"prefix_topics"`
@@ -172,6 +183,8 @@ func formatName(f xdr.ScSpecEventDataFormat) string {
 	}
 }
 
+// Events returns the event entries of a spec in spec order. It reads only
+// the decoded spec, so it is as safe on hostile input as DecodeSpec.
 func Events(spec []xdr.ScSpecEntry) []EventSig {
 	var out []EventSig
 	for _, e := range spec {

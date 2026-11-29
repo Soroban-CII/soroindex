@@ -190,7 +190,7 @@ func TestEC2E2EFullPipeline(t *testing.T) {
 		t.Fatalf("/v1/health request failed: %v", err)
 	}
 	healthBody, _ := io.ReadAll(healthResp.Body)
-	healthResp.Body.Close()
+	_ = healthResp.Body.Close() // body already read; a close error cannot change the test
 	if healthResp.StatusCode != 200 && healthResp.StatusCode != 503 {
 		t.Fatalf("/v1/health returned status %d, body: %s", healthResp.StatusCode, string(healthBody))
 	}
@@ -201,7 +201,7 @@ func TestEC2E2EFullPipeline(t *testing.T) {
 		t.Fatalf("/v1/stats request failed: %v", err)
 	}
 	statsBody, _ := io.ReadAll(statsResp.Body)
-	statsResp.Body.Close()
+	_ = statsResp.Body.Close() // body already read; a close error cannot change the test
 	if statsResp.StatusCode != 200 {
 		t.Fatalf("/v1/stats returned status %d, body: %s", statsResp.StatusCode, string(statsBody))
 	}
@@ -212,7 +212,7 @@ func TestEC2E2EFullPipeline(t *testing.T) {
 		t.Fatalf("/v1/seps request failed: %v", err)
 	}
 	sepsBody, _ := io.ReadAll(sepsResp.Body)
-	sepsResp.Body.Close()
+	_ = sepsResp.Body.Close() // body already read; a close error cannot change the test
 	if sepsResp.StatusCode != 200 {
 		t.Fatalf("/v1/seps returned status %d, body: %s", sepsResp.StatusCode, string(sepsBody))
 	}
@@ -223,7 +223,7 @@ func TestEC2E2EFullPipeline(t *testing.T) {
 		t.Fatalf("/v1/contracts?implements=41 request failed: %v", err)
 	}
 	contractsBody, _ := io.ReadAll(contractsResp.Body)
-	contractsResp.Body.Close()
+	_ = contractsResp.Body.Close() // body already read; a close error cannot change the test
 
 	// /v1/contracts/{id} - if contracts exist, test detail; otherwise skip gracefully
 	if len(contractsBody) > 0 && contractsResp.StatusCode == 200 {
@@ -243,7 +243,7 @@ func TestEC2E2EFullPipeline(t *testing.T) {
 				t.Fatalf("/v1/contracts/{id} request failed: %v", err)
 			}
 			detailBody, _ := io.ReadAll(detailRes.Body)
-			detailRes.Body.Close()
+			_ = detailRes.Body.Close() // body already read; a close error cannot change the test
 			if detailRes.StatusCode != 200 {
 				t.Fatalf("/v1/contracts/{id} returned status %d, body: %s", detailRes.StatusCode, string(detailBody))
 			}
@@ -254,7 +254,7 @@ func TestEC2E2EFullPipeline(t *testing.T) {
 				t.Fatalf("/v1/contracts/{id}/history request failed: %v", err)
 			}
 			historyBody, _ := io.ReadAll(historyResp.Body)
-			historyResp.Body.Close()
+			_ = historyResp.Body.Close() // body already read; a close error cannot change the test
 			if historyResp.StatusCode != 200 {
 				t.Fatalf("/v1/contracts/{id}/history returned status %d, body: %s", historyResp.StatusCode, string(historyBody))
 			}
@@ -267,7 +267,7 @@ func TestEC2E2EFullPipeline(t *testing.T) {
 		t.Fatalf("/v1/stats/toolchains request failed: %v", err)
 	}
 	toolchainsBody, _ := io.ReadAll(toolchainsResp.Body)
-	toolchainsResp.Body.Close()
+	_ = toolchainsResp.Body.Close() // body already read; a close error cannot change the test
 	if toolchainsResp.StatusCode != 200 {
 		t.Fatalf("/v1/stats/toolchains returned status %d, body: %s", toolchainsResp.StatusCode, string(toolchainsBody))
 	}

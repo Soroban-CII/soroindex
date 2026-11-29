@@ -2,7 +2,10 @@
 
 package main
 
-import "syscall"
+import (
+	"fmt"
+	"syscall"
+)
 
 // freeBytes reports the space available to an unprivileged writer on the
 // filesystem holding path. Bavail, not Bfree, is what a new transaction can
@@ -12,5 +15,8 @@ func freeBytes(path string) (uint64, error) {
 	if err := syscall.Statfs(path, &st); err != nil {
 		return 0, err
 	}
-	return uint64(st.Bavail) * uint64(st.Bsize), nil
+	if st.Bsize < 0 {
+		return 0, fmt.Errorf("statfs %s: negative block size %d", path, st.Bsize)
+	}
+	return uint64(st.Bavail) * uint64(st.Bsize), nil // #nosec G115 -- Bsize checked non-negative above
 }

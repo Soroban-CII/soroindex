@@ -118,8 +118,8 @@ func (v Versions) Known(sep int) []string {
 	return out
 }
 
-// strict keeps only the first accepted type at each input position and
-// drops requires, so a version check is about this SEP's own interface.
+// MatchCoverage matches fns against the newest shipped version of sep and
+// returns its coverage and extra functions; ok is false for an unknown SEP.
 func (v Versions) MatchCoverage(sep int, fns []sepmeta.FnSig) (Coverage, []string, bool) {
 	rules, ok := v.bySEP[sep]
 	if !ok || len(rules) == 0 {
@@ -130,6 +130,8 @@ func (v Versions) MatchCoverage(sep int, fns []sepmeta.FnSig) (Coverage, []strin
 	return res.Coverage, res.Extra, true
 }
 
+// strict keeps only the first accepted type at each input position and
+// drops requires, so a version check is about this SEP's own interface.
 func strict(r RuleFile) RuleFile {
 	narrow := func(fs []FnRule) []FnRule {
 		out := make([]FnRule, len(fs))

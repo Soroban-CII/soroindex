@@ -96,7 +96,7 @@ func runExport(args []string, stdout, stderr io.Writer) int {
 			LastLedger: uint32(ledger), SchemaVersion: schema, ParserVersion: sepmeta.ParserVersion,
 			RulesetVersions: versions, Files: []exportManifestFile{},
 		}
-		if err := os.MkdirAll(*out, 0o755); err != nil {
+		if err := os.MkdirAll(*out, 0o750); err != nil {
 			return fmt.Errorf("create %s: %w", *out, err)
 		}
 		for _, table := range store.ExportTables {

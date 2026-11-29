@@ -5,7 +5,6 @@ import (
 	"crypto/sha256"
 	"encoding/hex"
 	"encoding/json"
-	"fmt"
 	"strings"
 	"testing"
 
@@ -78,8 +77,8 @@ func TestRecomputeOnlyStaleRows(t *testing.T) {
 	}
 	h := sha256.Sum256(sep41Data)
 	sep41SHA256 := hex.EncodeToString(h[:])
-	pre := fmt.Sprintf(`INSERT INTO interface_matches VALUES (?, 41, 'sep41-v0.5.2-r1', 'mismatch', 0, '[]', '[]', '{}', '2000-01-01T00:00:00Z', '%s')`, sep41SHA256)
-	if _, err := s.DB.Exec(pre, partial); err != nil {
+	pre := `INSERT INTO interface_matches VALUES (?, 41, 'sep41-v0.5.2-r1', 'mismatch', 0, '[]', '[]', '{}', '2000-01-01T00:00:00Z', ?)`
+	if _, err := s.DB.Exec(pre, partial, sep41SHA256); err != nil {
 		t.Fatal(err)
 	}
 

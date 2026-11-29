@@ -81,7 +81,7 @@ func TestMatchStructuralUDT(t *testing.T) {
 				},
 			},
 		}
-		res := MatchWithTypes(fns, typeTable, r)
+		res := WithTypes(fns, typeTable, r)
 		if res.Status != StatusMatch || res.OKCount != 2 || len(res.Missing) != 0 || len(res.Mismatched) != 0 {
 			t.Fatalf("expected match, got %+v", res)
 		}
@@ -110,7 +110,7 @@ func TestMatchStructuralUDT(t *testing.T) {
 				},
 			},
 		}
-		res := MatchWithTypes(fns, typeTable, r)
+		res := WithTypes(fns, typeTable, r)
 		if res.Status != StatusPartial || res.OKCount != 1 || len(res.Mismatched) != 1 {
 			t.Fatalf("expected partial match with 1 mismatch, got %+v", res)
 		}
@@ -142,7 +142,7 @@ func TestMatchStructuralUDT(t *testing.T) {
 		fns := sepmeta.Functions(spec)
 		tt := sepmeta.UDTTable(spec)
 
-		res := MatchWithTypes(fns, tt, r)
+		res := WithTypes(fns, tt, r)
 		if res.Status != StatusMatch || res.OKCount != 2 {
 			t.Fatalf("expected match on oracle_sep40, got %+v", res)
 		}

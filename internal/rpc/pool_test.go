@@ -48,7 +48,7 @@ func networkSrv(t *testing.T, passphrase string) *httptest.Server {
 // unavailableSrv returns a test server that always responds with HTTP 503.
 func unavailableSrv(t *testing.T) *httptest.Server {
 	t.Helper()
-	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
 		w.WriteHeader(http.StatusServiceUnavailable)
 		_, _ = io.WriteString(w, `{"error":"down"}`)
 	}))
@@ -59,7 +59,7 @@ func unavailableSrv(t *testing.T) *httptest.Server {
 // closedSrv returns a server that is immediately closed (simulates connection refused).
 func closedSrv(t *testing.T) *httptest.Server {
 	t.Helper()
-	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {}))
+	srv := httptest.NewServer(http.HandlerFunc(func(_ http.ResponseWriter, _ *http.Request) {}))
 	srv.Close() // close immediately so connections are refused
 	return srv
 }

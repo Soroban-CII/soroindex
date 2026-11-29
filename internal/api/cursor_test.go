@@ -96,7 +96,7 @@ func TestPagingDuringSyncNeverRepeatsOrSkipsOriginalRows(t *testing.T) {
 		// Two new rows per page: one sorts before the cursor row, one after it.
 		last := ids[len(ids)-1]
 		var before, after bool
-		for !(before && after) {
+		for !before || !after {
 			id := insert(next)
 			next++
 			if id < last {

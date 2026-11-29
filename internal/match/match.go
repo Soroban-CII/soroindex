@@ -39,18 +39,23 @@ type Mismatch struct {
 	Actual   Signature `json:"actual"`
 }
 
+// Coverage counts how much of a rule file a Wasm implements and how many
+// functions it exports beyond it, so a reader can tell a minimal token from
+// one with a large extra surface.
 type Coverage struct {
 	RequiredOK int `json:"required_ok"`
 	OptionalOK int `json:"optional_ok"`
 	Extra      int `json:"extra"`
 }
 
-// Result is the outcome of matching one Wasm against one rule file.
+// EventSignature is an event's topic and data types in order, the part of an
+// event spec that defines its interface.
 type EventSignature struct {
 	Topics []string `json:"topics"`
 	Data   []string `json:"data"`
 }
 
+// EventMismatch is a rule-file event present in the spec with other types.
 type EventMismatch struct {
 	Name     string         `json:"name"`
 	Reason   string         `json:"reason"`
@@ -58,6 +63,9 @@ type EventMismatch struct {
 	Actual   EventSignature `json:"actual"`
 }
 
+// EventMatchResult is the outcome of matching a spec's events against a rule
+// file's events, reported apart from functions so event coverage never
+// changes a function status.
 type EventMatchResult struct {
 	Status        Status          `json:"status"`
 	OKCount       int             `json:"ok_count"`
@@ -66,6 +74,7 @@ type EventMatchResult struct {
 	Mismatched    []EventMismatch `json:"mismatched"`
 }
 
+// Result is the outcome of matching one Wasm against one rule file.
 type Result struct {
 	SEP             int               `json:"sep"`
 	RulesetVersion  string            `json:"ruleset_version"`
@@ -87,11 +96,15 @@ type Matcher struct {
 	TypeTable        sepmeta.TypeTable
 }
 
+// Match compares fns with r using the default threshold and no type table,
+// which is how the indexer computes the inferred tier.
 func Match(fns []sepmeta.FnSig, r RuleFile) Result {
 	return Matcher{Rulesets: map[int]RuleFile{}}.Match(fns, r)
 }
 
-func MatchWithTypes(fns []sepmeta.FnSig, types sepmeta.TypeTable, r RuleFile) Result {
+// WithTypes is Match with a type table, so udt: parameters are compared
+// by structure rather than by name alone.
+func WithTypes(fns []sepmeta.FnSig, types sepmeta.TypeTable, r RuleFile) Result {
 	return Matcher{Rulesets: map[int]RuleFile{}, TypeTable: types}.Match(fns, r)
 }
 
@@ -423,6 +436,8 @@ func equal(a, b []string) bool {
 	return true
 }
 
+// MatchEvents compares a spec's events with r's events. It returns nil when r
+// specifies no events, so files without events add nothing to a result.
 func (m Matcher) MatchEvents(events []sepmeta.EventSig, r RuleFile) *EventMatchResult {
 	if len(r.Events) == 0 {
 		return nil
@@ -535,6 +550,7 @@ func eventMismatch(rule EventRule, got sepmeta.EventSig, reason string) EventMis
 	}
 }
 
+// MatchWithEvents is Match plus MatchEvents in one Result.
 func (m Matcher) MatchWithEvents(fns []sepmeta.FnSig, events []sepmeta.EventSig, r RuleFile) Result {
 	res := m.Match(fns, r)
 	res.Events = m.MatchEvents(events, r)

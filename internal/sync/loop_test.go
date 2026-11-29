@@ -242,7 +242,7 @@ func TestBatchMetricsPopulated(t *testing.T) {
 	l := Loop{
 		Store: s, Source: &source{oldest: 1, latest: 3}, StartLedger: 1,
 		Apply: writeFact,
-		Progress: func(last, latest uint32, caughtUp bool, m BatchMetrics) {
+		Progress: func(_, _ uint32, caughtUp bool, m BatchMetrics) {
 			if caughtUp {
 				caughtUps++
 				if m.Duration != 0 || m.FactsProcessed != 0 || m.RPCRetries != 0 {
@@ -418,13 +418,9 @@ func TestVerifyBatchHashMismatchHaltsLoop(t *testing.T) {
 	primary := &hashSource{source: source{oldest: 1, latest: 10}, hashFn: func(n uint32) string { return fmt.Sprintf("hash-%d", n) }}
 	l := Loop{Store: s, Source: primary, StartLedger: 1, Apply: writeFact,
 		VerifyBatch: func(_ context.Context, b ingest.Batch) error {
-			for i, h := range b.Hashes {
-				badHash := fmt.Sprintf("DIFFERENT-%d", b.From+uint32(i)) // #nosec G115 -- i < 200
-				if h == badHash {
-					return fmt.Errorf("ledger %d hash mismatch: primary %s, secondary %s", b.From+uint32(i), h, badHash)
-				}
-				// Simulate a mismatch on the first ledger.
-				return fmt.Errorf("ledger %d hash mismatch: primary %s, secondary %s", b.From, h, badHash)
+			// Simulate a secondary that disagrees on the first ledger.
+			if len(b.Hashes) > 0 {
+				return fmt.Errorf("ledger %d hash mismatch: primary %s, secondary DIFFERENT-%d", b.From, b.Hashes[0], b.From)
 			}
 			return nil
 		}}
@@ -443,7 +439,7 @@ func TestVerifyBatchSuccessCommits(t *testing.T) {
 	primary := &hashSource{source: source{oldest: 1, latest: 10}, hashFn: func(n uint32) string { return fmt.Sprintf("hash-%d", n) }}
 	calls := 0
 	l := Loop{Store: s, Source: primary, StartLedger: 1, Apply: writeFact,
-		VerifyBatch: func(_ context.Context, b ingest.Batch) error {
+		VerifyBatch: func(_ context.Context, _ ingest.Batch) error {
 			calls++
 			return nil // agreement: no mismatch
 		}}

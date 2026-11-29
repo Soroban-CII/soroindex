@@ -11,13 +11,17 @@ import (
 type DisagreementStatus string
 
 const (
-	// DisagreementPartial: declared + inferred status is "partial" (not all functions match).
+	// DisagreementPartial means the SEP is declared and the inferred status is
+	// "partial": not all required functions match.
 	DisagreementPartial DisagreementStatus = "partial"
-	// DisagreementMismatch: declared + inferred status is "mismatch" (fewer than half match).
+	// DisagreementMismatch means the SEP is declared and the inferred status is
+	// "mismatch": fewer than half of the required functions match.
 	DisagreementMismatch DisagreementStatus = "mismatch"
-	// DisagreementNoSpec: declared but no contractspecv0 section present.
+	// DisagreementNoSpec means the SEP is declared but the Wasm has no
+	// contractspecv0 section.
 	DisagreementNoSpec DisagreementStatus = "no_spec"
-	// DisagreementAbsentRule: declared but no ruleset is loaded for this SEP.
+	// DisagreementAbsentRule means the SEP is declared but no rule file is
+	// loaded for it, so nothing can be inferred.
 	DisagreementAbsentRule DisagreementStatus = "absent-rule"
 )
 

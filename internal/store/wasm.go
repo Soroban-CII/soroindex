@@ -7,6 +7,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"math"
 	"strings"
 
 	"github.com/Soroban-CII/soroindex/pkg/sepmeta"
@@ -37,6 +38,8 @@ type WasmAnomaly struct {
 	Anomaly  string `json:"anomaly"`
 }
 
+// CoverageSummary is match.Coverage as stored and served, kept in this
+// package so the store does not import the matcher's result types.
 type CoverageSummary struct {
 	RequiredOK int `json:"required_ok"`
 	OptionalOK int `json:"optional_ok"`
@@ -147,11 +150,17 @@ func (s *Store) Wasm(ctx context.Context, hash string, limit int, cursor string,
 		d.Meta = json.RawMessage(meta.String)
 	}
 	if ifaceVersion.Valid {
-		v := uint32(ifaceVersion.Int64)
+		if ifaceVersion.Int64 < 0 || ifaceVersion.Int64 > math.MaxUint32 {
+			return d, fmt.Errorf("stored interface_version %d is not a u32", ifaceVersion.Int64)
+		}
+		v := uint32(ifaceVersion.Int64) // #nosec G115 -- range checked above
 		d.InterfaceVersion = &v
 	}
 	if ifacePrerelease.Valid {
-		p := uint32(ifacePrerelease.Int64)
+		if ifacePrerelease.Int64 < 0 || ifacePrerelease.Int64 > math.MaxUint32 {
+			return d, fmt.Errorf("stored interface_prerelease %d is not a u32", ifacePrerelease.Int64)
+		}
+		p := uint32(ifacePrerelease.Int64) // #nosec G115 -- range checked above
 		d.InterfacePrerelease = &p
 	}
 	d.AsOfLedger, err = readLedger(ctx, tx)

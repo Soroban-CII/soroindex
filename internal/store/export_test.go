@@ -43,7 +43,7 @@ func TestSnapshotIsConsistent(t *testing.T) {
 	defer func() { _ = ro.Close() }()
 
 	var inside int
-	err = ro.Snapshot(ctx, map[int]string{41: "sep41-v0.5.2"}, func(ctx context.Context, sn *Snapshot) error {
+	err = ro.Snapshot(ctx, map[int]string{41: "sep41-v0.5.2"}, func(_ context.Context, sn *Snapshot) error {
 		inside = countExportRows(t, sn, ExportContracts)
 		insert("CB")
 		if got := countExportRows(t, sn, ExportContracts); got != inside {
