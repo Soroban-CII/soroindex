@@ -254,12 +254,7 @@ _, err := homeDomainSource.Discover(ctx, wasm, contractRef)
 
 **Message:** `resume point is outside RPC retention; seed or backfill the index`
 
-**Reproduction:** Running `sep47idx sync` after the index has fallen behind the RPC node's retained ledger history.
-
-```bash
-$ sep47idx sync --db data/testnet.db --rpc-url https://rpc.testnet.stellar.org
-sep47idx sync: resume point is outside RPC retention; seed or backfill the index
-```
+**Cause:** `sep47idx sync` resumes from `last_ledger + 1`, and that ledger is older than the oldest ledger the RPC node still retains. Sync exits 1 and writes nothing, so no ledger is skipped. The full line is `sep47idx sync: resume point is outside RPC retention; seed or backfill the index: last <n>, oldest <m>`.
 
 **Fix:** Either:
 - Seed the index from Hubble (BigQuery) using `scripts/hubble-export.sql`, or
@@ -274,11 +269,11 @@ sep47idx sync: resume point is outside RPC retention; seed or backfill the index
 
 **Message:** `database network passphrase does not match`
 
-**Reproduction:** Opening a database created on testnet with a mainnet binary (or vice versa).
+**Reproduction:** Opening a testnet database with `--network mainnet`, or the reverse. Captured on 29 November 2026 from a linux/amd64 build:
 
 ```bash
-$ sep47idx sync --db data/testnet.db --rpc-url https://mainnet.stellar.com --network mainnet
-sep47idx sync: database network passphrase does not match
+$ sep47idx stats --network mainnet --db data/testnet.db
+sep47idx stats: database network passphrase does not match: database is for "Test SDF Network ; September 2015", configured network is "Public Global Stellar Network ; September 2015"
 ```
 
 **Fix:** Use the `--network` flag that matches the database's passphrase, or create a new database for the target network.
@@ -304,16 +299,16 @@ sep47idx sync: database schema is older than this binary; run sync to migrate it
 
 ### RPC on another network
 
-**Message:** The RPC endpoint belongs to a different network than the index.
+**Message:** `RPC <url> serves "<passphrase>", not <network>`
 
-**Reproduction:** Pointing the index at a mainnet RPC while the database is for testnet.
+**Reproduction:** Pointing `sync` at an RPC for another network. Sync calls `getNetwork` first and stops before writing. Captured on 29 November 2026 against a local testnet RPC fixture (`scripts/fakerpc`):
 
 ```bash
-$ sep47idx serve --db data/testnet.db --rpc-url https://mainnet.stellar.com --network testnet
-# May produce incorrect results or error depending on the endpoint
+$ sep47idx sync --network mainnet --db data/mainnet.db --rpc-url http://127.0.0.1:18545 --start-ledger 10
+sep47idx sync: RPC http://127.0.0.1:18545 serves "Test SDF Network ; September 2015", not mainnet
 ```
 
-**Fix:** Ensure `SEP47IDX_RPC_URL` (or `--rpc-url`) points to an RPC on the same network as `--db`. Use `sep47idx stats` to verify `last_protocol` and `lag` make sense for the network.
+**Fix:** Point `SEP47IDX_RPC_URL` (or `--rpc-url`) at an RPC for the same network as `--network` and `--db`.
 
 ---
 
@@ -321,14 +316,9 @@ $ sep47idx serve --db data/testnet.db --rpc-url https://mainnet.stellar.com --ne
 
 **Message:** `request limit exceeded` (HTTP 429)
 
-**Reproduction:** Making too many requests to the HTTP API in a short period.
+**Cause:** `serve` was started with `--rate-limit <n>` and one client IP sent more than `n` requests in a minute. The limit is off (`0`) by default. A 429 response carries `Retry-After: 60`, and successful responses carry `RateLimit-Limit`, `RateLimit-Remaining` and `RateLimit-Reset` (seconds until the window ends).
 
-```bash
-# Default rate limit: 60 requests per minute per IP
-for i in {1..70}; do curl "http://localhost:8080/v1/health&network=testnet"; done
-```
-
-**Fix:** Increase `--rate-limit` on the serve command, or add a `Retry-After: 60` header and retry after 60 seconds. The default is 60 req/min; set to `0` to disable.
+**Fix:** Wait `Retry-After` seconds before retrying, or raise `--rate-limit` on the server.
 
 ---
 
@@ -336,13 +326,7 @@ for i in {1..70}; do curl "http://localhost:8080/v1/health&network=testnet"; don
 
 **Message:** `ledger metadata uses XDR this build cannot decode`
 
-**Reproduction:** Syncing a network whose protocol introduced new XDR fields after this build's `go-stellar-sdk` version.
-
-```bash
-$ sep47idx sync --db data/testnet.db --rpc-url https://testnet.stellar.com
-...
-WARN rpc retry method=getNetwork wait=...
-```
+**Cause:** The network moved to a protocol whose ledger metadata the pinned `go-stellar-sdk` cannot decode. Sync stops before writing the batch. The error names the ledger, the protocol and the SDK version.
 
 **Fix:** Update `github.com/stellar/go-stellar-sdk` to a version that supports the network's protocol. Check the go-stellar-sdk CHANGES for protocol version requirements.
 
@@ -350,31 +334,9 @@ WARN rpc retry method=getNetwork wait=...
 
 ## Error catalog
 
-| Error code | Message | Category |
-|---|---|---|
-| `ErrNotWasm` | `not a wasm v1 module` | Wasm parsing |
-| `ErrTruncated` | `truncated input` | Wasm parsing |
-| `ErrMalformed` | `malformed input` | Wasm parsing |
-| `ErrLimit` | `limit exceeded: <name>` | Wasm parsing |
-| `ErrSchemaTooNew` | `database schema is newer than this binary` | Database |
-| `ErrSchemaTooOld` | `database schema is older than this binary; run sync to migrate it` | Database |
-| `ErrNetworkMismatch` | `database network passphrase does not match` | Database |
-| `ErrNotFound` | `not found` | Query |
-| `ErrReadOnlyUninitialized` | `database has no schema; run sync first` | Database |
-| `ErrBadQuery` | `invalid query` | API |
-| `ErrBadCheckpoint` | `invalid ledger checkpoint` | Sync |
-| `ErrUnsupportedMeta` | `unsupported meta version` | Wasm parsing |
-| `ErrUnknownXDR` | `ledger metadata uses XDR this build cannot decode` | RPC |
-| `ErrLedgerGap` | `ledgers not consecutive` | Sync |
-| `ErrInvalidRules` | `invalid rule file` | Rules |
-| `ErrUnknownNetwork` | `unknown network` | Config |
-| `ErrNotImplemented` | `claim source not implemented` | Claims |
+Every CLI failure has a stable code. The [CLI error catalog](errors.md) is generated from `internal/clierr`, so it always matches the binary: it lists each code, its exit status and the sentinel error it maps from. The HTTP API uses the codes `not_found`, `bad_request`, `rate_limited` and `internal`, in `{"error":{"code":"...","message":"..."}}`.
 
-## Linked from error messages
-
-Where practical, error messages in the HTTP API include references to this troubleshooting page. The API returns machine-readable error codes (`not_found`, `bad_request`, `rate_limited`, `internal`) that users can map to this table.
-
-For the retention gap specifically, the `/v1/health` endpoint exposes `lag` — if `latest_ledger - last_ledger > 200`, check for a retention gap.
+`/v1/health` reports `lag` (`latest_ledger - last_ledger`). A lag that keeps growing means sync is stopped or slower than the network. Read the sync log for the reason.
 
 ---
 
