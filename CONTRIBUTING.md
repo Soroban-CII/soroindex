@@ -48,6 +48,15 @@ Coverage is collected in CI during the `test` job and verified by `scripts/check
 - If a pull request causes any package's coverage to fall below its threshold, the check fails.
 - Run `make coverage` locally to verify coverage across all packages before opening a pull request. No third-party service or authentication token is required.
 
+Two workflows run the testnet follow check, which needs the network and so
+carries the `integration` build tag: `integration` follows for 30 minutes
+nightly, and `soak` runs the same test for 24 hours in five chained segments,
+weekly and on dispatch. Both are read-only against testnet. Only the soak
+enforces the lag and memory thresholds (`SEP47IDX_SOAK_ENFORCE`); the nightly
+run reports them and keeps its original pass/fail conditions. MAINTAINING.md
+explains the thresholds, the artifacts and what the segmentation cannot
+prove.
+
 ## Rules for code
 
 - Treat Wasm and XDR from the network as hostile. Check every length against the bytes remaining and a limit before allocating.
