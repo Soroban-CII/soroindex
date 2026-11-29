@@ -162,8 +162,14 @@ func TestDiffJSONIsDeterministicAndGroupsBySection(t *testing.T) {
 	if d.Functions.Removed[0].Name != "burn" || d.Functions.Removed[1].Name != "burn_from" {
 		t.Fatalf("removed functions are not sorted: %+v", d.Functions.Removed)
 	}
-	if len(d.Verdicts) != 1 || d.Verdicts[0].SEP != 41 || !d.Verdicts[0].Changed ||
-		d.Verdicts[0].From.Status != "match" || d.Verdicts[0].To.Status != "partial" {
+	// Every shipped rule file has a verdict; SEP-41 is the one this pair changes.
+	var v41 *verdictChange
+	for i := range d.Verdicts {
+		if d.Verdicts[i].SEP == 41 {
+			v41 = &d.Verdicts[i]
+		}
+	}
+	if v41 == nil || !v41.Changed || v41.From.Status != "match" || v41.To.Status != "partial" {
 		t.Fatalf("verdicts: %+v", d.Verdicts)
 	}
 	if !d.Declared.empty() {
