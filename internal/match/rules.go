@@ -27,6 +27,7 @@ type RuleFile struct {
 	Required       []FnRule           `json:"required"`
 	Optional       []FnRule           `json:"optional"`
 	Types          map[string]UDTRule `json:"types,omitempty"`
+	Events         []EventRule        `json:"events,omitempty"`
 	Requires       []int              `json:"requires,omitempty"`
 }
 
@@ -34,6 +35,12 @@ type UDTRule struct {
 	Kind   string     `json:"kind"`
 	Fields [][]string `json:"fields,omitempty"`
 	Cases  [][]string `json:"cases,omitempty"`
+}
+
+type EventRule struct {
+	Name   string     `json:"name"`
+	Topics [][]string `json:"topics"`
+	Data   [][]string `json:"data"`
 }
 
 type FnRule struct {
@@ -149,6 +156,43 @@ func (r RuleFile) validate() error {
 		case "enum", "error_enum":
 		default:
 			return fmt.Errorf("type %s: unknown kind %q", name, udt.Kind)
+		}
+	}
+	seenEvents := map[string]bool{}
+	for _, ev := range r.Events {
+		if !fnNameRe.MatchString(ev.Name) {
+			return fmt.Errorf("event name %q invalid", ev.Name)
+		}
+		if seenEvents[ev.Name] {
+			return fmt.Errorf("event %q listed twice", ev.Name)
+		}
+		seenEvents[ev.Name] = true
+		if ev.Topics == nil || ev.Data == nil {
+			return fmt.Errorf("event %s: topics and data must be present", ev.Name)
+		}
+		for i, alts := range ev.Topics {
+			if len(alts) == 0 {
+				return fmt.Errorf("event %s: topic %d accepts no type", ev.Name, i)
+			}
+			dup := map[string]bool{}
+			for _, t := range alts {
+				if !typeRe.MatchString(t) || dup[t] {
+					return fmt.Errorf("event %s: topic %d type %q invalid or repeated", ev.Name, i, t)
+				}
+				dup[t] = true
+			}
+		}
+		for i, alts := range ev.Data {
+			if len(alts) == 0 {
+				return fmt.Errorf("event %s: data %d accepts no type", ev.Name, i)
+			}
+			dup := map[string]bool{}
+			for _, t := range alts {
+				if !typeRe.MatchString(t) || dup[t] {
+					return fmt.Errorf("event %s: data %d type %q invalid or repeated", ev.Name, i, t)
+				}
+				dup[t] = true
+			}
 		}
 	}
 	return nil
