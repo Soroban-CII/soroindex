@@ -315,9 +315,10 @@ func (ix *Indexer) pipeline(ctx context.Context, n int, prepare func(context.Con
 
 // seeded is one contract instance read from the node.
 type seeded struct {
-	inst     Instance
-	from     uint32
-	archived bool
+	inst      Instance
+	from      uint32
+	archived  bool
+	liveUntil *uint32 // nil if the node did not return a TTL
 }
 
 // seedPrepared is everything one seed batch read from the network, ready
@@ -366,7 +367,7 @@ func (ix *Indexer) prepareSeed(ctx context.Context, batch []SeedRow) (seedPrepar
 			return p, fmt.Errorf("instance of %s: %w", row.ContractID, err)
 		}
 		archived := e.LiveUntilLedgerSeq != nil && *e.LiveUntilLedgerSeq < res.LatestLedger
-		p.got = append(p.got, seeded{inst: inst, from: e.LastModifiedLedgerSeq, archived: archived})
+		p.got = append(p.got, seeded{inst: inst, from: e.LastModifiedLedgerSeq, archived: archived, liveUntil: e.LiveUntilLedgerSeq})
 		if row.WasmHash != "" && inst.Kind == KindWasm && row.WasmHash != inst.WasmHash {
 			p.hintMismatch++
 		}
@@ -462,7 +463,8 @@ func (ix *Indexer) commitSeed(ctx context.Context, p seedPrepared, st *SeedStats
 	for _, s := range p.got {
 		in := s.inst
 		row := store.ContractRow{ID: in.ContractID, Kind: string(in.Kind), CurrentWasmHash: in.WasmHash,
-			ExecRefOwner: in.RefOwner, ExecRefTag: in.RefTag, SACAsset: in.SACAsset, UpdatedLedger: s.from, Archived: s.archived}
+			ExecRefOwner: in.RefOwner, ExecRefTag: in.RefTag, SACAsset: in.SACAsset,
+			UpdatedLedger: s.from, LiveUntilLedger: s.liveUntil, Archived: s.archived}
 		if in.Kind == KindSAC {
 			row.CurrentWasmHash = ""
 		}
