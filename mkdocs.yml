@@ -37,6 +37,7 @@ nav:
   - API reference: api_deprecation.md
   - How it works: how-it-works.md
   - Threat model: threat-model.md
+  - Architecture: architecture.md
   - CLI reference: cli.md
   - HTTP API: api.md
   - For contract authors: contract-authors.md
