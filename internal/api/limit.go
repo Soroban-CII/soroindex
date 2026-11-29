@@ -7,8 +7,8 @@ import (
 )
 
 type ipWindow struct {
-	start    time.Time
-	used     int
+	start     time.Time
+	used      int
 	remaining int // remaining requests after this one
 }
 type ipLimiter struct {

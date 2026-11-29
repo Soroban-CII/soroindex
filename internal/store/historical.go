@@ -106,4 +106,3 @@ func (s *Store) ContractAtLedger(ctx context.Context, id string, ledger uint32, 
 
 	return d, tx.Commit()
 }
-

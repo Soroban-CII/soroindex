@@ -6,8 +6,8 @@ import (
 	"io"
 	"runtime"
 
-	"github.com/Soroban-CII/soroindex/pkg/sepmeta"
 	"github.com/Soroban-CII/soroindex/internal/clierr"
+	"github.com/Soroban-CII/soroindex/pkg/sepmeta"
 )
 
 func init() {

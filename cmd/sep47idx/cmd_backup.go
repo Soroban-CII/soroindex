@@ -6,8 +6,8 @@ import (
 	"flag"
 	"fmt"
 	"io"
-	"os/signal"
 	"os"
+	"os/signal"
 	"time"
 
 	"github.com/Soroban-CII/soroindex/internal/config"

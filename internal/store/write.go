@@ -240,7 +240,7 @@ type ContractRow struct {
 	ExecRefOwner    string
 	ExecRefTag      string
 	SACAsset        string
-	CreatedLedger   uint32  // 0 for unknown
+	CreatedLedger   uint32 // 0 for unknown
 	UpdatedLedger   uint32
 	LiveUntilLedger *uint32 // NULL if not yet observed
 	Archived        bool

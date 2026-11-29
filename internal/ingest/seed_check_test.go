@@ -37,11 +37,11 @@ func checkIndexer(t *testing.T, r RPC) *Indexer {
 		t.Fatal(err)
 	}
 	return &Indexer{
-		RPC:     r,
-		Rules:   rf,
-		Limits:  sepmeta.DefaultLimits(),
-		Log:     slog.New(slog.NewTextHandler(os.Stderr, nil)),
-		Now:     func() time.Time { return time.Date(2026, 11, 1, 0, 0, 0, 0, time.UTC) },
+		RPC:    r,
+		Rules:  rf,
+		Limits: sepmeta.DefaultLimits(),
+		Log:    slog.New(slog.NewTextHandler(os.Stderr, nil)),
+		Now:    func() time.Time { return time.Date(2026, 11, 1, 0, 0, 0, 0, time.UTC) },
 	}
 }
 
@@ -166,11 +166,11 @@ func TestCheckSeed_MatchesSeedTotals(t *testing.T) {
 		latest: 100,
 		code:   map[string][]byte{wasmHash: wasmCode},
 		data: map[string]xdr.ContractDataEntry{
-			wasmInstKey:    mkWasm(idWasm, wasmHash),
-			refInstKey:     mkRef(idRef, owner, refTag),
-			sacInstKey:     mkSAC(idSAC),
+			wasmInstKey:     mkWasm(idWasm, wasmHash),
+			refInstKey:      mkRef(idRef, owner, refTag),
+			sacInstKey:      mkSAC(idSAC),
 			archivedInstKey: mkWasm(idArchived, wasmHash), // will be expired
-			hintInstKey:    mkWasm(idHintMismatch, wasmHash),
+			hintInstKey:     mkWasm(idHintMismatch, wasmHash),
 		},
 		expired: map[string]bool{archivedInstKey: true},
 	}

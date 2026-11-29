@@ -19,9 +19,9 @@ import (
 // corresponding counters.
 type SeedCheckResult struct {
 	// File statistics
-	Rows       int      `json:"rows"`        // unique contract IDs parsed from the file
-	Duplicates int      `json:"duplicates"`  // duplicate IDs skipped
-	Invalid    []string `json:"invalid"`     // invalid contract IDs or malformed rows
+	Rows       int      `json:"rows"`       // unique contract IDs parsed from the file
+	Duplicates int      `json:"duplicates"` // duplicate IDs skipped
+	Invalid    []string `json:"invalid"`    // invalid contract IDs or malformed rows
 
 	// Network statistics
 	Found        int    `json:"found"`         // instances found on RPC, not archived
@@ -31,9 +31,9 @@ type SeedCheckResult struct {
 	LatestLedger uint32 `json:"latest_ledger"` // RPC latest ledger used for the check
 
 	// Kind breakdown of found (non-archived) instances
-	Wasm    int `json:"wasm"`    // wasm kind
+	Wasm    int `json:"wasm"`     // wasm kind
 	WasmRef int `json:"wasm_ref"` // wasm_ref kind (CAP-85 executable reference)
-	SAC     int `json:"sac"`     // Stellar Asset Contract
+	SAC     int `json:"sac"`      // Stellar Asset Contract
 }
 
 // seedRawRow is one row before ID validation.

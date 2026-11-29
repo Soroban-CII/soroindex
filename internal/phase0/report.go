@@ -145,10 +145,10 @@ type Summary struct {
 	Toolchains *ToolchainCensus `json:"toolchains,omitempty"`
 
 	SEP41 struct {
-		Status        map[string]Pair     `json:"status"`         // match/partial/mismatch/no_spec
-		OKHistogram   []int               `json:"ok_histogram"`   // by hash; index = OK count
-		UndeclaredGap Pair                `json:"undeclared_gap"` // match and declares nothing
-		Declared41    map[string]Pair     `json:"declared_41_by_status"`
+		Status        map[string]Pair `json:"status"`         // match/partial/mismatch/no_spec
+		OKHistogram   []int           `json:"ok_histogram"`   // by hash; index = OK count
+		UndeclaredGap Pair            `json:"undeclared_gap"` // match and declares nothing
+		Declared41    map[string]Pair `json:"declared_41_by_status"`
 		// DisagreementExamples holds up to 3 example hash prefixes per
 		// non-match status for hashes that declare SEP-41 but whose inferred
 		// interface status is partial, mismatch, or no_spec.
@@ -173,8 +173,8 @@ type Summary struct {
 	// each one upgrades at once. Nil when no contract runs by reference.
 	ExecRefs *ExecRefReport `json:"exec_refs,omitempty"`
 
-	Sample   *SampleStats `json:"sample,omitempty"`
-	Decision string       `json:"decision,omitempty"`
+	Sample      *SampleStats `json:"sample,omitempty"`
+	Decision    string       `json:"decision,omitempty"`
 	CohortStats *CohortStats `json:"cohort_stats,omitempty"`
 }
 
@@ -254,7 +254,7 @@ type CohortStats struct {
 	// ByContract groups contracts (many contracts may share one hash).
 	ByContract []Cohort `json:"by_contract"`
 	// Unknown reports Wasm that have first_seen_ledger == 0.
-	UnknownHashes int `json:"unknown_hashes"`
+	UnknownHashes    int `json:"unknown_hashes"`
 	UnknownContracts int `json:"unknown_contracts"`
 }
 
@@ -615,9 +615,9 @@ func summarizeCohorts(measured []ingest.WasmResult, contractsByHash map[string]i
 	// Divide into cohorts.
 	if latest == 0 {
 		return &CohortStats{
-			ByUniqueHash:   []Cohort{},
-			ByContract:     []Cohort{},
-			UnknownHashes:  unknownHashes,
+			ByUniqueHash:     []Cohort{},
+			ByContract:       []Cohort{},
+			UnknownHashes:    unknownHashes,
 			UnknownContracts: unknownContracts,
 		}
 	}
@@ -707,9 +707,9 @@ func summarizeCohorts(measured []ingest.WasmResult, contractsByHash map[string]i
 	})
 
 	return &CohortStats{
-		ByUniqueHash:   uniqueHashCohorts,
-		ByContract:     contractCohorts,
-		UnknownHashes:  unknownHashes,
+		ByUniqueHash:     uniqueHashCohorts,
+		ByContract:       contractCohorts,
+		UnknownHashes:    unknownHashes,
 		UnknownContracts: unknownContracts,
 	}
 }
@@ -770,7 +770,7 @@ func WriteContractsCSV(w io.Writer, c Census) error {
 
 // TrendPoint is one census run recorded in a trend series.
 type TrendPoint struct {
-	GeneratedAt     string   // RFC 3339 UTC
+	GeneratedAt     string // RFC 3339 UTC
 	LatestLedger    uint32
 	Method          string
 	ParserVersion   string

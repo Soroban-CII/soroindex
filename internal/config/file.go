@@ -99,4 +99,3 @@ func jsonToFlagString(raw json.RawMessage) (string, error) {
 	}
 	return "", errors.New("value must be a JSON string, boolean, or number")
 }
-
