@@ -172,13 +172,21 @@ func TestEC2E2EFullPipeline(t *testing.T) {
 		t.Fatalf("failed to create API handler: %v", err)
 	}
 
-	done := make(chan error, 1)
+	// The server stops when the test ends; serveHTTP returns once srvCtx is
+	// cancelled and in-flight requests finish.
+	srvCtx, stopServer := context.WithCancel(ctx)
+	served := make(chan error, 1)
 	go func() {
-		_ = serveHTTP(ctx, listener, s, 5*time.Second, 20*time.Second, 20*time.Second, 60*time.Second, 16<<10)
+		served <- serveHTTP(srvCtx, listener, s, 5*time.Second, 20*time.Second, 20*time.Second, 60*time.Second, 16<<10)
 	}()
+	t.Cleanup(func() {
+		stopServer()
+		if err := <-served; err != nil {
+			t.Errorf("serve: %v", err)
+		}
+	})
 
 	// Step 3: Wait a moment for the server to start, then call every endpoint
-	ctx = context.Background()
 	client := http.Client{Timeout: 10 * time.Second}
 
 	// Give the server a moment to initialize
@@ -273,7 +281,6 @@ func TestEC2E2EFullPipeline(t *testing.T) {
 	}
 
 	// Step 4: Clean up
-	done <- nil
 
 	t.Logf("E2E pipeline completed successfully")
 	t.Logf("sync caught_up: true")
