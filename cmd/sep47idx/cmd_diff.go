@@ -595,20 +595,21 @@ func verdictText(v *verdictSide) string {
 // stored evidence: no Wasm is fetched, parsed or executed here, so the answer
 // is exactly what the index already holds.
 func runDiff(args []string, stdout, stderr io.Writer) int {
+	jsonMode := jsonRequested(args)
 	fs := flag.NewFlagSet("diff", flag.ContinueOnError)
 	fs.SetOutput(stderr)
 	resolve := config.RegisterCommon(fs)
 	fromHash, toHash, err := parseHashPair(fs, args)
 	if err != nil {
-		return readExit("diff", err, stderr)
+		return readExit("diff", err, stderr, jsonMode)
 	}
 	cfg, err := resolve()
 	if err != nil {
-		return readExit("diff", err, stderr)
+		return readExit("diff", err, stderr, jsonMode)
 	}
 	for _, h := range []string{fromHash, toHash} {
 		if err = store.ValidateWasmHash(h); err != nil {
-			return readExit("diff", fmt.Errorf("%s: %w", h, err), stderr)
+			return readExit("diff", fmt.Errorf("%s: %w", h, err), stderr, jsonMode)
 		}
 	}
 	err = readIndex(cfg, func(ctx context.Context, s *store.Store, rulesets map[int]string) error {
@@ -633,7 +634,7 @@ func runDiff(args []string, stdout, stderr io.Writer) int {
 		}
 		return writeDiff(stdout, d)
 	})
-	return readExit("diff", err, stderr)
+	return readExit("diff", err, stderr, jsonMode)
 }
 
 // readDiffSide loads one hash's stored evidence. A hash the index has never

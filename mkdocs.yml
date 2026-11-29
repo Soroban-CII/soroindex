@@ -39,6 +39,7 @@ nav:
   - Threat model: threat-model.md
   - Architecture: architecture.md
   - CLI reference: cli.md
+  - CLI error catalog: errors.md
   - HTTP API: api.md
   - For contract authors: contract-authors.md
   - Writing a rule file: rule-files.md

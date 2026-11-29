@@ -26,25 +26,26 @@ func init() {
 // that reads instance entries from the network and reports totals without
 // touching the database. Its Found count matches what sync --seed would store.
 func runSeedCheck(args []string, stdout, stderr io.Writer) int {
+	jsonMode := jsonRequested(args)
 	fs := flag.NewFlagSet("seed", flag.ContinueOnError)
 	fs.SetOutput(stderr)
 	resolve := config.RegisterCommon(fs)
 	check := fs.String("check", "", "CSV file to validate against the RPC (required)")
 	if err := fs.Parse(args); err != nil {
-		return readExit("seed", err, stderr)
+		return readExit("seed", err, stderr, jsonMode)
 	}
 	cfg, err := resolve()
 	if err != nil {
-		return readExit("seed", err, stderr)
+		return readExit("seed", err, stderr, jsonMode)
 	}
 	if *check == "" {
-		return readExit("seed", fmt.Errorf("--check <file> is required"), stderr)
+		return readExit("seed", fmt.Errorf("--check <file> is required"), stderr, jsonMode)
 	}
 	if fs.NArg() != 0 {
-		return readExit("seed", fmt.Errorf("positional arguments are not accepted"), stderr)
+		return readExit("seed", fmt.Errorf("positional arguments are not accepted"), stderr, jsonMode)
 	}
 	if err := cfg.RequireRPC(); err != nil {
-		return readExit("seed", err, stderr)
+		return readExit("seed", err, stderr, jsonMode)
 	}
 
 	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
@@ -52,34 +53,34 @@ func runSeedCheck(args []string, stdout, stderr io.Writer) int {
 
 	client, err := rpc.New(rpc.Config{URL: cfg.RPCURL, Timeout: cfg.RPCTimeout, Concurrency: cfg.Concurrency})
 	if err != nil {
-		return readExit("seed", err, stderr)
+		return readExit("seed", err, stderr, jsonMode)
 	}
 	network, err := client.GetNetwork(ctx)
 	if err != nil {
-		return readExit("seed", fmt.Errorf("getNetwork: %w", err), stderr)
+		return readExit("seed", fmt.Errorf("getNetwork: %w", err), stderr, jsonMode)
 	}
 	if network.Passphrase != cfg.Network.Passphrase {
-		return readExit("seed", fmt.Errorf("RPC network does not match %s", cfg.Network.Name), stderr)
+		return readExit("seed", fmt.Errorf("RPC network does not match %s", cfg.Network.Name), stderr, jsonMode)
 	}
 
 	f, err := os.Open(*check) // #nosec G304 -- operator-supplied seed path
 	if err != nil {
-		return readExit("seed", err, stderr)
+		return readExit("seed", err, stderr, jsonMode)
 	}
 	defer func() { _ = f.Close() }()
 
 	ix := &ingest.Indexer{RPC: client, Limits: sepmeta.DefaultLimits()}
 	res, err := ix.CheckSeed(ctx, f)
 	if err != nil {
-		return readExit("seed", err, stderr)
+		return readExit("seed", err, stderr, jsonMode)
 	}
 
 	if cfg.JSON {
 		if err := jsonOutput(stdout, res); err != nil {
-			return readExit("seed", err, stderr)
+			return readExit("seed", err, stderr, jsonMode)
 		}
 	} else if err := printSeedCheck(stdout, res); err != nil {
-		return readExit("seed", err, stderr)
+		return readExit("seed", err, stderr, jsonMode)
 	}
 
 	if len(res.Invalid) > 0 {

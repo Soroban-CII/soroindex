@@ -47,36 +47,37 @@ type exportManifestFile struct {
 }
 
 func runExport(args []string, stdout, stderr io.Writer) int {
+	jsonMode := jsonRequested(args)
 	fs := flag.NewFlagSet("export", flag.ContinueOnError)
 	fs.SetOutput(stderr)
 	resolve := config.RegisterCommon(fs)
 	out := fs.String("out", "", "directory to write the CSV bundle into (created if missing)")
 	if err := fs.Parse(args); err != nil {
-		return readExit("export", err, stderr)
+		return readExit("export", err, stderr, jsonMode)
 	}
 	cfg, err := resolve()
 	if err != nil {
-		return readExit("export", err, stderr)
+		return readExit("export", err, stderr, jsonMode)
 	}
 	if fs.NArg() != 0 {
-		return readExit("export", fmt.Errorf("takes no positional arguments"), stderr)
+		return readExit("export", fmt.Errorf("takes no positional arguments"), stderr, jsonMode)
 	}
 	if *out == "" {
-		return readExit("export", errors.New("--out is required: it names the directory to write"), stderr)
+		return readExit("export", errors.New("--out is required: it names the directory to write"), stderr, jsonMode)
 	}
 	versions, err := loadedRulesets()
 	if err != nil {
-		return readExit("export", err, stderr)
+		return readExit("export", err, stderr, jsonMode)
 	}
 	schema, err := store.SchemaVersion()
 	if err != nil {
-		return readExit("export", err, stderr)
+		return readExit("export", err, stderr, jsonMode)
 	}
 	ctx, cancel := context.WithTimeout(context.Background(), cfg.RPCTimeout)
 	defer cancel()
 	s, err := store.Open(ctx, cfg.DB, store.Options{Passphrase: cfg.Network.Passphrase, ReadOnly: true})
 	if err != nil {
-		return readExit("export", err, stderr)
+		return readExit("export", err, stderr, jsonMode)
 	}
 	defer func() { _ = s.Close() }()
 
@@ -116,21 +117,21 @@ func runExport(args []string, stdout, stderr io.Writer) int {
 		return writeManifest(filepath.Join(*out, "manifest.json"), manifest)
 	})
 	if err != nil {
-		return readExit("export", err, stderr)
+		return readExit("export", err, stderr, jsonMode)
 	}
 
 	if cfg.JSON {
 		if err := jsonOutput(stdout, manifest); err != nil {
-			return readExit("export", err, stderr)
+			return readExit("export", err, stderr, jsonMode)
 		}
 		return exitOK
 	}
 	if _, err := fmt.Fprintf(stdout, "Wrote %d files to %s for %s at ledger %d\n", len(manifest.Files), *out, manifest.Network, manifest.LastLedger); err != nil {
-		return readExit("export", err, stderr)
+		return readExit("export", err, stderr, jsonMode)
 	}
 	for _, f := range manifest.Files {
 		if _, err := fmt.Fprintf(stdout, "  %-14s %8d rows  %s\n", f.Name, f.Rows, f.SHA256); err != nil {
-			return readExit("export", err, stderr)
+			return readExit("export", err, stderr, jsonMode)
 		}
 	}
 	return exitOK

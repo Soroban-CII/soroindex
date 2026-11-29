@@ -22,26 +22,27 @@ func init() {
 // `sep47idx migrate --status` and `sep47idx migrate --dry-run`.
 // Neither subcommand makes any change to the database.
 func runMigrate(args []string, stdout, stderr io.Writer) int {
+	jsonMode := jsonRequested(args)
 	fs := flag.NewFlagSet("migrate", flag.ContinueOnError)
 	fs.SetOutput(stderr)
 	resolve := config.RegisterCommon(fs)
 	status := fs.Bool("status", false, "list all migrations with applied/pending state and checksums")
 	dryRun := fs.Bool("dry-run", false, "list pending migrations that would be applied, without changing the database")
 	if err := fs.Parse(args); err != nil {
-		return readExit("migrate", err, stderr)
+		return readExit("migrate", err, stderr, jsonMode)
 	}
 	cfg, err := resolve()
 	if err != nil {
-		return readExit("migrate", err, stderr)
+		return readExit("migrate", err, stderr, jsonMode)
 	}
 	if fs.NArg() != 0 {
-		return readExit("migrate", errors.New("takes no positional arguments"), stderr)
+		return readExit("migrate", errors.New("takes no positional arguments"), stderr, jsonMode)
 	}
 	if !*status && !*dryRun {
-		return readExit("migrate", errors.New("one of --status or --dry-run is required"), stderr)
+		return readExit("migrate", errors.New("one of --status or --dry-run is required"), stderr, jsonMode)
 	}
 	if *status && *dryRun {
-		return readExit("migrate", errors.New("--status and --dry-run are mutually exclusive"), stderr)
+		return readExit("migrate", errors.New("--status and --dry-run are mutually exclusive"), stderr, jsonMode)
 	}
 
 	ctx, cancel := context.WithTimeout(context.Background(), cfg.RPCTimeout)
@@ -55,11 +56,11 @@ func runMigrate(args []string, stdout, stderr io.Writer) int {
 		rows, err = store.MigrateDryRun(ctx, cfg.DB, o)
 	}
 	if err != nil {
-		return readExit("migrate", err, stderr)
+		return readExit("migrate", err, stderr, jsonMode)
 	}
 
 	if cfg.JSON {
-		return readExit("migrate", jsonOutput(stdout, rows), stderr)
+		return readExit("migrate", jsonOutput(stdout, rows), stderr, jsonMode)
 	}
 	if *dryRun {
 		if len(rows) == 0 {

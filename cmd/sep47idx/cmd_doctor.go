@@ -58,20 +58,21 @@ func (r *doctorReport) add(c doctorCheck) {
 // does can change the index. Every check runs even after another fails, so
 // one invocation shows all the problems.
 func runDoctor(args []string, stdout, stderr io.Writer) int {
+	jsonMode := jsonRequested(args)
 	fs := flag.NewFlagSet("doctor", flag.ContinueOnError)
 	fs.SetOutput(stderr)
 	resolve := config.RegisterCommon(fs)
 	maxLag := fs.Uint("max-lag", 0, "fail when the index is more than this many ledgers behind; 0 reports lag without failing")
 	minFreeMB := fs.Uint64("min-free-mb", 100, "fail when the database filesystem has less free space than this")
 	if err := fs.Parse(args); err != nil {
-		return readExit("doctor", err, stderr)
+		return readExit("doctor", err, stderr, jsonMode)
 	}
 	cfg, err := resolve()
 	if err != nil {
-		return readExit("doctor", err, stderr)
+		return readExit("doctor", err, stderr, jsonMode)
 	}
 	if fs.NArg() != 0 {
-		return readExit("doctor", fmt.Errorf("takes no positional arguments"), stderr)
+		return readExit("doctor", fmt.Errorf("takes no positional arguments"), stderr, jsonMode)
 	}
 	ctx, cancel := context.WithTimeout(context.Background(), cfg.RPCTimeout)
 	defer cancel()
@@ -178,10 +179,10 @@ func runDoctor(args []string, stdout, stderr io.Writer) int {
 
 	if cfg.JSON {
 		if err := jsonOutput(stdout, report); err != nil {
-			return readExit("doctor", err, stderr)
+			return readExit("doctor", err, stderr, jsonMode)
 		}
 	} else if err := writeDoctor(stdout, report); err != nil {
-		return readExit("doctor", err, stderr)
+		return readExit("doctor", err, stderr, jsonMode)
 	}
 	if !report.OK {
 		return exitError
