@@ -132,8 +132,10 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 30
     permissions:
-      contents: write # create a draft release and upload its assets
-      packages: write # push the image to GHCR
+      contents: write     # create a draft release and upload its assets
+      packages: write     # push the image to GHCR
+      attestations: write # write SLSA provenance attestations
+      id-token: write     # required by actions/attest-build-provenance
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -145,6 +147,24 @@ jobs:
       - name: verify the checked archives
         shell: bash
         run: (cd "dist/$RELEASE_TAG" && sha256sum --check SHA256SUMS)
+      - uses: actions/setup-go@b7ad1dad31e06c5925ef5d2fc7ad053ef454303e # v7.0.0
+        with:
+          go-version: ${{ env.GO_VERSION }}
+          cache: false
+      - name: generate SBOM (CycloneDX, Go module scope)
+        shell: bash
+        run: |
+          set -euo pipefail
+          # cyclonedx-gomod pin reviewed 21 November 2026 against
+          # https://github.com/CycloneDX/cyclonedx-gomod/releases/tag/v1.9.0
+          go install github.com/CycloneDX/cyclonedx-gomod/cmd/cyclonedx-gomod@v1.9.0
+          out="dist/$RELEASE_TAG"
+          sbom="$out/sep47idx-$RELEASE_TAG-sbom.cdx.json"
+          # -std includes standard-library modules; -licenses embeds SPDX
+          # expressions; -json selects CycloneDX 1.6 JSON output.
+          cyclonedx-gomod app -main cmd/sep47idx -std -licenses -json -output "$sbom"
+          sha256sum "$sbom" >> "$out/SHA256SUMS"
+          echo "SBOM_PATH=$sbom" >> "$GITHUB_ENV"
       - name: build and smoke-test the image
         shell: bash
         run: |
@@ -168,7 +188,8 @@ jobs:
             # existed (as v0.1.0's were) embed a pseudo-version and cannot match a
             # rebuild at the tag byte for byte; that is reported, not hidden.
             gh release download "$RELEASE_TAG" --repo "$GITHUB_REPOSITORY" --pattern SHA256SUMS --dir published
-            if diff -u published/SHA256SUMS "$out/SHA256SUMS"; then
+            # The SBOM line is new in this workflow, so compare archive lines only.
+            if diff -u <(grep -v -- '-sbom.cdx.json' published/SHA256SUMS) <(grep -v -- '-sbom.cdx.json' "$out/SHA256SUMS"); then
               echo "release $RELEASE_TAG exists; this build reproduces its SHA256SUMS; assets left unchanged"
             else
               echo "::warning::rebuilt archives differ from the published $RELEASE_TAG SHA256SUMS; published assets left unchanged"
@@ -178,13 +199,28 @@ jobs:
             printf 'Draft created by the release workflow from %s. Review and edit these notes before publishing.\n\nSee CHANGELOG.md for this version.\n' "$(git rev-parse --short HEAD)" > "$notes"
             gh release create "$RELEASE_TAG" --repo "$GITHUB_REPOSITORY" --verify-tag --draft \
               --title "soroindex $RELEASE_TAG" --notes-file "$notes" \
-              "$out"/*.tar.gz "$out/SHA256SUMS" "$out/BUILD.json"
+              "$out"/*.tar.gz "$out/SHA256SUMS" "$out/BUILD.json" "$out"/*-sbom.cdx.json
           fi
+      - name: attest binary provenance
+        uses: actions/attest-build-provenance@db473fddc028af60658334401dc6fa3ffd8669fd # v2.3.0
+        with:
+          subject-path: "dist/${{ env.RELEASE_TAG }}/*.tar.gz"
       - name: push the image
+        id: push-image
         shell: bash
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
           set -euo pipefail
           echo "$GH_TOKEN" | docker login ghcr.io -u "$GITHUB_ACTOR" --password-stdin
-          docker push "$IMAGE"
+          # Capture the digest emitted by docker push (sha256:...) for provenance.
+          digest=$(docker push "$IMAGE" | grep -oP '(?<=digest: )sha256:[0-9a-f]+')
+          [[ "$digest" =~ ^sha256:[0-9a-f]{64}$ ]] || { echo "no digest in docker push output" >&2; exit 1; }
+          echo "digest=$digest" >> "$GITHUB_OUTPUT"
+          echo "name=${IMAGE%:*}" >> "$GITHUB_OUTPUT"
+      - name: attest image provenance
+        uses: actions/attest-build-provenance@db473fddc028af60658334401dc6fa3ffd8669fd # v2.3.0
+        with:
+          subject-name: ${{ steps.push-image.outputs.name }}
+          subject-digest: "${{ steps.push-image.outputs.digest }}"
+          push-to-registry: true
