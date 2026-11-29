@@ -81,9 +81,13 @@ type UDTDef struct {
 	Enums  []EnumCase    `json:"enums,omitempty"`
 }
 
+// TypeTable indexes a spec's user-defined types by name, the form the
+// matcher's structural comparison looks types up in.
 type TypeTable map[string]UDTDef
 
-func Types(spec []xdr.ScSpecEntry) TypeTable {
+// UDTTable builds a TypeTable from a spec without validating references; the
+// matcher only needs lookups, while Types reports undefined and cyclic ones.
+func UDTTable(spec []xdr.ScSpecEntry) TypeTable {
 	table := make(TypeTable)
 	for _, e := range spec {
 		switch e.Kind {

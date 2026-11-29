@@ -140,7 +140,7 @@ func TestMatchStructuralUDT(t *testing.T) {
 			t.Fatal(err)
 		}
 		fns := sepmeta.Functions(spec)
-		tt := sepmeta.Types(spec)
+		tt := sepmeta.UDTTable(spec)
 
 		res := MatchWithTypes(fns, tt, r)
 		if res.Status != StatusMatch || res.OKCount != 2 {
