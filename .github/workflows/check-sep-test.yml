@@ -55,9 +55,9 @@ jobs:
       - name: 'pass: check outputs'
         run: |
           echo "hash=${{ steps.full.outputs.hash }}"
-          echo "parse_status=${{ steps.full.outputs.parse_status }}"
+          echo "parse_status=${{ steps.full.outputs['parse-status'] }}"
           [ -n "${{ steps.full.outputs.hash }}" ] || { echo "::error::hash output is empty"; exit 1; }
-          [ "${{ steps.full.outputs.parse_status }}" = "ok" ] || { echo "::error::expected parse_status=ok, got ${{ steps.full.outputs.parse_status }}"; exit 1; }
+          [ "${{ steps.full.outputs['parse-status'] }}" = "ok" ] || { echo "::error::expected parse_status=ok, got ${{ steps.full.outputs['parse-status'] }}"; exit 1; }
 
       # ── fail: partial implementation exits 1 ─────────────────────────────
       - name: 'fail: token_partial.wasm does not match SEP-41 (expected exit 1)'
