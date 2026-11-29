@@ -57,8 +57,17 @@ func TestHighestVersionLeavesCurrentStatusUnchanged(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
+	var sep41 RuleFile
+	for _, r := range cur {
+		if r.SEP == 41 {
+			sep41 = r
+		}
+	}
+	if sep41.SEP != 41 {
+		t.Fatal("no SEP-41 rule file loaded")
+	}
 	fns, _ := fixtureFns(t, "token_full_legacy.wasm")
-	if r := Match(fns, cur[0]); r.Status != StatusMatch || r.RulesetVersion != "sep41-v0.5.2" {
+	if r := Match(fns, sep41); r.Status != StatusMatch || r.RulesetVersion != "sep41-v0.5.2" {
 		t.Fatalf("legacy token against the current file: %s %s, want match sep41-v0.5.2", r.Status, r.RulesetVersion)
 	}
 }
