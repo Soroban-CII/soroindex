@@ -1,6 +1,6 @@
 # CLI reference
 
-The binary is `sep47idx`. Historical outputs below were captured on 7 October 2026. Command captures were refreshed from a Linux build on 9 October 2026 (Go 1.27.2). The `maintenance` captures come from a darwin/arm64 build on 20 November 2026 (Go 1.27.4). The `inspect` captures come from a darwin/arm64 build on 21 November 2026 (Go 1.27.4). The `doctor` and `export` captures come from a linux/amd64 build on 24 November 2026 (Go 1.27.3). The help output and the `diff` captures come from a linux/amd64 build on 25 November 2026 (Go 1.27.4).
+The binary is `sep47idx`. Historical outputs below were captured on 7 October 2026. Command captures were refreshed from a Linux build on 9 October 2026 (Go 1.27.2). The `maintenance` captures come from a darwin/arm64 build on 20 November 2026 (Go 1.27.4). The `inspect` captures come from a darwin/arm64 build on 21 November 2026 (Go 1.27.4). The `doctor` and `export` captures come from a linux/amd64 build on 24 November 2026 (Go 1.27.3). The `diff` captures come from a linux/amd64 build on 25 November 2026 (Go 1.27.4). The help output was captured from a linux/amd64 build on 29 November 2026 (Go 1.27.4).
 
 Every flag also has an environment variable: `SEP47IDX_` plus the flag name in capitals, dashes as underscores (`--rpc-url` is `SEP47IDX_RPC_URL`). A flag on the command line overrides the variable. Exit codes: `0` ok, `1` error, `2` not found.
 
@@ -9,16 +9,20 @@ $ ./sep47idx help
 usage: sep47idx <command> [flags]
 
 commands:
+  backup       create a consistent online snapshot of the database (safe while sync runs)
   check        compare a seeded sample of stored contracts with live RPC entries
   contract     show a contract's claims and optional full history
   diff         compare two stored Wasm: metadata, declarations, functions and inferred verdicts
   doctor       check the database, RPC, lag, disk and rules, and suggest fixes
   export       write a checksummed CSV bundle of the index and a manifest
   gap          list contracts that match a SEP's interface but declare nothing (inferred)
+  health       check HTTP health of a running sep47idx instance
   inspect      analyze a local Wasm file offline, as the indexer would
   maintenance  check integrity, refresh query statistics and vacuum while no sync is writing
+  migrate      show migration status or preview pending migrations without applying them
   phase0       measure SEP-47 adoption and write the adoption report
   query        query current contracts by SEP and trust tier
+  seed         validate a seed CSV against the RPC without writing to the database
   serve        serve the index through the read-only JSON API
   stats        show stored adoption gap anomalies and sync progress
   sync         seed the index, sync ledgers or recompute matches
