@@ -34,7 +34,7 @@ func TestJSONErrorFormAndCodes(t *testing.T) {
 		{"unknown command", []string{"nope", "--json"}, "bad_request", 1},
 		{"unknown flag", []string{"gap", "--bogus", "--json"}, "bad_request", 1},
 		{"invalid SEP", []string{"gap", "--sep", "0", "--json"}, "bad_request", 1},
-		{"missing rule file", []string{"gap", "--sep", "50", "--json"}, "not_found", 2},
+		{"missing rule file", []string{"gap", "--sep", "49", "--json"}, "not_found", 2},
 		{"invalid query", []string{"query", "--limit", "0", "--json"}, "bad_request", 1},
 		{"stats positional argument", []string{"stats", "extra", "--json"}, "bad_request", 1},
 		{"version positional argument", []string{"version", "extra", "--json"}, "bad_request", 1},

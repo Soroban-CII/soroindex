@@ -78,8 +78,8 @@ $ sep47idx gap --sep 0 --json
 {"error":{"code":"bad_request","message":"unexpected argument, invalid SEP or limit (want 1..500)"}}
 $ echo $?
 1
-$ sep47idx gap --sep 50 --json
-{"error":{"code":"not_found","message":"no rule file for SEP-50, so no interface can be inferred"}}
+$ sep47idx gap --sep 49 --json
+{"error":{"code":"not_found","message":"no rule file for SEP-49, so no interface can be inferred"}}
 $ echo $?
 2
 ```
@@ -191,8 +191,8 @@ CDH4BTGP7GRDFO6Y24AP4RP34NMC3V2RXTTUA4ABCFRMFEYWR6AG6GK6  a5f6b06ca8fb10a7f3d12b
 A SEP without a rule file exits 2:
 
 ```text
-$ sep47idx gap --sep 50 --network testnet --db smoke.db
-sep47idx gap: no rule file for SEP-50, so no interface can be inferred
+$ sep47idx gap --sep 49 --network testnet --db smoke.db
+sep47idx gap: no rule file for SEP-49, so no interface can be inferred
 ```
 
 `--outreach` output from the committed fixture index (the test fixture has two gap hashes, one with two contracts):
