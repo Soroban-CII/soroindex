@@ -668,7 +668,7 @@ func TestFollowLoopSamplingEndToEnd(t *testing.T) {
 			Follow:      true,
 			Interval:    time.Millisecond,
 		}
-		l.Progress = func(last, latest uint32, done bool) {
+		l.Progress = func(last, latest uint32, done bool, _ BatchMetrics) {
 			sampler.Observe(last, latest, done)
 		}
 		if err := l.Run(ctx); !errors.Is(err, context.DeadlineExceeded) {

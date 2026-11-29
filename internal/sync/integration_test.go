@@ -113,7 +113,7 @@ func TestFollowTestnet30Minutes(t *testing.T) {
 	followCtx, stop := context.WithTimeout(ctx, cfg.Duration)
 	defer stop()
 	l := Loop{Store: s, Source: &ingest.LedgerSource{RPC: client}, Apply: ix.ApplyLedger, StartLedger: tip.Sequence, Follow: true}
-	l.Progress = func(last, latest uint32, done bool) {
+	l.Progress = func(last, latest uint32, done bool, _ BatchMetrics) {
 		if sample, ok := sampler.Observe(last, latest, done); ok {
 			t.Logf("sample t+%.0fs last=%d latest=%d lag=%d caught_up=%t %s=%d",
 				sample.ElapsedSeconds, sample.LastLedger, sample.LatestLedger, sample.Lag, sample.CaughtUp,

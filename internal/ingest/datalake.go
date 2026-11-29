@@ -137,3 +137,23 @@ func (s *DataLakeSource) Contracts(_ context.Context) ([]SeedRow, error) {
 	}
 	return out, nil
 }
+
+// Rows implements BackfillSource by reading the whole export with Contracts
+// and then calling fn for each row in order. The export is read in full
+// first so that a malformed file seeds nothing; ErrMissingPassphrase and
+// parse errors are returned before fn is called.
+func (s *DataLakeSource) Rows(ctx context.Context, fn func(SeedRow) error) error {
+	rows, err := s.Contracts(ctx)
+	if err != nil {
+		return err
+	}
+	for _, r := range rows {
+		if err := ctx.Err(); err != nil {
+			return err
+		}
+		if err := fn(r); err != nil {
+			return err
+		}
+	}
+	return nil
+}
