@@ -52,6 +52,10 @@ func RenderAdoption(sums []Summary) string {
 		p("| Wasm contracts whose code is archived or missing | %d | |\n", s.Contracts.Wasm+s.Contracts.WasmRef-s.Contracts.WasmRefUnresolved-s.Contracts.Measured)
 		p("| Wasm contracts measured (by-contract denominator) | %d | |\n\n", s.Contracts.Measured)
 
+		if e := s.ExecRefs; e != nil {
+			renderExecRefs(p, e)
+		}
+
 		p("### Wasm hashes\n\n| | Count |\n| --- | ---: |\n")
 		if s.Hashes.CodeEntries > 0 {
 			p("| Code entries in census | %d |\n| … marked deleted | %d |\n", s.Hashes.CodeEntries, s.Hashes.CodeDeleted)
@@ -79,6 +83,57 @@ func RenderAdoption(sums []Summary) string {
 			p("\n")
 		}
 
+		p("### Top Wasm hashes by contract count\n\n")
+		p("A factory that deploys one code hash many times contributes one hash to the by-hash rate and every contract to the by-contract rate, which is why those two rates can differ by orders of magnitude. This list shows where that concentration sits.\n\n")
+		switch {
+		case s.TopHashesLimit == 0:
+			p("Not recorded for this run: no per-hash ranking is stored in the summary and no `%s-raw.csv` was found beside it.\n\n", s.Network)
+		case len(s.TopHashes) == 0:
+			p("No live measured contract runs a fetched Wasm hash.\n\n")
+		default:
+			p("Top %d of %d hashes by live measured contracts:\n\n", len(s.TopHashes), s.Hashes.Measured)
+			p("| Wasm hash | Contracts | Share of measured contracts | Declared SEPs | SEP-41 interface |\n| --- | ---: | ---: | --- | --- |\n")
+			for _, t := range s.TopHashes {
+				seps := "none"
+				if len(t.DeclaredSEPs) > 0 {
+					parts := make([]string, len(t.DeclaredSEPs))
+					for i, sep := range t.DeclaredSEPs {
+						parts[i] = fmt.Sprint(sep)
+					}
+					seps = strings.Join(parts, ", ")
+				}
+				status := "`" + t.SEP41Status + "`"
+				if t.RulesetVersion != "" {
+					status += " (" + t.RulesetVersion + ")"
+				}
+				p("| `%s` | %d | %.2f%% | %s | %s |\n", t.Hash, t.Contracts, t.SharePct, seps, status)
+			}
+			p("\nRows identify code by hash only; the index stores no off-chain project name.\n\n")
+		}
+
+		p("### Toolchain versions\n\n")
+		p("Counts come from the stored metadata of the toolchain keys the Soroban compiler writes: `rsver`, `rssdkver` and `cliver`. Each key is weighted by unique Wasm hash and by contract. `unknown` covers a missing, empty, invalid or oversized value; `multiple` marks a Wasm that gives the key more than one distinct value.\n\n")
+		if s.Toolchains == nil {
+			p("Not recorded for this run. Seed a database from `%s-contracts.csv`, then run `%s`.\n\n", s.Network, toolchainRecordCommand(s.Network))
+		} else {
+			t := s.Toolchains
+			p("Measured: %d hashes / %d contracts, as of ledger %d; parser %s; SEP-41 rules %s.\n\n", t.MeasuredHashes, t.MeasuredContracts, t.AsOfLedger, t.ParserVersion, t.SEP41RulesetVersion)
+			for _, key := range []string{"rsver", "rssdkver", "cliver"} {
+				p("#### `%s`\n\n", key)
+				if len(t.Toolchains[key]) == 0 {
+					p("No measured Wasm carries this key.\n\n")
+					continue
+				}
+				p("| Version | Hashes | Contracts | Declares a SEP (hash / contract) | SEP-41 match (hash / contract) |\n| --- | ---: | ---: | --- | --- |\n")
+				for _, b := range t.Toolchains[key] {
+					p("| `%s` | %d | %d | %s | %s |\n", b.Version, b.Hashes, b.Contracts,
+						countPct(b.DeclaringHashes, b.Hashes, b.DeclaringContracts, b.Contracts),
+						countPct(b.SEP41MatchHashes, b.Hashes, b.SEP41MatchContracts, b.Contracts))
+				}
+				p("\n")
+			}
+		}
+
 		p("### Anomalies in `sep` values\n\n")
 		if len(s.Anomalies) == 0 {
 			p("None found.\n\n")
@@ -101,6 +156,40 @@ func RenderAdoption(sums []Summary) string {
 		p("| OK | %s |\n|%s\n| Hashes | %s |\n\n", joinInts(seq(len(s.SEP41.OKHistogram))), strings.Repeat(" ---: |", len(s.SEP41.OKHistogram)+1), joinInts(s.SEP41.OKHistogram))
 		p("**Undeclared gap** (inferred): %d hashes / %d contracts match SEP-41's interface and declare nothing.\n\n", s.SEP41.UndeclaredGap.Hashes, s.SEP41.UndeclaredGap.Contracts)
 
+		// Declared-vs-inferred disagreement section.
+		disagreeStatuses := []string{"partial", "mismatch", "no_spec"}
+		var disagreeTotal Pair
+		for _, st := range disagreeStatuses {
+			d := s.SEP41.Declared41[st]
+			disagreeTotal.Hashes += d.Hashes
+			disagreeTotal.Contracts += d.Contracts
+		}
+		p("#### Declared-vs-inferred disagreement\n\n")
+		if disagreeTotal.Hashes == 0 {
+			p("No hashes declare SEP-41 while the inferred interface status is `partial`, `mismatch`, or `no_spec`.\n\n")
+		} else {
+			p("These hashes declare SEP-41 in their `sep` meta but do not fully satisfy the inferred interface check. ")
+			p("A `partial` or `mismatch` status means the `contractspecv0` section is present but some required functions are missing or typed differently. ")
+			p("`no_spec` means the binary has no `contractspecv0` section at all despite the declaration.\n\n")
+			p("| Status | Hashes | Contracts | Example hashes |\n| --- | ---: | ---: | --- |\n")
+			for _, st := range disagreeStatuses {
+				d := s.SEP41.Declared41[st]
+				if d.Hashes == 0 {
+					continue
+				}
+				examples := "–"
+				if ex, ok := s.SEP41.DisagreementExamples[st]; ok && len(ex) > 0 {
+					exParts := make([]string, len(ex))
+					for i, e := range ex {
+						exParts[i] = "`" + e + "…`"
+					}
+					examples = strings.Join(exParts, ", ")
+				}
+				p("| `%s` | %d | %d | %s |\n", st, d.Hashes, d.Contracts, examples)
+			}
+			p("\nTotal: %d hashes / %d contracts declare SEP-41 but do not match its inferred interface.\n\n", disagreeTotal.Hashes, disagreeTotal.Contracts)
+		}
+
 		p("### Limits\n\nWasm ≤ %d bytes; requested section ≤ %d bytes; ≤ %d sections; XDR depth ≤ %d.\n\n",
 			s.Limits.MaxWasmBytes, s.Limits.MaxSectionBytes, s.Limits.MaxSections, s.Limits.MaxXDRDepth)
 		if s.Sample != nil {
@@ -121,6 +210,42 @@ func RenderAdoption(sums []Summary) string {
 	return b.String()
 }
 
+func renderExecRefs(p func(string, ...any), e *ExecRefReport) {
+	p("### Executable references (CAP-85)\n\n")
+	p("Updating one reference entry upgrades every contract that names it, with no change to their own instances. ")
+	p("References are identified by owner contract and tag only, as they appear on chain.\n\n")
+	p("| | Count |\n| --- | ---: |\n")
+	p("| Owner contracts | %d |\n| References (owner, tag) | %d |\n| Contracts running by reference | %d |\n", e.Owners, e.References, e.Contracts)
+	p("| … references resolved | %d |\n| … references unresolved: entry missing | %d |\n| … references unresolved: entry archived | %d |\n\n", e.Resolved, e.Missing, e.Archived)
+	p("Fan-out: how many contracts one reference update would upgrade.\n\n| Contracts per reference | References | Contracts |\n| --- | ---: | ---: |\n")
+	for _, b := range e.Fanout {
+		rng := fmt.Sprintf("%d–%d", b.Min, b.Max)
+		switch {
+		case b.Max == 0:
+			rng = fmt.Sprintf("≥ %d", b.Min)
+		case b.Min == b.Max:
+			rng = fmt.Sprint(b.Min)
+		}
+		p("| %s | %d | %d |\n", rng, b.References, b.Contracts)
+	}
+	p("\nLargest references (up to %d). Declared SEPs are from the resolved Wasm's meta; SEP-41 is the inferred interface status. ", ExecRefTopN)
+	p("An unresolved reference claims nothing.\n\n")
+	p("| Owner | Tag | Contracts | Status | Declared SEPs | SEP-41 (inferred) |\n| --- | --- | ---: | --- | --- | --- |\n")
+	for _, r := range e.Top {
+		decl := "–"
+		if len(r.Declared) > 0 {
+			decl = joinInts(r.Declared)
+			decl = strings.ReplaceAll(decl, " | ", ", ")
+		}
+		inf := "–"
+		if r.SEP41 != "" {
+			inf = "`" + r.SEP41 + "`"
+		}
+		p("| `%s` | `%s` | %d | %s | %s | %s |\n", r.Owner, strings.ReplaceAll(strings.ReplaceAll(r.Tag, "|", "\\|"), "`", "'"), r.Contracts, r.Status, decl, inf)
+	}
+	p("\n")
+}
+
 func order(n string) int {
 	if n == "mainnet" {
 		return 0
@@ -136,6 +261,11 @@ func title(n string) string {
 }
 
 func fmtRate(r Rate) string { return fmt.Sprintf("%d / %d (%.2f%%)", r.N, r.Of, r.Pct) }
+
+// countPct shows a paired by-hash and by-contract rate in one cell.
+func countPct(nHash, ofHash, nContract, ofContract int) string {
+	return fmt.Sprintf("%s / %s", fmtRate(rate(nHash, ofHash)), fmtRate(rate(nContract, ofContract)))
+}
 
 func pct(n, of int) string {
 	if of == 0 {
@@ -158,4 +288,28 @@ func joinInts(xs []int) string {
 		parts[i] = fmt.Sprint(x)
 	}
 	return strings.Join(parts, " | ")
+}
+
+// RenderTrend renders a Markdown trend table from recorded snapshots. It
+// returns an empty string when the trend has no points.
+func RenderTrend(tr Trend) string {
+	if len(tr.Points) == 0 {
+		return ""
+	}
+	var b strings.Builder
+	p := func(format string, a ...any) { fmt.Fprintf(&b, format, a...) }
+	p("## Trend (%s)\n\n", title(tr.Network))
+	p("One row per census run, oldest first. ")
+	p("Comparisons across rows are only meaningful when the method column is identical.\n\n")
+	p("| Run (UTC) | Ledger | Declares any (hash) | Declares any (contract) | Method | Parser | Rulesets |\n")
+	p("| --- | ---: | ---: | ---: | --- | --- | --- |\n")
+	for _, pt := range tr.Points {
+		p("| %s | %d | %s | %s | %s | %s | %s |\n",
+			pt.GeneratedAt, pt.LatestLedger,
+			fmtRate(pt.DeclaresAnyHash), fmtRate(pt.DeclaresAnyCt),
+			pt.Method, pt.ParserVersion,
+			strings.Join(pt.RulesetVersions, ", "))
+	}
+	p("\n")
+	return b.String()
 }

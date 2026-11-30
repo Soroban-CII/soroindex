@@ -92,3 +92,76 @@ The command runs from the CLI package because the repository root has no Go
 files, and module scanning does not accept `./...` patterns. Local validation
 used the unmodified official database snapshot described above; the CI commands
 use the live database. Hosted results must be checked after pushing.
+
+## OpenSSF Scorecard review and findings
+
+The repository runs the OpenSSF Scorecard action on weekly schedule and on `main` pushes (`.github/workflows/scorecard.yml`), publishing results to the OpenSSF Scorecard API and GitHub Code Scanning.
+
+### Findings and remediation status
+
+1. **Token-Permissions:**
+   - *Status:* Remediated.
+   - *Implementation:* All workflow definitions declare minimum permissions (`permissions: contents: read` or `permissions: read-all`) at the top level and grant specific scopes only where needed (e.g. `pages: write`, `id-token: write`).
+2. **Pinned-Dependencies:**
+   - *Status:* Remediated.
+   - *Implementation:* All GitHub Actions are pinned to immutable 40-character commit SHAs with version comments (e.g. `actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1`).
+3. **Branch-Protection:**
+   - *Status:* Documented and configured.
+   - *Implementation:* Branch protection for `main` is automated via `scripts/repo-settings.sh`, requiring 1 pull request review approval, blocking force pushes, disallowing deletions, and requiring status checks (`lint`, `test`, `fuzz-smoke`, `build`). The public Scorecard check in GitHub Actions without a PAT with repository administration scope cannot query the GitHub Branch Protection API directly; this policy is maintained and enforced via repository configuration.
+4. **Binary-Artifacts:**
+   - *Status:* Documented by design.
+   - *Implementation:* Static golden `.wasm` test fixtures are stored in `testdata/wasm/` for deterministic offline testing of SEP metadata parsing without network access or local Rust compiler installations. All fixture hashes are tracked in `testdata/wasm/SHA256SUMS`, and their source code is included under `testdata/contracts/` along with `scripts/build-fixtures.sh`.
+5. **Dependency-Update-Tool:**
+   - *Status:* Remediated.
+   - *Implementation:* Dependabot is configured in `.github/dependabot.yml` to check Go modules and GitHub Actions weekly.
+6. **Vulnerabilities:**
+   - *Status:* Remediated / Monitored.
+   - *Implementation:* Continuous vulnerability scanning is enforced on every PR and main push via `govulncheck` in `.github/workflows/security.yml`.
+7. **Security-Policy:**
+   - *Status:* Remediated.
+   - *Implementation:* Documented in `SECURITY.md` with GitHub Private Vulnerability Reporting enabled.
+8. **Fuzzing:**
+   - *Status:* Remediated.
+   - *Implementation:* Native Go fuzz tests for untrusted parser and ingest inputs run as smoke checks on PRs (`fuzz-smoke` in `ci.yml`) and in an extended nightly workflow with corpus caching (`.github/workflows/fuzz.yml`).
+
+## Release SBOM and build provenance (issue #49)
+
+Each tagged release now produces two additional supply-chain artifacts alongside
+the binary archives.
+
+**SBOM.** `cyclonedx-gomod app` (v1.9.0) generates a CycloneDX 1.6 JSON SBOM
+from the CLI package entry point (`cmd/sep47idx`) at build time. The SBOM names
+the Go compiler version, source module path, source VCS revision and all runtime
+module dependencies with their version and SPDX licence expression. It is
+attached to the GitHub release as `sep47idx-<tag>-sbom.cdx.json` and its
+SHA-256 is appended to the release `SHA256SUMS` file so integrity can be
+checked alongside the binary archives.
+
+```sh
+# Verify the SBOM checksum after downloading the release:
+sha256sum --check SHA256SUMS
+```
+
+**Provenance.** `actions/attest-build-provenance` (v2.3.0, pinned to commit `db473fd`) writes a
+Sigstore-signed SLSA provenance attestation for both the binary archives and the
+container image immediately after each is published. The attestation records the
+exact source commit, builder runner, workflow ref and trigger, and is stored in
+the GitHub attestation API.
+
+```sh
+# Inspect attestations for a release tag:
+gh attestation verify sep47idx-<tag>-linux-amd64.tar.gz \
+    --repo Soroban-CII/soroindex
+```
+
+**Local verification.** Build the binary from the release tag, generate the
+SBOM and compare checksums:
+
+```sh
+git checkout v<tag>
+go build -trimpath -ldflags "-s -w -X main.version=v<tag>" -o /tmp/sep47idx ./cmd/sep47idx
+go install github.com/CycloneDX/cyclonedx-gomod/cmd/cyclonedx-gomod@v1.9.0
+cyclonedx-gomod app -main cmd/sep47idx -std -licenses -json -output /tmp/sep47idx-<tag>-sbom.cdx.json
+# Compare the generated SBOM against the published one from the release.
+```
+

@@ -112,7 +112,7 @@ func TestCaughtUpRechecksTip(t *testing.T) {
 	s := testStore(t)
 	src := &source{oldest: 1, latest: 10, advance: true}
 	caught := uint32(0)
-	l := Loop{Store: s, Source: src, StartLedger: 10, Apply: writeFact, Progress: func(last, latest uint32, done bool) {
+	l := Loop{Store: s, Source: src, StartLedger: 10, Apply: writeFact, Progress: func(last, latest uint32, done bool, _ BatchMetrics) {
 		if done {
 			caught = last
 			if last != latest {
@@ -137,7 +137,7 @@ func TestFollowCancellation(t *testing.T) {
 	ctx, cancel := context.WithCancel(context.Background())
 	defer cancel()
 	s := testStore(t)
-	l := Loop{Store: s, Source: &source{oldest: 1, latest: 10}, StartLedger: 10, Follow: true, Apply: writeFact, Progress: func(_, _ uint32, done bool) {
+	l := Loop{Store: s, Source: &source{oldest: 1, latest: 10}, StartLedger: 10, Follow: true, Apply: writeFact, Progress: func(_, _ uint32, done bool, _ BatchMetrics) {
 		if done {
 			cancel()
 		}
@@ -231,5 +231,225 @@ func TestRetentionGapLeavesEveryTableUnchanged(t *testing.T) {
 	}
 	if after := dumpAll(t, s); after != before {
 		t.Fatalf("database changed across a refused run:\nbefore:\n%s\nafter:\n%s", before, after)
+	}
+}
+
+// TestBatchMetricsPopulated verifies that Progress receives non-zero Duration
+// and FactsProcessed on a committed batch, and zero values on a caught_up call.
+func TestBatchMetricsPopulated(t *testing.T) {
+	s := testStore(t)
+	var batches, caughtUps int
+	l := Loop{
+		Store: s, Source: &source{oldest: 1, latest: 3}, StartLedger: 1,
+		Apply: writeFact,
+		Progress: func(_, _ uint32, caughtUp bool, m BatchMetrics) {
+			if caughtUp {
+				caughtUps++
+				if m.Duration != 0 || m.FactsProcessed != 0 || m.RPCRetries != 0 {
+					t.Errorf("caught_up BatchMetrics should be zeroed, got %+v", m)
+				}
+				return
+			}
+			batches++
+			if m.Duration <= 0 {
+				t.Errorf("batch Duration = %v, want > 0", m.Duration)
+			}
+			if m.FactsProcessed <= 0 {
+				t.Errorf("batch FactsProcessed = %d, want > 0", m.FactsProcessed)
+			}
+		},
+	}
+	if err := l.Run(context.Background()); err != nil {
+		t.Fatal(err)
+	}
+	if batches == 0 {
+		t.Fatal("no batch Progress calls received")
+	}
+	if caughtUps == 0 {
+		t.Fatal("no caught_up Progress calls received")
+	}
+}
+
+// TestBatchMetricsRetryCounter verifies that RPCRetries reflects the counter
+// delta across a batch when RetryCounter is set.
+func TestBatchMetricsRetryCounter(t *testing.T) {
+	s := testStore(t)
+	var n int64 // fake counter: each Fetch increments it
+	src := &source{oldest: 1, latest: 3}
+	var got int64
+	l := Loop{
+		Store: s, Source: src, StartLedger: 1,
+		Apply:        writeFact,
+		RetryCounter: func() int64 { return n },
+		Progress: func(_, _ uint32, caughtUp bool, m BatchMetrics) {
+			if !caughtUp {
+				n++ // simulate one retry after the batch
+				got = m.RPCRetries
+			}
+		},
+	}
+	if err := l.Run(context.Background()); err != nil {
+		t.Fatal(err)
+	}
+	// RPCRetries is the delta before→after the batch, not after the
+	// Progress-internal increment, so it must be 0 for each batch
+	// (counter didn't move before Progress was called with these values).
+	if got != 0 {
+		t.Fatalf("RPCRetries = %d, want 0 (counter moved after batch committed)", got)
+	}
+}
+
+// TestZeroWorkCaughtUpMetrics verifies that a run that starts already at
+// the tip delivers caughtUp=true with a zeroed BatchMetrics immediately.
+func TestZeroWorkCaughtUpMetrics(t *testing.T) {
+	s := testStore(t)
+	if err := s.SetState(context.Background(), store.KeyLastLedger, "10"); err != nil {
+		t.Fatal(err)
+	}
+	var calls int
+	l := Loop{
+		Store: s, Source: &source{oldest: 1, latest: 10},
+		Apply: writeFact,
+		Progress: func(_, _ uint32, caughtUp bool, m BatchMetrics) {
+			calls++
+			if !caughtUp {
+				t.Error("expected caughtUp=true on a zero-work run")
+			}
+			if m != (BatchMetrics{}) {
+				t.Errorf("expected zeroed BatchMetrics, got %+v", m)
+			}
+		},
+	}
+	if err := l.Run(context.Background()); err != nil {
+		t.Fatal(err)
+	}
+	if calls != 1 {
+		t.Fatalf("Progress called %d times, want 1", calls)
+	}
+}
+
+// --- Issue #92: --stop-ledger ---
+
+func TestStopLedgerTruncatesBatchAndExits(t *testing.T) {
+	s := testStore(t)
+	applied := []uint32{}
+	l := Loop{Store: s, Source: &source{oldest: 1, latest: 20}, StartLedger: 10, StopLedger: 15, Apply: func(ctx context.Context, tx *store.Tx, f ingest.ContractFacts) error {
+		applied = append(applied, f.Ledger)
+		return writeFact(ctx, tx, f)
+	}}
+	if err := l.Run(context.Background()); err != nil {
+		t.Fatal(err)
+	}
+	last, err := s.State(context.Background(), store.KeyLastLedger)
+	if err != nil || last != "15" {
+		t.Fatalf("last_ledger = %q: %v", last, err)
+	}
+	// Ledgers 10..15 should have been applied (StartLedger means start from 10, so last = 9 before run).
+	if len(applied) == 0 || applied[len(applied)-1] != 15 {
+		t.Fatalf("applied ledgers %v: expected last=15", applied)
+	}
+	for _, n := range applied {
+		if n > 15 {
+			t.Fatalf("ledger %d committed past StopLedger=15", n)
+		}
+	}
+}
+
+func TestStopLedgerAtBatchEdge(t *testing.T) {
+	s := testStore(t)
+	// Source returns exactly 11 ledgers (10..20). StopLedger=20 == batch end.
+	l := Loop{Store: s, Source: &source{oldest: 1, latest: 20}, StartLedger: 10, StopLedger: 20, Apply: writeFact}
+	if err := l.Run(context.Background()); err != nil {
+		t.Fatal(err)
+	}
+	if last, err := s.State(context.Background(), store.KeyLastLedger); err != nil || last != "20" {
+		t.Fatalf("last_ledger = %q: %v", last, err)
+	}
+}
+
+func TestStopLedgerAlreadyPastExitsImmediately(t *testing.T) {
+	s := testStore(t)
+	if err := s.SetState(context.Background(), store.KeyLastLedger, "20"); err != nil {
+		t.Fatal(err)
+	}
+	applied := 0
+	l := Loop{Store: s, Source: &source{oldest: 1, latest: 30}, StopLedger: 15, Apply: func(ctx context.Context, tx *store.Tx, f ingest.ContractFacts) error {
+		applied++
+		return writeFact(ctx, tx, f)
+	}}
+	if err := l.Run(context.Background()); err != nil {
+		t.Fatal(err)
+	}
+	if applied != 0 {
+		t.Fatalf("applied %d ledgers but should have exited immediately", applied)
+	}
+}
+
+func TestStopLedgerBeforeStartRejected(t *testing.T) {
+	l := Loop{Store: testStore(t), Source: &source{oldest: 1, latest: 20}, StartLedger: 10, StopLedger: 5, Apply: writeFact}
+	err := l.Run(context.Background())
+	if err == nil || !strings.Contains(err.Error(), "stop-ledger") {
+		t.Fatalf("expected stop-ledger error, got %v", err)
+	}
+}
+
+// --- Issue #91: cross-provider hash verification ---
+
+// hashSource is a Source whose Fetch populates Batch.Hashes with generated hash values.
+type hashSource struct {
+	source
+	hashFn func(ledger uint32) string
+}
+
+func (hs *hashSource) Fetch(ctx context.Context, from uint32) (ingest.Batch, error) {
+	b, err := hs.source.Fetch(ctx, from)
+	if err != nil {
+		return b, err
+	}
+	for n := b.From; n <= b.To; n++ {
+		b.Hashes = append(b.Hashes, hs.hashFn(n))
+	}
+	return b, nil
+}
+
+func TestVerifyBatchHashMismatchHaltsLoop(t *testing.T) {
+	s := testStore(t)
+	// Primary source produces hashes "hash-N"; verifier sees "DIFFERENT-N".
+	primary := &hashSource{source: source{oldest: 1, latest: 10}, hashFn: func(n uint32) string { return fmt.Sprintf("hash-%d", n) }}
+	l := Loop{Store: s, Source: primary, StartLedger: 1, Apply: writeFact,
+		VerifyBatch: func(_ context.Context, b ingest.Batch) error {
+			// Simulate a secondary that disagrees on the first ledger.
+			if len(b.Hashes) > 0 {
+				return fmt.Errorf("ledger %d hash mismatch: primary %s, secondary DIFFERENT-%d", b.From, b.Hashes[0], b.From)
+			}
+			return nil
+		}}
+	err := l.Run(context.Background())
+	if err == nil || !strings.Contains(err.Error(), "hash mismatch") {
+		t.Fatalf("expected hash mismatch error, got %v", err)
+	}
+	// Nothing should have been committed.
+	if _, err2 := s.State(context.Background(), store.KeyLastLedger); !errors.Is(err2, store.ErrNotFound) {
+		t.Fatal("last_ledger should not be set after a verify failure")
+	}
+}
+
+func TestVerifyBatchSuccessCommits(t *testing.T) {
+	s := testStore(t)
+	primary := &hashSource{source: source{oldest: 1, latest: 10}, hashFn: func(n uint32) string { return fmt.Sprintf("hash-%d", n) }}
+	calls := 0
+	l := Loop{Store: s, Source: primary, StartLedger: 1, Apply: writeFact,
+		VerifyBatch: func(_ context.Context, _ ingest.Batch) error {
+			calls++
+			return nil // agreement: no mismatch
+		}}
+	if err := l.Run(context.Background()); err != nil {
+		t.Fatal(err)
+	}
+	if calls == 0 {
+		t.Fatal("VerifyBatch was never called")
+	}
+	if last, err := s.State(context.Background(), store.KeyLastLedger); err != nil || last != "10" {
+		t.Fatalf("last_ledger = %q: %v", last, err)
 	}
 }

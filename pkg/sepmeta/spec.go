@@ -10,7 +10,8 @@ import (
 // DecodeSpec decodes a contractspecv0 payload: a back-to-back stream of XDR
 // SCSpecEntry values. It follows the same rules as DecodeMeta: entries
 // decoded before an error are returned with it, a trailing entry cut short is
-// ErrTruncated, and bytes that cannot begin any valid entry are ErrMalformed.
+// ErrTruncated, bytes that cannot begin any valid entry are ErrMalformed, and
+// a type nested deeper than lim.MaxXDRDepth is ErrLimit.
 func DecodeSpec(section []byte, lim Limits) ([]xdr.ScSpecEntry, error) {
 	return decodeStream[xdr.ScSpecEntry](section, lim)
 }
@@ -42,6 +43,180 @@ func Functions(spec []xdr.ScSpecEntry) []FnSig {
 		}
 		for _, o := range f.Outputs {
 			sig.Outputs = append(sig.Outputs, TypeName(o))
+		}
+		out = append(out, sig)
+	}
+	return out
+}
+
+// UDTKind names the kind of a user-defined type in a TypeTable, so the
+// matcher can compare a struct with a struct and a union with a union.
+type UDTKind string
+
+// The four user-defined type kinds a spec can declare.
+const (
+	UDTKindStruct    UDTKind = "struct"
+	UDTKindUnion     UDTKind = "union"
+	UDTKindEnum      UDTKind = "enum"
+	UDTKindErrorEnum UDTKind = "error_enum"
+)
+
+// StructField is one struct field with its rendered type name.
+type StructField struct {
+	Name string `json:"name"`
+	Type string `json:"type"`
+}
+
+// UnionCase is one union case; a void case has no types.
+type UnionCase struct {
+	Name  string   `json:"name"`
+	Types []string `json:"types"`
+}
+
+// EnumCase is one enum or error-enum value with its explicit integer.
+type EnumCase struct {
+	Name  string `json:"name"`
+	Value uint32 `json:"value"`
+}
+
+// UDTDef is one user-defined type's structure as the matcher compares it.
+type UDTDef struct {
+	Name   string        `json:"name"`
+	Kind   UDTKind       `json:"kind"`
+	Fields []StructField `json:"fields,omitempty"`
+	Cases  []UnionCase   `json:"cases,omitempty"`
+	Enums  []EnumCase    `json:"enums,omitempty"`
+}
+
+// TypeTable indexes a spec's user-defined types by name, the form the
+// matcher's structural comparison looks types up in.
+type TypeTable map[string]UDTDef
+
+// UDTTable builds a TypeTable from a spec without validating references; the
+// matcher only needs lookups, while Types reports undefined and cyclic ones.
+func UDTTable(spec []xdr.ScSpecEntry) TypeTable {
+	table := make(TypeTable)
+	for _, e := range spec {
+		switch e.Kind {
+		case xdr.ScSpecEntryKindScSpecEntryUdtStructV0:
+			if e.UdtStructV0 == nil {
+				continue
+			}
+			s := e.UdtStructV0
+			def := UDTDef{Name: s.Name, Kind: UDTKindStruct, Fields: make([]StructField, 0, len(s.Fields))}
+			for _, f := range s.Fields {
+				def.Fields = append(def.Fields, StructField{Name: f.Name, Type: TypeName(f.Type)})
+			}
+			table[s.Name] = def
+		case xdr.ScSpecEntryKindScSpecEntryUdtUnionV0:
+			if e.UdtUnionV0 == nil {
+				continue
+			}
+			u := e.UdtUnionV0
+			def := UDTDef{Name: u.Name, Kind: UDTKindUnion, Cases: make([]UnionCase, 0, len(u.Cases))}
+			for _, c := range u.Cases {
+				if tc, ok := c.GetTupleCase(); ok {
+					types := make([]string, 0, len(tc.Type))
+					for _, ty := range tc.Type {
+						types = append(types, TypeName(ty))
+					}
+					def.Cases = append(def.Cases, UnionCase{Name: string(tc.Name), Types: types})
+				} else if vc, ok := c.GetVoidCase(); ok {
+					def.Cases = append(def.Cases, UnionCase{Name: string(vc.Name), Types: []string{}})
+				}
+			}
+			table[u.Name] = def
+		case xdr.ScSpecEntryKindScSpecEntryUdtEnumV0:
+			if e.UdtEnumV0 == nil {
+				continue
+			}
+			en := e.UdtEnumV0
+			def := UDTDef{Name: en.Name, Kind: UDTKindEnum, Enums: make([]EnumCase, 0, len(en.Cases))}
+			for _, c := range en.Cases {
+				def.Enums = append(def.Enums, EnumCase{Name: c.Name, Value: uint32(c.Value)})
+			}
+			table[en.Name] = def
+		case xdr.ScSpecEntryKindScSpecEntryUdtErrorEnumV0:
+			if e.UdtErrorEnumV0 == nil {
+				continue
+			}
+			ee := e.UdtErrorEnumV0
+			def := UDTDef{Name: ee.Name, Kind: UDTKindErrorEnum, Enums: make([]EnumCase, 0, len(ee.Cases))}
+			for _, c := range ee.Cases {
+				def.Enums = append(def.Enums, EnumCase{Name: c.Name, Value: uint32(c.Value)})
+			}
+			table[ee.Name] = def
+		}
+	}
+	return table
+}
+
+// EventParam is one event parameter and whether it is published as a topic
+// or in the data payload.
+type EventParam struct {
+	Name     string `json:"name"`
+	Type     string `json:"type"`
+	Location string `json:"location"`
+}
+
+// EventSig is one event spec entry with its topic and data types in order,
+// the form a rule file's events are matched against.
+type EventSig struct {
+	Name         string       `json:"name"`
+	PrefixTopics []string     `json:"prefix_topics"`
+	Params       []EventParam `json:"params"`
+	Format       string       `json:"format"`
+	Topics       []string     `json:"topics"`
+	Data         []string     `json:"data"`
+}
+
+func formatName(f xdr.ScSpecEventDataFormat) string {
+	switch f {
+	case xdr.ScSpecEventDataFormatScSpecEventDataFormatSingleValue:
+		return "single-value"
+	case xdr.ScSpecEventDataFormatScSpecEventDataFormatVec:
+		return "vec"
+	case xdr.ScSpecEventDataFormatScSpecEventDataFormatMap:
+		return "map"
+	default:
+		return "unknown:" + strconv.Itoa(int(f))
+	}
+}
+
+// Events returns the event entries of a spec in spec order. It reads only
+// the decoded spec, so it is as safe on hostile input as DecodeSpec.
+func Events(spec []xdr.ScSpecEntry) []EventSig {
+	var out []EventSig
+	for _, e := range spec {
+		if e.Kind != xdr.ScSpecEntryKindScSpecEntryEventV0 || e.EventV0 == nil {
+			continue
+		}
+		ev := e.EventV0
+		sig := EventSig{
+			Name:         ev.Name,
+			PrefixTopics: make([]string, 0, len(ev.PrefixTopics)),
+			Params:       make([]EventParam, 0, len(ev.Params)),
+			Format:       formatName(ev.DataFormat),
+			Topics:       []string{},
+			Data:         []string{},
+		}
+		for _, pt := range ev.PrefixTopics {
+			sig.PrefixTopics = append(sig.PrefixTopics, string(pt))
+		}
+		for _, p := range ev.Params {
+			tName := TypeName(p.Type)
+			loc := "data"
+			if p.Location == xdr.ScSpecEventParamLocationV0ScSpecEventParamLocationTopicList {
+				loc = "topic"
+				sig.Topics = append(sig.Topics, tName)
+			} else {
+				sig.Data = append(sig.Data, tName)
+			}
+			sig.Params = append(sig.Params, EventParam{
+				Name:     p.Name,
+				Type:     tName,
+				Location: loc,
+			})
 		}
 		out = append(out, sig)
 	}

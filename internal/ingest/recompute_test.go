@@ -2,12 +2,15 @@ package ingest
 
 import (
 	"context"
+	"crypto/sha256"
+	"encoding/hex"
 	"encoding/json"
 	"strings"
 	"testing"
 
 	"github.com/Soroban-CII/soroindex/internal/match"
 	"github.com/Soroban-CII/soroindex/internal/store"
+	"github.com/Soroban-CII/soroindex/rules"
 )
 
 // TestRecomputeOnlyStaleRows is the step 22 test: bumping ruleset_version
@@ -43,9 +46,18 @@ func TestRecomputeOnlyStaleRows(t *testing.T) {
 	}
 	callsAfterFetch := f.calls
 
-	// Bump the ruleset version and make the bump change an outcome: the new
-	// rules drop burn_from, so token_full_sep matches 9 of 9.
-	bumped := ix.Rules[0]
+	// Bump the SEP-41 ruleset version and make the bump change an outcome: the
+	// new rules drop burn_from, so token_full_sep matches 9 of 9.
+	var bumped match.RuleFile
+	for _, r := range ix.Rules {
+		if r.SEP == 41 {
+			bumped = r
+			break
+		}
+	}
+	if bumped.SEP != 41 {
+		t.Fatal("no SEP-41 rule in ix.Rules")
+	}
 	bumped.RulesetVersion = "sep41-v0.5.2-r1"
 	var req []match.FnRule
 	for _, r := range bumped.Required {
@@ -57,9 +69,16 @@ func TestRecomputeOnlyStaleRows(t *testing.T) {
 	bumped.Required = req
 	ix.Rules = []match.RuleFile{bumped}
 
-	// partial already has a row under the new version: it must not change.
-	pre := `INSERT INTO interface_matches VALUES (?, 41, 'sep41-v0.5.2-r1', 'mismatch', 0, '[]', '[]', '{}', '2000-01-01T00:00:00Z')`
-	if _, err := s.DB.Exec(pre, partial); err != nil {
+	// partial already has a row under the new version with the current rule file
+	// SHA-256: it must not be recomputed.
+	sep41Data, err := rules.FS.ReadFile("sep-0041.json")
+	if err != nil {
+		t.Fatalf("read sep-0041.json: %v", err)
+	}
+	h := sha256.Sum256(sep41Data)
+	sep41SHA256 := hex.EncodeToString(h[:])
+	pre := `INSERT INTO interface_matches VALUES (?, 41, 'sep41-v0.5.2-r1', 'mismatch', 0, '[]', '[]', '{}', '2000-01-01T00:00:00Z', ?)`
+	if _, err := s.DB.Exec(pre, partial, sep41SHA256); err != nil {
 		t.Fatal(err)
 	}
 

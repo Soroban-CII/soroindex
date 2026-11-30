@@ -17,25 +17,25 @@ func TestGap(t *testing.T) {
 	for _, q := range []string{
 		// legacy: matches, declares nothing -> in the gap
 		`INSERT INTO contracts (contract_id, kind, current_wasm_hash) VALUES ('C1','wasm','legacy')`,
-		`INSERT INTO interface_matches VALUES ('legacy',41,'sep41-v0.5.2','match',10,'[]','[]','{}','t')`,
+		`INSERT INTO interface_matches (wasm_hash, sep, ruleset_version, rule_file_sha256, status, ok_count, missing_json, mismatched_json, matched_variants_json, computed_at) VALUES ('legacy',41,'sep41-v0.5.2','unknown','match',10,'[]','[]','{}','t')`,
 		// declared: matches but declares 41 -> not in the gap
 		`INSERT INTO contracts (contract_id, kind, current_wasm_hash) VALUES ('C2','wasm','declared')`,
-		`INSERT INTO interface_matches VALUES ('declared',41,'sep41-v0.5.2','match',10,'[]','[]','{}','t')`,
+		`INSERT INTO interface_matches (wasm_hash, sep, ruleset_version, rule_file_sha256, status, ok_count, missing_json, mismatched_json, matched_variants_json, computed_at) VALUES ('declared',41,'sep41-v0.5.2','unknown','match',10,'[]','[]','{}','t')`,
 		`INSERT INTO wasm_claims VALUES ('declared',41,'sep47-meta','41',NULL)`,
 		// declares some other SEP -> declares something -> not in the gap
 		`INSERT INTO contracts (contract_id, kind, current_wasm_hash) VALUES ('C3','wasm','other')`,
-		`INSERT INTO interface_matches VALUES ('other',41,'sep41-v0.5.2','match',10,'[]','[]','{}','t')`,
+		`INSERT INTO interface_matches (wasm_hash, sep, ruleset_version, rule_file_sha256, status, ok_count, missing_json, mismatched_json, matched_variants_json, computed_at) VALUES ('other',41,'sep41-v0.5.2','unknown','match',10,'[]','[]','{}','t')`,
 		`INSERT INTO wasm_claims VALUES ('other',40,'sep47-meta','40',NULL)`,
 		// partial -> not in the gap
 		`INSERT INTO contracts (contract_id, kind, current_wasm_hash) VALUES ('C4','wasm','partial')`,
-		`INSERT INTO interface_matches VALUES ('partial',41,'sep41-v0.5.2','partial',8,'[]','[]','{}','t')`,
+		`INSERT INTO interface_matches (wasm_hash, sep, ruleset_version, rule_file_sha256, status, ok_count, missing_json, mismatched_json, matched_variants_json, computed_at) VALUES ('partial',41,'sep41-v0.5.2','unknown','partial',8,'[]','[]','{}','t')`,
 		// archived contract on a gap hash -> excluded
 		`INSERT INTO contracts (contract_id, kind, current_wasm_hash, archived) VALUES ('C5','wasm','legacy',1)`,
 		// resolved reference on a gap hash -> included
 		`INSERT INTO contracts (contract_id, kind, current_wasm_hash, exec_ref_owner, exec_ref_tag) VALUES ('C6','wasm_ref','legacy','C9','v1')`,
 		// a match under an older ruleset only -> not in the current gap
 		`INSERT INTO contracts (contract_id, kind, current_wasm_hash) VALUES ('C7','wasm','stale')`,
-		`INSERT INTO interface_matches VALUES ('stale',41,'sep41-v0.4.0','match',10,'[]','[]','{}','t')`,
+		`INSERT INTO interface_matches (wasm_hash, sep, ruleset_version, rule_file_sha256, status, ok_count, missing_json, mismatched_json, matched_variants_json, computed_at) VALUES ('stale',41,'sep41-v0.4.0','unknown','match',10,'[]','[]','{}','t')`,
 		// a SAC implements SEP-41 by protocol, never in the inferred gap
 		`INSERT INTO contracts (contract_id, kind) VALUES ('C8','sac')`,
 	} {
@@ -60,7 +60,7 @@ func TestGap(t *testing.T) {
 func TestGapPagination(t *testing.T) {
 	s, _ := openTest(t)
 	ctx := context.Background()
-	if err := exec(t, s, `INSERT INTO interface_matches VALUES ('legacy',41,'current','match',10,'[]','[]','{}','t')`); err != nil {
+	if err := exec(t, s, `INSERT INTO interface_matches (wasm_hash, sep, ruleset_version, rule_file_sha256, status, ok_count, missing_json, mismatched_json, matched_variants_json, computed_at) VALUES ('legacy',41,'current','unknown','match',10,'[]','[]','{}','t')`); err != nil {
 		t.Fatal(err)
 	}
 	ids := make([]string, 503)
@@ -107,7 +107,7 @@ func TestGapPagination(t *testing.T) {
 			t.Fatalf("limit %d: got %d contracts, want %d without duplicates or omissions", limit, len(got), len(ids))
 		}
 	}
-	last, err := s.Gap(ctx, 41, "current", 500, encodeContractCursor(ids[len(ids)-1]))
+	last, err := s.Gap(ctx, 41, "current", 500, encodeContractCursor(ids[len(ids)-1], map[int]string{41: "current"}))
 	if err != nil || last.Contracts == nil || len(last.Contracts) != 0 || last.NextCursor != nil {
 		t.Fatal(last, err)
 	}
@@ -124,7 +124,7 @@ func TestGapRejectsInvalidPaginationAndCancellation(t *testing.T) {
 		{41, "current", -1, ""}, {41, "current", 501, ""},
 		{0, "current", 50, ""}, {1000000, "current", 50, ""}, {41, "", 50, ""},
 		{41, "current", 50, "not-a-cursor"}, {41, "current", 50, strings.Repeat("a", 257)},
-		{41, "current", 50, encodeContractCursor("C1")},
+		{41, "current", 50, encodeContractCursor("C1", nil)},
 		{41, "current", 50, "eyJ2IjoyLCJpZCI6IkMxIn0"},
 	} {
 		if _, err := s.Gap(context.Background(), input.sep, input.ruleset, input.limit, input.cursor); !errors.Is(err, ErrBadQuery) {
@@ -134,6 +134,75 @@ func TestGapRejectsInvalidPaginationAndCancellation(t *testing.T) {
 	ctx, cancel := context.WithCancel(context.Background())
 	cancel()
 	if _, err := s.Gap(ctx, 41, "current", 50, ""); !errors.Is(err, context.Canceled) {
+		t.Fatal(err)
+	}
+}
+
+func TestGapGroups(t *testing.T) {
+	s, _ := openTest(t)
+	ctx := context.Background()
+	for _, q := range []string{
+		// Two contracts share factory hash F; one contract runs hash G.
+		`INSERT INTO contracts (contract_id, kind, current_wasm_hash) VALUES ('C1','wasm','F')`,
+		`INSERT INTO contracts (contract_id, kind, current_wasm_hash, exec_ref_owner, exec_ref_tag) VALUES ('C2','wasm_ref','F','C90','v1')`,
+		`INSERT INTO contracts (contract_id, kind, current_wasm_hash) VALUES ('C3','wasm','G')`,
+		// Archived contract on F and archived code on H are both excluded.
+		`INSERT INTO contracts (contract_id, kind, current_wasm_hash, archived) VALUES ('C4','wasm','F',1)`,
+		`INSERT INTO contracts (contract_id, kind, current_wasm_hash) VALUES ('C5','wasm','H')`,
+		`INSERT INTO wasm (hash, parse_status, parser_version) VALUES ('H','archived','1')`,
+		// Declares 41: not in the gap.
+		`INSERT INTO contracts (contract_id, kind, current_wasm_hash) VALUES ('C6','wasm','D')`,
+		// Partial: not in the gap.
+		`INSERT INTO contracts (contract_id, kind, current_wasm_hash) VALUES ('C7','wasm','P')`,
+		// Match only under an older ruleset: not in the current gap.
+		`INSERT INTO contracts (contract_id, kind, current_wasm_hash) VALUES ('C8','wasm','S')`,
+		// SAC: protocol tier, never the inferred gap.
+		`INSERT INTO contracts (contract_id, kind) VALUES ('C9','sac')`,
+	} {
+		if err := exec(t, s, q); err != nil {
+			t.Fatalf("%s: %v", q, err)
+		}
+	}
+	for _, q := range []string{
+		`INSERT INTO interface_matches (wasm_hash, sep, ruleset_version, rule_file_sha256, status, ok_count, missing_json, mismatched_json, matched_variants_json, computed_at) VALUES ('F',41,'cur','x','match',10,'[]','[]','{}','t')`,
+		`INSERT INTO interface_matches (wasm_hash, sep, ruleset_version, rule_file_sha256, status, ok_count, missing_json, mismatched_json, matched_variants_json, computed_at) VALUES ('G',41,'cur','x','match',9,'[]','[]','{}','t')`,
+		`INSERT INTO interface_matches (wasm_hash, sep, ruleset_version, rule_file_sha256, status, ok_count, missing_json, mismatched_json, matched_variants_json, computed_at) VALUES ('D',41,'cur','x','match',10,'[]','[]','{}','t')`,
+		`INSERT INTO wasm_claims VALUES ('D',41,'sep47-meta','41',NULL)`,
+		`INSERT INTO interface_matches (wasm_hash, sep, ruleset_version, rule_file_sha256, status, ok_count, missing_json, mismatched_json, matched_variants_json, computed_at) VALUES ('P',41,'cur','x','partial',8,'[]','[]','{}','t')`,
+		`INSERT INTO interface_matches (wasm_hash, sep, ruleset_version, rule_file_sha256, status, ok_count, missing_json, mismatched_json, matched_variants_json, computed_at) VALUES ('S',41,'old','x','match',10,'[]','[]','{}','t')`,
+	} {
+		if err := exec(t, s, q); err != nil {
+			t.Fatalf("%s: %v", q, err)
+		}
+	}
+	groups, totalGroups, totalContracts, err := s.GapGroups(ctx, 41, "cur", 10)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if totalGroups != 2 || totalContracts != 3 || len(groups) != 2 {
+		t.Fatalf("groups = %+v, totals %d/%d", groups, totalGroups, totalContracts)
+	}
+	if groups[0].WasmHash != "F" || len(groups[0].Contracts) != 2 || groups[0].Contracts[0] != "C1" || groups[0].Contracts[1] != "C2" || groups[0].OKCount != 10 {
+		t.Fatalf("largest group = %+v", groups[0])
+	}
+	if groups[1].WasmHash != "G" || len(groups[1].Contracts) != 1 || groups[1].OKCount != 9 {
+		t.Fatalf("second group = %+v", groups[1])
+	}
+	capped, tg, tc, err := s.GapGroups(ctx, 41, "cur", 1)
+	if err != nil || len(capped) != 1 || capped[0].WasmHash != "F" || tg != 2 || tc != 3 {
+		t.Fatalf("cap: %+v, %d/%d, %v", capped, tg, tc, err)
+	}
+	for _, bad := range []struct {
+		sep, max int
+		ruleset  string
+	}{{0, 10, "cur"}, {1000000, 10, "cur"}, {41, 0, "cur"}, {41, 501, "cur"}, {41, 10, ""}} {
+		if _, _, _, err := s.GapGroups(ctx, bad.sep, bad.ruleset, bad.max); !errors.Is(err, ErrBadQuery) {
+			t.Fatalf("%+v: %v", bad, err)
+		}
+	}
+	ctx, cancel := context.WithCancel(context.Background())
+	cancel()
+	if _, _, _, err := s.GapGroups(ctx, 41, "cur", 10); !errors.Is(err, context.Canceled) {
 		t.Fatal(err)
 	}
 }

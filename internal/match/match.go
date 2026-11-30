@@ -2,7 +2,9 @@ package match
 
 import (
 	"fmt"
+	"regexp"
 	"sort"
+	"strings"
 
 	"github.com/Soroban-CII/soroindex/pkg/sepmeta"
 )
@@ -37,6 +39,41 @@ type Mismatch struct {
 	Actual   Signature `json:"actual"`
 }
 
+// Coverage counts how much of a rule file a Wasm implements and how many
+// functions it exports beyond it, so a reader can tell a minimal token from
+// one with a large extra surface.
+type Coverage struct {
+	RequiredOK int `json:"required_ok"`
+	OptionalOK int `json:"optional_ok"`
+	Extra      int `json:"extra"`
+}
+
+// EventSignature is an event's topic and data types in order, the part of an
+// event spec that defines its interface.
+type EventSignature struct {
+	Topics []string `json:"topics"`
+	Data   []string `json:"data"`
+}
+
+// EventMismatch is a rule-file event present in the spec with other types.
+type EventMismatch struct {
+	Name     string         `json:"name"`
+	Reason   string         `json:"reason"`
+	Expected EventSignature `json:"expected"`
+	Actual   EventSignature `json:"actual"`
+}
+
+// EventMatchResult is the outcome of matching a spec's events against a rule
+// file's events, reported apart from functions so event coverage never
+// changes a function status.
+type EventMatchResult struct {
+	Status        Status          `json:"status"`
+	OKCount       int             `json:"ok_count"`
+	RequiredCount int             `json:"required_count"`
+	Missing       []string        `json:"missing"`
+	Mismatched    []EventMismatch `json:"mismatched"`
+}
+
 // Result is the outcome of matching one Wasm against one rule file.
 type Result struct {
 	SEP             int               `json:"sep"`
@@ -47,27 +84,42 @@ type Result struct {
 	Missing         []string          `json:"missing"`
 	Mismatched      []Mismatch        `json:"mismatched"`
 	MatchedVariants map[string]string `json:"matched_variants"`
+	Extra           []string          `json:"extra"`
+	Coverage        Coverage          `json:"coverage"`
+	Events          *EventMatchResult `json:"events,omitempty"`
 }
 
 // Matcher holds the tunable cutoff between partial and mismatch.
 type Matcher struct {
-	// PartialThreshold is the fraction of required functions that must be
-	// OK for "partial" rather than "mismatch". Zero means the default, 0.5.
 	PartialThreshold float64
+	Rulesets         map[int]RuleFile
+	TypeTable        sepmeta.TypeTable
 }
 
-// Match compares a spec's functions with a rule file using the default
-// threshold. See Matcher.Match.
+// Match compares fns with r using the default threshold and no type table,
+// which is how the indexer computes the inferred tier.
 func Match(fns []sepmeta.FnSig, r RuleFile) Result {
-	return Matcher{}.Match(fns, r)
+	return Matcher{Rulesets: map[int]RuleFile{}}.Match(fns, r)
+}
+
+// WithTypes is Match with a type table, so udt: parameters are compared
+// by structure rather than by name alone.
+func WithTypes(fns []sepmeta.FnSig, types sepmeta.TypeTable, r RuleFile) Result {
+	return Matcher{Rulesets: map[int]RuleFile{}, TypeTable: types}.Match(fns, r)
 }
 
 // NoSpec is the result for a Wasm that has no spec section at all.
 func NoSpec(r RuleFile) Result {
 	return Result{
-		SEP: r.SEP, RulesetVersion: r.RulesetVersion, Status: StatusNoSpec,
-		RequiredCount: len(r.Required), Missing: []string{}, Mismatched: []Mismatch{},
+		SEP:             r.SEP,
+		RulesetVersion:  r.RulesetVersion,
+		Status:          StatusNoSpec,
+		RequiredCount:   len(r.Required),
+		Missing:         []string{},
+		Mismatched:      []Mismatch{},
 		MatchedVariants: map[string]string{},
+		Extra:           []string{},
+		Coverage:        Coverage{},
 	}
 }
 
@@ -80,6 +132,11 @@ func NoSpec(r RuleFile) Result {
 // counted as mismatched, since it is ambiguous which one is called. Extra
 // functions not in the rule file are ignored. Optional functions never
 // affect the status, but a present optional with wrong types is listed.
+//
+// If the Matcher has Rulesets set and the rule file has a non-empty Requires
+// list, each required SEP's required functions are also matched against the
+// Wasm spec, and the composite status reflects whether the SEP and all required
+// SEPs match.
 func (m Matcher) Match(fns []sepmeta.FnSig, r RuleFile) Result {
 	threshold := m.PartialThreshold
 	if threshold <= 0 {
@@ -89,11 +146,42 @@ func (m Matcher) Match(fns []sepmeta.FnSig, r RuleFile) Result {
 	for _, f := range fns {
 		byName[f.Name] = append(byName[f.Name], f)
 	}
+	// Total number of required functions: own required + required SEPs' required.
+	totalRequired := len(r.Required) + len(r.Requires)
 	res := Result{
-		SEP: r.SEP, RulesetVersion: r.RulesetVersion, RequiredCount: len(r.Required),
-		Missing: []string{}, Mismatched: []Mismatch{}, MatchedVariants: map[string]string{},
+		SEP:             r.SEP,
+		RulesetVersion:  r.RulesetVersion,
+		RequiredCount:   totalRequired,
+		Missing:         []string{},
+		Mismatched:      []Mismatch{},
+		MatchedVariants: map[string]string{},
+		Extra:           []string{},
 	}
-	check := func(rule FnRule, optional bool) (ok bool) {
+
+	inRules := map[string]bool{}
+	for _, rule := range r.Required {
+		inRules[rule.Fn] = true
+	}
+	for _, rule := range r.Optional {
+		inRules[rule.Fn] = true
+	}
+	if len(r.Requires) > 0 && m.Rulesets != nil {
+		for _, requiredSep := range r.Requires {
+			if reqRule, ok := m.Rulesets[requiredSep]; ok {
+				for _, rule := range reqRule.Required {
+					inRules[rule.Fn] = true
+				}
+				for _, rule := range reqRule.Optional {
+					inRules[rule.Fn] = true
+				}
+			}
+		}
+	}
+
+	optionalOK := 0
+	// check reports whether a function of the given name matches the rule,
+	// recording missing/mismatched evidence as side effects.
+	check := func(rule FnRule, optional bool) bool {
 		got := byName[rule.Fn]
 		switch {
 		case len(got) == 0:
@@ -102,12 +190,12 @@ func (m Matcher) Match(fns []sepmeta.FnSig, r RuleFile) Result {
 			}
 			return false
 		case len(got) > 1:
-			res.Mismatched = append(res.Mismatched, mismatch(rule, got[0], "duplicate", optional))
+			res.Mismatched = append(res.Mismatched, m.mismatch(rule, got[0], "duplicate", optional, r))
 			return false
 		}
-		variants, ok := fits(rule, got[0])
+		variants, ok := m.fits(rule, got[0], r)
 		if !ok {
-			res.Mismatched = append(res.Mismatched, mismatch(rule, got[0], "types", optional))
+			res.Mismatched = append(res.Mismatched, m.mismatch(rule, got[0], "types", optional, r))
 			return false
 		}
 		for k, v := range variants {
@@ -115,14 +203,52 @@ func (m Matcher) Match(fns []sepmeta.FnSig, r RuleFile) Result {
 		}
 		return true
 	}
+
+	// Match the SEP's own required functions (as before).
 	for _, rule := range r.Required {
 		if check(rule, false) {
 			res.OKCount++
 		}
 	}
+	// Match optional functions from the rule file (as before).
 	for _, rule := range r.Optional {
-		check(rule, true)
+		if check(rule, true) {
+			optionalOK++
+		}
 	}
+
+	// Match required SEPs from the requires list, if Rulesets are available.
+	if len(r.Requires) > 0 && m.Rulesets != nil {
+		for _, requiredSep := range r.Requires {
+			reqRule, ok := m.Rulesets[requiredSep]
+			if !ok {
+				// Rule file for required SEP not found; record as missing.
+				res.Missing = append(res.Missing, fmt.Sprintf("sep-%d", requiredSep))
+				continue
+			}
+			// Check each required function of the required SEP against the Wasm spec.
+			for _, rule := range reqRule.Required {
+				if check(rule, false) {
+					res.OKCount++
+				}
+			}
+		}
+	}
+
+	seenExtra := map[string]bool{}
+	for _, f := range fns {
+		if !inRules[f.Name] && !seenExtra[f.Name] {
+			res.Extra = append(res.Extra, f.Name)
+			seenExtra[f.Name] = true
+		}
+	}
+
+	res.Coverage = Coverage{
+		RequiredOK: res.OKCount,
+		OptionalOK: optionalOK,
+		Extra:      len(res.Extra),
+	}
+
 	sort.Strings(res.Missing)
 	sort.Slice(res.Mismatched, func(i, j int) bool { return res.Mismatched[i].Fn < res.Mismatched[j].Fn })
 
@@ -137,18 +263,128 @@ func (m Matcher) Match(fns []sepmeta.FnSig, r RuleFile) Result {
 	return res
 }
 
-// fits reports whether sig satisfies rule, and for each position that
-// accepts more than one type, which one it used ("transfer.inputs[1]" ->
-// "MuxedAddress").
-func fits(rule FnRule, sig sepmeta.FnSig) (map[string]string, bool) {
-	if len(sig.Inputs) != len(rule.Inputs) || !equal(sig.Outputs, rule.Output) {
+var udtPattern = regexp.MustCompile(`udt:([A-Za-z0-9_]+)`)
+
+func (m Matcher) resolveSpecUDT(name string, visited map[string]bool) string {
+	if visited[name] {
+		return "cycle:" + name
+	}
+	visited[name] = true
+	defer delete(visited, name)
+
+	if m.TypeTable == nil {
+		return "udt:" + name
+	}
+	def, ok := m.TypeTable[name]
+	if !ok {
+		return "udt:" + name
+	}
+	switch def.Kind {
+	case sepmeta.UDTKindStruct:
+		parts := make([]string, len(def.Fields))
+		for i, f := range def.Fields {
+			parts[i] = m.expandType(f.Type, visited)
+		}
+		return "struct(" + strings.Join(parts, ",") + ")"
+	case sepmeta.UDTKindUnion:
+		parts := make([]string, len(def.Cases))
+		for i, c := range def.Cases {
+			caseParts := make([]string, len(c.Types))
+			for j, t := range c.Types {
+				caseParts[j] = m.expandType(t, visited)
+			}
+			parts[i] = "tuple(" + strings.Join(caseParts, ",") + ")"
+		}
+		return "union(" + strings.Join(parts, ",") + ")"
+	case sepmeta.UDTKindEnum:
+		return "enum(" + name + ")"
+	case sepmeta.UDTKindErrorEnum:
+		return "error_enum(" + name + ")"
+	default:
+		return "udt:" + name
+	}
+}
+
+func (m Matcher) expandType(t string, visited map[string]bool) string {
+	return udtPattern.ReplaceAllStringFunc(t, func(match string) string {
+		name := strings.TrimPrefix(match, "udt:")
+		return m.resolveSpecUDT(name, visited)
+	})
+}
+
+func resolveRuleUDT(name string, r RuleFile, visited map[string]bool) string {
+	if visited[name] {
+		return "cycle:" + name
+	}
+	visited[name] = true
+	defer delete(visited, name)
+
+	if r.Types == nil {
+		return "udt:" + name
+	}
+	def, ok := r.Types[name]
+	if !ok {
+		return "udt:" + name
+	}
+	switch def.Kind {
+	case "struct":
+		parts := make([]string, len(def.Fields))
+		for i, alts := range def.Fields {
+			parts[i] = expandRuleType(alts[0], r, visited)
+		}
+		return "struct(" + strings.Join(parts, ",") + ")"
+	case "union":
+		parts := make([]string, len(def.Cases))
+		for i, alts := range def.Cases {
+			caseParts := make([]string, len(alts))
+			for j, t := range alts {
+				caseParts[j] = expandRuleType(t, r, visited)
+			}
+			parts[i] = "tuple(" + strings.Join(caseParts, ",") + ")"
+		}
+		return "union(" + strings.Join(parts, ",") + ")"
+	case "enum":
+		return "enum(" + name + ")"
+	case "error_enum":
+		return "error_enum(" + name + ")"
+	default:
+		return "udt:" + name
+	}
+}
+
+func expandRuleType(t string, r RuleFile, visited map[string]bool) string {
+	return udtPattern.ReplaceAllStringFunc(t, func(match string) string {
+		name := strings.TrimPrefix(match, "udt:")
+		return resolveRuleUDT(name, r, visited)
+	})
+}
+
+func (m Matcher) matchType(ruleType string, specType string, r RuleFile) bool {
+	ruleExpanded := expandRuleType(ruleType, r, map[string]bool{})
+	specExpanded := m.expandType(specType, map[string]bool{})
+	if ruleExpanded != ruleType || specExpanded != specType {
+		return ruleExpanded == specExpanded
+	}
+	return ruleType == specType
+}
+
+func (m Matcher) fits(rule FnRule, sig sepmeta.FnSig, r RuleFile) (map[string]string, bool) {
+	if len(sig.Inputs) != len(rule.Inputs) {
 		return nil, false
+	}
+	if len(sig.Outputs) != len(rule.Output) {
+		return nil, false
+	}
+	for i := range sig.Outputs {
+		if !m.matchType(rule.Output[i], sig.Outputs[i], r) {
+			return nil, false
+		}
 	}
 	variants := map[string]string{}
 	for i, alts := range rule.Inputs {
 		found := false
 		for _, a := range alts {
-			if sig.Inputs[i] == a {
+			if m.matchType(a, sig.Inputs[i], r) {
 				found = true
 				break
 			}
@@ -163,14 +399,28 @@ func fits(rule FnRule, sig sepmeta.FnSig) (map[string]string, bool) {
 	return variants, true
 }
 
-func mismatch(rule FnRule, got sepmeta.FnSig, reason string, optional bool) Mismatch {
-	exp := Signature{Inputs: []string{}, Outputs: append([]string{}, rule.Output...)}
-	for _, alts := range rule.Inputs {
-		exp.Inputs = append(exp.Inputs, alts[0])
+func (m Matcher) mismatch(rule FnRule, got sepmeta.FnSig, reason string, optional bool, r RuleFile) Mismatch {
+	exp := Signature{Inputs: []string{}, Outputs: []string{}}
+	for _, out := range rule.Output {
+		expanded := expandRuleType(out, r, map[string]bool{})
+		exp.Outputs = append(exp.Outputs, expanded)
 	}
+	for _, alts := range rule.Inputs {
+		expanded := expandRuleType(alts[0], r, map[string]bool{})
+		exp.Inputs = append(exp.Inputs, expanded)
+	}
+
+	act := Signature{Inputs: []string{}, Outputs: []string{}}
+	for _, in := range got.Inputs {
+		act.Inputs = append(act.Inputs, m.expandType(in, map[string]bool{}))
+	}
+	for _, out := range got.Outputs {
+		act.Outputs = append(act.Outputs, m.expandType(out, map[string]bool{}))
+	}
+
 	return Mismatch{
 		Fn: rule.Fn, Reason: reason, Optional: optional, Expected: exp,
-		Actual: Signature{Inputs: nonNil(got.Inputs), Outputs: nonNil(got.Outputs)},
+		Actual: act,
 	}
 }
 
@@ -184,6 +434,127 @@ func equal(a, b []string) bool {
 		}
 	}
 	return true
+}
+
+// MatchEvents compares a spec's events with r's events. It returns nil when r
+// specifies no events, so files without events add nothing to a result.
+func (m Matcher) MatchEvents(events []sepmeta.EventSig, r RuleFile) *EventMatchResult {
+	if len(r.Events) == 0 {
+		return nil
+	}
+	res := &EventMatchResult{
+		RequiredCount: len(r.Events),
+		Missing:       []string{},
+		Mismatched:    []EventMismatch{},
+	}
+	byName := map[string][]sepmeta.EventSig{}
+	for _, ev := range events {
+		matchedKey := ev.Name
+		for _, pt := range ev.PrefixTopics {
+			for _, rule := range r.Events {
+				if strings.EqualFold(pt, rule.Name) {
+					matchedKey = rule.Name
+					break
+				}
+			}
+		}
+		if matchedKey == ev.Name {
+			for _, rule := range r.Events {
+				if strings.EqualFold(ev.Name, rule.Name) {
+					matchedKey = rule.Name
+					break
+				}
+			}
+		}
+		byName[matchedKey] = append(byName[matchedKey], ev)
+	}
+
+	for _, rule := range r.Events {
+		got := byName[rule.Name]
+		switch {
+		case len(got) == 0:
+			res.Missing = append(res.Missing, rule.Name)
+		case len(got) > 1:
+			res.Mismatched = append(res.Mismatched, eventMismatch(rule, got[0], "duplicate"))
+		default:
+			if fitsEvent(rule, got[0]) {
+				res.OKCount++
+			} else {
+				res.Mismatched = append(res.Mismatched, eventMismatch(rule, got[0], "types"))
+			}
+		}
+	}
+
+	sort.Strings(res.Missing)
+	sort.Slice(res.Mismatched, func(i, j int) bool { return res.Mismatched[i].Name < res.Mismatched[j].Name })
+
+	threshold := m.PartialThreshold
+	if threshold <= 0 {
+		threshold = DefaultPartialThreshold
+	}
+	switch {
+	case res.OKCount == res.RequiredCount:
+		res.Status = StatusMatch
+	case float64(res.OKCount) >= threshold*float64(res.RequiredCount):
+		res.Status = StatusPartial
+	default:
+		res.Status = StatusMismatch
+	}
+	return res
+}
+
+func fitsEvent(rule EventRule, sig sepmeta.EventSig) bool {
+	if len(sig.Topics) != len(rule.Topics) || len(sig.Data) != len(rule.Data) {
+		return false
+	}
+	for i, alts := range rule.Topics {
+		found := false
+		for _, a := range alts {
+			if sig.Topics[i] == a {
+				found = true
+				break
+			}
+		}
+		if !found {
+			return false
+		}
+	}
+	for i, alts := range rule.Data {
+		found := false
+		for _, a := range alts {
+			if sig.Data[i] == a {
+				found = true
+				break
+			}
+		}
+		if !found {
+			return false
+		}
+	}
+	return true
+}
+
+func eventMismatch(rule EventRule, got sepmeta.EventSig, reason string) EventMismatch {
+	exp := EventSignature{Topics: []string{}, Data: []string{}}
+	for _, alts := range rule.Topics {
+		exp.Topics = append(exp.Topics, alts[0])
+	}
+	for _, alts := range rule.Data {
+		exp.Data = append(exp.Data, alts[0])
+	}
+	return EventMismatch{
+		Name:     rule.Name,
+		Reason:   reason,
+		Expected: exp,
+		Actual:   EventSignature{Topics: nonNil(got.Topics), Data: nonNil(got.Data)},
+	}
+}
+
+// MatchWithEvents is Match plus MatchEvents in one Result.
+func (m Matcher) MatchWithEvents(fns []sepmeta.FnSig, events []sepmeta.EventSig, r RuleFile) Result {
+	res := m.Match(fns, r)
+	res.Events = m.MatchEvents(events, r)
+	return res
 }
 
 func nonNil(s []string) []string {

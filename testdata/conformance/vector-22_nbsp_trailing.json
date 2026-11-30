@@ -1,0 +1,62 @@
+{
+  "input": {
+    "kind": "vector",
+    "name": "22_nbsp_trailing",
+    "wasm_sha256": "b10485bb5a6ae1bd4fd9e7672b2b4e7290ffe70a2ed92881673524e59503ee0a"
+  },
+  "py_stellar_sdk": {
+    "items": [
+      [
+        "sep",
+        "41 "
+      ]
+    ],
+    "ok": true,
+    "parts": [
+      [
+        {
+          "lenient": {
+            "ok": true,
+            "seps": [
+              41
+            ]
+          },
+          "part": "41 ",
+          "strict": {
+            "ok": true,
+            "seps": [
+              41
+            ]
+          }
+        }
+      ]
+    ],
+    "supported_seps": {
+      "ok": true,
+      "seps": [
+        41
+      ]
+    },
+    "supported_seps_strict": {
+      "ok": true,
+      "seps": [
+        41
+      ]
+    }
+  },
+  "stellar_cli": {
+    "interface": {
+      "error": "❌ error: no interface present in provided WASM file",
+      "ok": false
+    },
+    "meta": {
+      "entries": [
+        [
+          "sep",
+          "41\\xc2\\xa0"
+        ]
+      ],
+      "ok": true
+    }
+  }
+}

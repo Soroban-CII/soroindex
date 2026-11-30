@@ -7,6 +7,7 @@ import (
 	"errors"
 	"fmt"
 	"strconv"
+	"time"
 )
 
 // Tx is one write transaction. The indexer writes each batch (a seed chunk
@@ -14,7 +15,9 @@ import (
 // or none of it. Every write is idempotent: replaying a batch changes
 // nothing.
 type Tx struct {
-	tx *sql.Tx
+	tx      *sql.Tx
+	failAt  int // test-only: fail at the N-th exec call (1-based)
+	callNum int // test-only: counter for exec calls
 }
 
 // Begin starts a write transaction.
@@ -27,6 +30,19 @@ func (s *Store) Begin(ctx context.Context) (*Tx, error) {
 		return nil, fmt.Errorf("begin: %w", err)
 	}
 	return &Tx{tx: tx}, nil
+}
+
+// BeginWithFailAt starts a write transaction that will fail at the N-th
+// exec call. For test use only.
+func (s *Store) BeginWithFailAt(ctx context.Context, failAt int) (*Tx, error) {
+	if s.readOnly {
+		return nil, errors.New("store: read-only")
+	}
+	tx, err := s.DB.BeginTx(ctx, nil)
+	if err != nil {
+		return nil, fmt.Errorf("begin: %w", err)
+	}
+	return &Tx{tx: tx, failAt: failAt}, nil
 }
 
 // Commit commits the transaction.
@@ -42,6 +58,10 @@ func (t *Tx) Rollback() error {
 }
 
 func (t *Tx) exec(ctx context.Context, what, q string, args ...any) error {
+	t.callNum++
+	if t.failAt > 0 && t.callNum == t.failAt {
+		return fmt.Errorf("injected failure at exec #%d (%s)", t.failAt, what)
+	}
 	if _, err := t.tx.ExecContext(ctx, q, args...); err != nil {
 		return fmt.Errorf("%s: %w", what, err)
 	}
@@ -84,9 +104,14 @@ type WasmRow struct {
 	SEPEntryCount   int
 	MetaJSON        string // JSON array of {"key","value"}; "" for NULL
 	FunctionsJSON   string // JSON array of sepmeta.FnSig; "" for NULL
-	ParseStatus     string
-	ParseError      string
-	ParserVersion   string
+	// InterfaceVersion and InterfacePrerelease are from contractenvmetav0.
+	// nil means the section is absent or unreadable, which is stored as
+	// NULL, never as 0.
+	InterfaceVersion    *uint32
+	InterfacePrerelease *uint32
+	ParseStatus         string
+	ParseError          string
+	ParserVersion       string
 }
 
 // UpsertWasm inserts or updates a Wasm row. first_seen_ledger keeps the
@@ -95,8 +120,8 @@ type WasmRow struct {
 // (CLAUDE.md §5.9).
 func (t *Tx) UpsertWasm(ctx context.Context, w WasmRow) error {
 	return t.exec(ctx, "upsert wasm "+w.Hash, `
-INSERT INTO wasm (hash, size_bytes, first_seen_ledger, has_meta, has_spec, sep_entry_count, meta_json, functions_json, parse_status, parse_error, parser_version)
-VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+INSERT INTO wasm (hash, size_bytes, first_seen_ledger, has_meta, has_spec, sep_entry_count, meta_json, functions_json, interface_version, interface_prerelease, parse_status, parse_error, parser_version)
+VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
 ON CONFLICT (hash) DO UPDATE SET
   first_seen_ledger = CASE
     WHEN wasm.first_seen_ledger IS NULL THEN excluded.first_seen_ledger
@@ -108,11 +133,14 @@ ON CONFLICT (hash) DO UPDATE SET
   sep_entry_count = CASE WHEN excluded.parse_status = 'archived' THEN wasm.sep_entry_count ELSE excluded.sep_entry_count END,
   meta_json       = CASE WHEN excluded.parse_status = 'archived' THEN wasm.meta_json       ELSE excluded.meta_json END,
   functions_json  = CASE WHEN excluded.parse_status = 'archived' THEN wasm.functions_json  ELSE excluded.functions_json END,
+  interface_version    = CASE WHEN excluded.parse_status = 'archived' THEN wasm.interface_version    ELSE excluded.interface_version END,
+  interface_prerelease = CASE WHEN excluded.parse_status = 'archived' THEN wasm.interface_prerelease ELSE excluded.interface_prerelease END,
   parse_error     = CASE WHEN excluded.parse_status = 'archived' AND wasm.parse_status <> 'archived' THEN wasm.parse_error ELSE excluded.parse_error END,
   parser_version  = CASE WHEN excluded.parse_status = 'archived' AND wasm.parse_status <> 'archived' THEN wasm.parser_version ELSE excluded.parser_version END,
   parse_status    = CASE WHEN excluded.parse_status = 'archived' AND wasm.parse_status <> 'archived' THEN wasm.parse_status ELSE excluded.parse_status END`,
 		w.Hash, nullInt(w.SizeBytes, w.ParseStatus != "archived"), nullLedger(w.FirstSeenLedger), w.HasMeta, w.HasSpec, w.SEPEntryCount,
-		nullStr(w.MetaJSON), nullStr(w.FunctionsJSON), w.ParseStatus, nullStr(w.ParseError), w.ParserVersion)
+		nullStr(w.MetaJSON), nullStr(w.FunctionsJSON), nullUint32(w.InterfaceVersion), nullUint32(w.InterfacePrerelease),
+		w.ParseStatus, nullStr(w.ParseError), w.ParserVersion)
 }
 
 // ClaimRow is one wasm_claims row.
@@ -181,6 +209,7 @@ type MatchRow struct {
 	Hash                string
 	SEP                 int
 	RulesetVersion      string
+	RuleFileSHA256      string // SHA-256 of the rule file used for this match
 	Status              string
 	OKCount             int
 	MissingJSON         string
@@ -192,15 +221,15 @@ type MatchRow struct {
 // UpsertMatch writes one match result.
 func (t *Tx) UpsertMatch(ctx context.Context, m MatchRow) error {
 	return t.exec(ctx, "upsert match "+m.Hash, `
-INSERT INTO interface_matches (wasm_hash, sep, ruleset_version, status, ok_count, missing_json, mismatched_json, matched_variants_json, computed_at)
-VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
+INSERT INTO interface_matches (wasm_hash, sep, ruleset_version, rule_file_sha256, status, ok_count, missing_json, mismatched_json, matched_variants_json, computed_at)
+VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
 ON CONFLICT (wasm_hash, sep, ruleset_version) DO UPDATE SET
   status = excluded.status, ok_count = excluded.ok_count, missing_json = excluded.missing_json,
   mismatched_json = excluded.mismatched_json, matched_variants_json = excluded.matched_variants_json,
   computed_at = CASE WHEN interface_matches.status = excluded.status AND interface_matches.ok_count = excluded.ok_count
                       AND interface_matches.missing_json = excluded.missing_json AND interface_matches.mismatched_json = excluded.mismatched_json
-                     THEN interface_matches.computed_at ELSE excluded.computed_at END`,
-		m.Hash, m.SEP, m.RulesetVersion, m.Status, m.OKCount, m.MissingJSON, m.MismatchedJSON, m.MatchedVariantsJSON, m.ComputedAt)
+                      THEN interface_matches.computed_at ELSE excluded.computed_at END`,
+		m.Hash, m.SEP, m.RulesetVersion, m.RuleFileSHA256, m.Status, m.OKCount, m.MissingJSON, m.MismatchedJSON, m.MatchedVariantsJSON, m.ComputedAt)
 }
 
 // ContractRow is the current state of a contract.
@@ -213,16 +242,27 @@ type ContractRow struct {
 	SACAsset        string
 	CreatedLedger   uint32 // 0 for unknown
 	UpdatedLedger   uint32
+	LiveUntilLedger *uint32 // NULL if not yet observed
 	Archived        bool
+	// CreatedTxHash and CreatedSourceAccount carry provenance from the ingest
+	// layer to SetVersion. They are not persisted to the contracts table.
+	CreatedTxHash        string
+	CreatedSourceAccount string
 }
 
 // UpsertContract writes a contract's current state. created_ledger keeps
 // the first known value; updated_ledger never moves backwards, so replaying
-// an older batch cannot regress it.
+// an older batch cannot regress it. live_until_ledger keeps the highest value
+// seen: a TTL extension never shrinks it, and a row without a TTL keeps the
+// stored value.
 func (t *Tx) UpsertContract(ctx context.Context, c ContractRow) error {
+	var liveUntil any
+	if c.LiveUntilLedger != nil {
+		liveUntil = *c.LiveUntilLedger
+	}
 	return t.exec(ctx, "upsert contract "+c.ID, `
-INSERT INTO contracts (contract_id, kind, current_wasm_hash, exec_ref_owner, exec_ref_tag, sac_asset, created_ledger, updated_ledger, archived)
-VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
+INSERT INTO contracts (contract_id, kind, current_wasm_hash, exec_ref_owner, exec_ref_tag, sac_asset, created_ledger, updated_ledger, live_until_ledger, archived)
+VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
 ON CONFLICT (contract_id) DO UPDATE SET
   kind = excluded.kind, current_wasm_hash = excluded.current_wasm_hash,
   exec_ref_owner = excluded.exec_ref_owner, exec_ref_tag = excluded.exec_ref_tag,
@@ -231,10 +271,13 @@ ON CONFLICT (contract_id) DO UPDATE SET
   updated_ledger = CASE WHEN excluded.updated_ledger IS NULL THEN contracts.updated_ledger
                         WHEN contracts.updated_ledger IS NULL THEN excluded.updated_ledger
                         ELSE max(contracts.updated_ledger, excluded.updated_ledger) END,
+  live_until_ledger = CASE WHEN excluded.live_until_ledger IS NULL THEN contracts.live_until_ledger
+                           WHEN contracts.live_until_ledger IS NULL THEN excluded.live_until_ledger
+                           ELSE max(contracts.live_until_ledger, excluded.live_until_ledger) END,
   archived = excluded.archived
 WHERE contracts.updated_ledger IS NULL OR excluded.updated_ledger IS NULL OR excluded.updated_ledger >= contracts.updated_ledger`,
 		c.ID, c.Kind, nullStr(c.CurrentWasmHash), nullStr(c.ExecRefOwner), nullStr(c.ExecRefTag), nullStr(c.SACAsset),
-		nullLedger(c.CreatedLedger), nullLedger(c.UpdatedLedger), c.Archived)
+		nullLedger(c.CreatedLedger), nullLedger(c.UpdatedLedger), liveUntil, c.Archived)
 }
 
 // SetContractArchived marks a contract archived or live without touching
@@ -245,12 +288,14 @@ func (t *Tx) SetContractArchived(ctx context.Context, id string, archived bool) 
 
 // Version is one contract_versions row.
 type Version struct {
-	ContractID   string
-	WasmHash     string // "" for NULL
-	ExecRefOwner string
-	ExecRefTag   string
-	FromLedger   uint32
-	ToLedger     uint32 // 0 while current
+	ContractID           string
+	WasmHash             string // "" for NULL
+	ExecRefOwner         string
+	ExecRefTag           string
+	FromLedger           uint32
+	ToLedger             uint32 // 0 while current
+	CreatedTxHash        string // "" for NULL; lowercase hex of the tx that opened this version
+	CreatedSourceAccount string // "" for NULL; G-address of that tx's source account
 }
 
 // CurrentVersion returns a contract's open version row.
@@ -303,10 +348,12 @@ func (t *Tx) SetVersion(ctx context.Context, v Version) (changed bool, err error
 		}
 	}
 	return true, t.exec(ctx, "open version "+v.ContractID, `INSERT INTO contract_versions
-		(contract_id, wasm_hash, exec_ref_owner, exec_ref_tag, from_ledger, to_ledger) VALUES (?, ?, ?, ?, ?, NULL)
+		(contract_id, wasm_hash, exec_ref_owner, exec_ref_tag, from_ledger, to_ledger, created_tx_hash, created_source_account)
+		VALUES (?, ?, ?, ?, ?, NULL, ?, ?)
 		ON CONFLICT (contract_id, from_ledger) DO UPDATE SET wasm_hash = excluded.wasm_hash,
 		  exec_ref_owner = excluded.exec_ref_owner, exec_ref_tag = excluded.exec_ref_tag, to_ledger = NULL`,
-		v.ContractID, nullStr(v.WasmHash), nullStr(v.ExecRefOwner), nullStr(v.ExecRefTag), v.FromLedger)
+		v.ContractID, nullStr(v.WasmHash), nullStr(v.ExecRefOwner), nullStr(v.ExecRefTag), v.FromLedger,
+		nullStr(v.CreatedTxHash), nullStr(v.CreatedSourceAccount))
 }
 
 // UpsertExecRef records a CAP-85 reference entry's current hash.
@@ -321,6 +368,14 @@ ON CONFLICT (owner_contract_id, tag) DO UPDATE SET
   archived = excluded.archived
 WHERE exec_refs.updated_ledger IS NULL OR excluded.updated_ledger IS NULL OR excluded.updated_ledger >= exec_refs.updated_ledger`,
 		owner, tag, nullStr(hash), nullLedger(ledger), archived)
+}
+
+// HasWasm on the store reads committed state outside any batch, so Wasm
+// prefetching can skip hashes already indexed before a transaction opens.
+func (s *Store) HasWasm(ctx context.Context, hash string) (bool, error) {
+	var n int
+	err := s.DB.QueryRowContext(ctx, `SELECT count(*) FROM wasm WHERE hash = ?`, hash).Scan(&n)
+	return n > 0, err
 }
 
 // HasWasm reports whether a Wasm row exists in any status, archived
@@ -347,11 +402,94 @@ func nullLedger(l uint32) any {
 	return int64(l)
 }
 
+func nullUint32(v *uint32) any {
+	if v == nil {
+		return nil
+	}
+	return int64(*v)
+}
+
 func nullInt(n int, valid bool) any {
 	if !valid {
 		return nil
 	}
 	return n
+}
+
+// WasmFetchQueueRow is one row of the wasm_fetch_queue table.
+type WasmFetchQueueRow struct {
+	Hash          string  // hex
+	FirstFailedAt string  // RFC3339
+	LastAttemptAt *string // RFC3339, NULL if never retried
+	AttemptCount  int
+	NextRetryAt   string // RFC3339
+	LastError     string
+}
+
+// QueueWasmFetch adds a hash to the retry queue, or updates an existing
+// entry's error and next_retry_at. Called when FetchCode fails for a hash
+// after RPC retries are exhausted.
+func (t *Tx) QueueWasmFetch(ctx context.Context, hash, errorMsg, nextRetryAt string) error {
+	return t.exec(ctx, "queue wasm fetch "+hash, `
+INSERT INTO wasm_fetch_queue (hash, first_failed_at, last_attempt_at, attempt_count, next_retry_at, last_error)
+VALUES (?, ?, NULL, 1, ?, ?)
+ON CONFLICT (hash) DO UPDATE SET
+  last_error = excluded.last_error,
+  next_retry_at = excluded.next_retry_at,
+  attempt_count = wasm_fetch_queue.attempt_count + 1`,
+		hash, timeNowRFC3339(), nextRetryAt, errorMsg)
+}
+
+// UpdateWasmFetchAttempt records a retry attempt for a queued hash.
+func (t *Tx) UpdateWasmFetchAttempt(ctx context.Context, hash, errorMsg, nextRetryAt string) error {
+	return t.exec(ctx, "update wasm fetch attempt "+hash, `
+UPDATE wasm_fetch_queue SET
+  last_attempt_at = ?,
+  attempt_count = attempt_count + 1,
+  next_retry_at = ?,
+  last_error = ?
+WHERE hash = ?`,
+		timeNowRFC3339(), nextRetryAt, errorMsg, hash)
+}
+
+// RemoveWasmFetch removes a hash from the queue (success or permanent failure).
+func (t *Tx) RemoveWasmFetch(ctx context.Context, hash string) error {
+	return t.exec(ctx, "remove wasm fetch "+hash, `DELETE FROM wasm_fetch_queue WHERE hash = ?`, hash)
+}
+
+// ListWasmFetchQueue returns all queued hashes with their metadata.
+func (t *Tx) ListWasmFetchQueue(ctx context.Context) ([]WasmFetchQueueRow, error) {
+	rows, err := t.tx.QueryContext(ctx, `SELECT hash, first_failed_at, last_attempt_at, attempt_count, next_retry_at, last_error FROM wasm_fetch_queue ORDER BY next_retry_at`)
+	if err != nil {
+		return nil, err
+	}
+	defer func() { _ = rows.Close() }()
+	var out []WasmFetchQueueRow
+	for rows.Next() {
+		var r WasmFetchQueueRow
+		var lastAttempt sql.NullString
+		if err := rows.Scan(&r.Hash, &r.FirstFailedAt, &lastAttempt, &r.AttemptCount, &r.NextRetryAt, &r.LastError); err != nil {
+			return nil, err
+		}
+		if lastAttempt.Valid {
+			r.LastAttemptAt = &lastAttempt.String
+		}
+		out = append(out, r)
+	}
+	return out, rows.Err()
+}
+
+// CountWasmFetchQueue returns the number of queued hashes.
+func (t *Tx) CountWasmFetchQueue(ctx context.Context) (int, error) {
+	var n int
+	err := t.tx.QueryRowContext(ctx, `SELECT count(*) FROM wasm_fetch_queue`).Scan(&n)
+	return n, err
+}
+
+// timeNowRFC3339 returns the current time in RFC3339 format.
+// It is a variable so tests can override it.
+var timeNowRFC3339 = func() string {
+	return time.Now().UTC().Format(time.RFC3339)
 }
 
 // toLedger converts a stored INTEGER to a ledger number at the store

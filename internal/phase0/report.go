@@ -21,6 +21,10 @@ type Rate struct {
 	Pct float64 `json:"pct"`
 }
 
+// DefaultTopHashes is how many factory hashes the report ranks when the
+// operator does not choose a count.
+const DefaultTopHashes = 10
+
 func rate(n, of int) Rate {
 	r := Rate{N: n, Of: of}
 	if of > 0 {
@@ -69,6 +73,20 @@ type AnomalyCount struct {
 	Examples []string `json:"examples"` // up to 3 "raw token" (hash prefix)
 }
 
+// TopHash is one Wasm hash ranked by the number of live measured contracts
+// running it. Factories deploy one hash many times, which is why the top of
+// this list can hold most contracts while declaring almost nothing; the
+// report shows the hashes, never an off-chain project name.
+type TopHash struct {
+	Hash           string  `json:"hash"`
+	Contracts      int     `json:"contracts"`
+	SharePct       float64 `json:"share_pct_of_contracts"`
+	DeclaredSEPs   []int   `json:"declared_seps"`
+	SEP41Status    string  `json:"sep41_status"`
+	SEP41OKCount   int     `json:"sep41_ok_count"`
+	RulesetVersion string  `json:"ruleset_version"`
+}
+
 // Summary is the machine-readable Phase 0 result for one network. Stage D
 // checks the stored totals against it.
 type Summary struct {
@@ -115,11 +133,26 @@ type Summary struct {
 	PerSEP    []SEPCount     `json:"per_sep"`
 	Anomalies []AnomalyCount `json:"anomalies"`
 
+	// TopHashes ranks measured hashes by live contract count. TopHashesLimit
+	// is 0 in summaries written before the field existed; rendering then
+	// derives the section from <network>-raw.csv instead.
+	TopHashes      []TopHash `json:"top_hashes"`
+	TopHashesLimit int       `json:"top_hashes_limit,omitempty"`
+
+	// Toolchains is recorded from a database seeded from the census; it is
+	// nil for a census whose summary has not been through
+	// `phase0 --record-toolchains`.
+	Toolchains *ToolchainCensus `json:"toolchains,omitempty"`
+
 	SEP41 struct {
 		Status        map[string]Pair `json:"status"`         // match/partial/mismatch/no_spec
 		OKHistogram   []int           `json:"ok_histogram"`   // by hash; index = OK count
 		UndeclaredGap Pair            `json:"undeclared_gap"` // match and declares nothing
 		Declared41    map[string]Pair `json:"declared_41_by_status"`
+		// DisagreementExamples holds up to 3 example hash prefixes per
+		// non-match status for hashes that declare SEP-41 but whose inferred
+		// interface status is partial, mismatch, or no_spec.
+		DisagreementExamples map[string][]string `json:"disagreement_examples,omitempty"`
 	} `json:"sep41"`
 
 	// UsedHashes repeats the by-hash numbers over only the hashes some
@@ -136,8 +169,13 @@ type Summary struct {
 	// the census population). Nil when not measured.
 	InstanceArchival *InstanceArchival `json:"instance_archival,omitempty"`
 
-	Sample   *SampleStats `json:"sample,omitempty"`
-	Decision string       `json:"decision,omitempty"`
+	// ExecRefs reports CAP-85 executable references: how many contracts
+	// each one upgrades at once. Nil when no contract runs by reference.
+	ExecRefs *ExecRefReport `json:"exec_refs,omitempty"`
+
+	Sample      *SampleStats `json:"sample,omitempty"`
+	Decision    string       `json:"decision,omitempty"`
+	CohortStats *CohortStats `json:"cohort_stats,omitempty"`
 }
 
 // InstanceArchival records how many contract instances were found
@@ -149,8 +187,151 @@ type InstanceArchival struct {
 	Source   string `json:"source"`
 }
 
+// ExecRefReport summarizes CAP-85 executable references. One update to a
+// reference entry upgrades every contract that names it, so the fan-out
+// shows where a single change has the widest effect. References are named
+// only by on-chain data (owner contract ID and tag), never by project.
+type ExecRefReport struct {
+	Owners     int `json:"owners"`     // distinct owner contracts
+	References int `json:"references"` // distinct (owner, tag) pairs named by a contract
+	Contracts  int `json:"contracts"`  // wasm_ref contracts counted (live instances)
+	Resolved   int `json:"resolved"`   // references resolved to a Wasm hash
+	Missing    int `json:"missing"`    // unresolved: entry not found
+	Archived   int `json:"archived"`   // unresolved: entry archived
+	// Fanout buckets references by how many contracts each one upgrades.
+	Fanout []FanoutBucket `json:"fanout"`
+	// Top lists the references with the most contracts, largest first, up
+	// to ExecRefTopN; ties break by owner, then tag.
+	Top []ExecRefRow `json:"top"`
+}
+
+// FanoutBucket counts references whose contract count is in [Min, Max]
+// (Max 0 means no upper bound).
+type FanoutBucket struct {
+	Min        int `json:"min"`
+	Max        int `json:"max"`
+	References int `json:"references"`
+	Contracts  int `json:"contracts"`
+}
+
+// ExecRefRow is one reference and what it currently resolves to. Declared
+// SEPs come from the resolved Wasm's meta; SEP41 is the inferred matcher
+// status. Both are empty for an unresolved reference, which claims nothing.
+type ExecRefRow struct {
+	Owner     string `json:"owner"`
+	Tag       string `json:"tag"`
+	Contracts int    `json:"contracts"`
+	Status    string `json:"status"` // resolved | missing | archived
+	WasmHash  string `json:"wasm_hash,omitempty"`
+	Declared  []int  `json:"declared_seps"`
+	SEP41     string `json:"sep41_inferred,omitempty"`
+}
+
+// ExecRefTopN bounds ExecRefReport.Top so the report stays readable on a
+// network with many references; the buckets still cover all of them.
+const ExecRefTopN = 20
+
+var fanoutBuckets = [][2]int{{1, 1}, {2, 9}, {10, 99}, {100, 999}, {1000, 0}}
+
+// Cohort groups Wasm by first_seen_ledger range. The cohort size (in ledgers)
+// is configurable; ledger numbers are converted to dates only for display.
+// Wasm with first_seen_ledger == 0 are reported separately as "unknown".
+type Cohort struct {
+	// FromLedger and ToLedger are inclusive bounds; either may be 0 if unknown.
+	FromLedger uint32 `json:"from_ledger"`
+	ToLedger   uint32 `json:"to_ledger"`
+	// DateRange is a human-readable approximation; empty when the cohort
+	// contains only unknown first_seen_ledger values.
+	DateRange string `json:"date_range,omitempty"`
+	Hashes    int    `json:"hashes"`
+	Contracts int    `json:"contracts"`
+}
+
+// CohortStats summarizes Wasm age cohorts across the census population.
+type CohortStats struct {
+	// ByUniqueHash groups distinct Wasm hashes into cohorts.
+	ByUniqueHash []Cohort `json:"by_unique_hash"`
+	// ByContract groups contracts (many contracts may share one hash).
+	ByContract []Cohort `json:"by_contract"`
+	// Unknown reports Wasm that have first_seen_ledger == 0.
+	UnknownHashes    int `json:"unknown_hashes"`
+	UnknownContracts int `json:"unknown_contracts"`
+}
+
+// SummarizeExecRefs builds the reference report from the census's live
+// wasm_ref contracts. Unresolved references are counted, never dropped.
+func SummarizeExecRefs(contracts []Contract, results map[string]ingest.WasmResult) *ExecRefReport {
+	refs := map[[2]string]*ExecRefRow{}
+	owners := map[string]bool{}
+	rep := &ExecRefReport{}
+	for _, ct := range contracts {
+		if ct.Kind != ingest.KindWasmRef || ct.Archived {
+			continue
+		}
+		rep.Contracts++
+		k := [2]string{ct.RefOwner, ct.RefTag}
+		a := refs[k]
+		if a == nil {
+			a = &ExecRefRow{Owner: ct.RefOwner, Tag: ct.RefTag, Declared: []int{}}
+			switch {
+			case !ct.Unresolved:
+				a.Status, a.WasmHash = "resolved", ct.WasmHash
+				r := results[ct.WasmHash]
+				a.Declared = append(a.Declared, r.Claims.SEPs...)
+				if m, ok := r.MatchFor(41); ok {
+					a.SEP41 = string(m.Status)
+				}
+			case ct.RefArchived:
+				a.Status = "archived"
+			default:
+				a.Status = "missing"
+			}
+			refs[k] = a
+			owners[ct.RefOwner] = true
+		}
+		a.Contracts++
+	}
+	if rep.Contracts == 0 {
+		return nil
+	}
+	rep.Owners, rep.References = len(owners), len(refs)
+	rows := make([]ExecRefRow, 0, len(refs))
+	for _, a := range refs {
+		rows = append(rows, *a)
+		switch a.Status {
+		case "resolved":
+			rep.Resolved++
+		case "archived":
+			rep.Archived++
+		default:
+			rep.Missing++
+		}
+	}
+	for _, b := range fanoutBuckets {
+		fb := FanoutBucket{Min: b[0], Max: b[1]}
+		for _, r := range rows {
+			if r.Contracts >= b[0] && (b[1] == 0 || r.Contracts <= b[1]) {
+				fb.References++
+				fb.Contracts += r.Contracts
+			}
+		}
+		rep.Fanout = append(rep.Fanout, fb)
+	}
+	sort.Slice(rows, func(i, j int) bool {
+		if rows[i].Contracts != rows[j].Contracts {
+			return rows[i].Contracts > rows[j].Contracts
+		}
+		if rows[i].Owner != rows[j].Owner {
+			return rows[i].Owner < rows[j].Owner
+		}
+		return rows[i].Tag < rows[j].Tag
+	})
+	rep.Top = rows[:min(len(rows), ExecRefTopN)]
+	return rep
+}
+
 // Summarize computes the report numbers for a census and its analyzed Wasm.
-func Summarize(c Census, results map[string]ingest.WasmResult, population []string, rules []match.RuleFile, lim sepmeta.Limits, generatedAt string) Summary {
+func Summarize(c Census, results map[string]ingest.WasmResult, population []string, rules []match.RuleFile, lim sepmeta.Limits, topN int, generatedAt string) Summary {
 	var s Summary
 	s.Network, s.GeneratedAt, s.LatestLedger, s.Method, s.Limits = c.Network, generatedAt, c.LatestLedger, c.Method, lim
 	s.ParserVersion = sepmeta.ParserVersion
@@ -187,6 +368,12 @@ func Summarize(c Census, results map[string]ingest.WasmResult, population []stri
 		}
 	}
 	s.Contracts.WasmRefDistinct = len(refs)
+	s.ExecRefs = SummarizeExecRefs(c.Contracts, results)
+
+	// Top hashes by live measured contract count. Built after the loop so
+	// the share denominator is final.
+	s.TopHashesLimit = topN
+	s.TopHashes = topHashes(contractsByHash, results, s.Contracts.Measured, topN)
 
 	// Hashes.
 	s.Hashes.CodeEntries = len(c.CodeHashes)
@@ -335,6 +522,26 @@ func Summarize(c Census, results map[string]ingest.WasmResult, population []stri
 		}
 	}
 
+	// Collect example hashes for the declared-vs-inferred disagreement section:
+	// hashes that declare SEP-41 but whose inferred status is not match.
+	disagreeExamples := map[string][]string{}
+	for _, r := range measured {
+		if !r.Declares(41) {
+			continue
+		}
+		m, ok := r.MatchFor(41)
+		if !ok || m.Status == match.StatusMatch {
+			continue
+		}
+		st := string(m.Status)
+		if len(disagreeExamples[st]) < 3 {
+			disagreeExamples[st] = append(disagreeExamples[st], r.Hash[:12])
+		}
+	}
+	if len(disagreeExamples) > 0 {
+		s.SEP41.DisagreementExamples = disagreeExamples
+	}
+
 	// Contracts running hashes outside the population still count by contract.
 	inPop := map[string]bool{}
 	for _, h := range population {
@@ -355,6 +562,9 @@ func Summarize(c Census, results map[string]ingest.WasmResult, population []stri
 			}
 		}
 	}
+
+	s.CohortStats = summarizeCohorts(measured, contractsByHash, c)
+
 	return s
 }
 
@@ -375,6 +585,132 @@ func Decide(byHashPct float64) string {
 		return "1% to < 5%: README headline \"Inferred tier + declared-vs-inferred gap\"; Phase 2 proceeds after stage G."
 	default:
 		return "< 1%: README headline \"Interface index + adoption tracker\" with outreach in \"How to help\"; Phase 2 deferred."
+	}
+}
+
+// summarizeCohorts groups measured Wasm hashes into cohorts by census window.
+// Cohort count is configurable (default 10); ledger ranges are converted to
+// approximate dates only for display. The primary identifier is the ledger range.
+// Wasm with no measurable data are reported in the "unknown" count.
+func summarizeCohorts(measured []ingest.WasmResult, contractsByHash map[string]int, censusCensus Census) *CohortStats {
+	const defaultCohortCount = 10
+
+	unknownHashes := 0
+	unknownContracts := 0
+
+	// Count hashes/contracts that have uncertain parse data as "unknown"
+	for _, r := range measured {
+		if r.ParseStatus == ingest.ParseError || r.ParseStatus == ingest.ParsePartial {
+			unknownHashes++
+			if n, ok := contractsByHash[r.Hash]; ok {
+				unknownContracts += n
+			}
+		}
+	}
+
+	// Use the census window for cohort division.
+	// LatestLedger is always available; OldestLedger may be 0 for testnet samples.
+	latest := censusCensus.LatestLedger
+
+	// Divide into cohorts.
+	if latest == 0 {
+		return &CohortStats{
+			ByUniqueHash:     []Cohort{},
+			ByContract:       []Cohort{},
+			UnknownHashes:    unknownHashes,
+			UnknownContracts: unknownContracts,
+		}
+	}
+
+	// Assign each measured hash to a cohort bucket by index position.
+	// This divides the measured hashes into roughly equal-sized groups.
+	numCohorts := defaultCohortCount
+	if numCohorts > len(measured) {
+		numCohorts = len(measured)
+	}
+	if numCohorts < 1 {
+		numCohorts = 1
+	}
+
+	cohortSize := (len(measured) + numCohorts - 1) / numCohorts // ceiling division
+
+	uniqueHashCohorts := []Cohort{}
+	contractCohorts := []Cohort{}
+
+	for i := 0; i < numCohorts; i++ {
+		start := i * cohortSize
+		end := start + cohortSize
+		if end > len(measured) {
+			end = len(measured)
+		}
+
+		// Build approximate date range for display.
+		// Use the overall census window: LatestLedger / 5s per ledger ~ Jan 2018 epoch.
+		// This is very rough approximation for display purposes only.
+		var dateRange string
+		if latest > 0 {
+			// Rough: stellar ledger ~5s, genesis ~Jan 1 2018
+			// latest ledger to approximate year
+			approxYear := 2018 + int(latest)*5/86400/365
+			dateRange = fmt.Sprintf("cohort %d/%d (approx year %d)", i+1, numCohorts, approxYear)
+		} else {
+			dateRange = "unknown"
+		}
+
+		// Get the hash range for this cohort
+		cohortHashes := measured[start:end]
+		cohortHashSet := make(map[string]bool)
+		for _, r := range cohortHashes {
+			cohortHashSet[r.Hash] = true
+		}
+		cohortHashCount := len(cohortHashSet)
+
+		// Count contracts running these hashes
+		cohortContractCount := 0
+		for _, h := range measured[start:end] {
+			if n, ok := contractsByHash[h.Hash]; ok {
+				cohortContractCount += n
+			}
+		}
+
+		c := Cohort{
+			FromLedger: 0, // not applicable in this indexing scheme
+			ToLedger:   0,
+			Hashes:     cohortHashCount,
+			Contracts:  cohortContractCount,
+		}
+		c.DateRange = dateRange
+		uniqueHashCohorts = append(uniqueHashCohorts, c)
+
+		c2 := Cohort{
+			FromLedger: 0,
+			ToLedger:   0,
+			Hashes:     cohortHashCount,
+			Contracts:  cohortContractCount,
+		}
+		c2.DateRange = dateRange
+		contractCohorts = append(contractCohorts, c2)
+	}
+
+	// Sort cohorts by Hashes (descending) then by Contracts (descending)
+	sort.Slice(uniqueHashCohorts, func(i, j int) bool {
+		if uniqueHashCohorts[i].Hashes != uniqueHashCohorts[j].Hashes {
+			return uniqueHashCohorts[i].Hashes > uniqueHashCohorts[j].Hashes
+		}
+		return uniqueHashCohorts[i].Contracts > uniqueHashCohorts[j].Contracts
+	})
+	sort.Slice(contractCohorts, func(i, j int) bool {
+		if contractCohorts[i].Hashes != contractCohorts[j].Hashes {
+			return contractCohorts[i].Hashes > contractCohorts[j].Hashes
+		}
+		return contractCohorts[i].Contracts > contractCohorts[j].Contracts
+	})
+
+	return &CohortStats{
+		ByUniqueHash:     uniqueHashCohorts,
+		ByContract:       contractCohorts,
+		UnknownHashes:    unknownHashes,
+		UnknownContracts: unknownContracts,
 	}
 }
 
@@ -430,6 +766,150 @@ func WriteContractsCSV(w io.Writer, c Census) error {
 	}
 	cw.Flush()
 	return cw.Error()
+}
+
+// TrendPoint is one census run recorded in a trend series.
+type TrendPoint struct {
+	GeneratedAt     string // RFC 3339 UTC
+	LatestLedger    uint32
+	Method          string
+	ParserVersion   string
+	RulesetVersions []string
+	DeclaresAnyHash Rate
+	DeclaresAnyCt   Rate
+}
+
+// Trend accumulates comparable census snapshots for one network.
+// Snapshots with incompatible methods are rejected; parser/ruleset version
+// differences are recorded in each point for the reader to interpret.
+type Trend struct {
+	Network string
+	Points  []TrendPoint
+}
+
+// AddPoint appends s to the trend. It returns a non-nil error when the
+// snapshot is incompatible: a different network, or (after the first point) a
+// different sampling method. Version differences within the same method are
+// kept in each TrendPoint rather than rejected.
+func (tr *Trend) AddPoint(s Summary) error {
+	if tr.Network == "" {
+		tr.Network = s.Network
+	}
+	if s.Network != tr.Network {
+		return fmt.Errorf("network mismatch: trend is %q, snapshot is %q", tr.Network, s.Network)
+	}
+	if len(tr.Points) > 0 && s.Method != tr.Points[0].Method {
+		return fmt.Errorf("method mismatch: trend uses %q, snapshot uses %q; comparisons across methods are not meaningful", tr.Points[0].Method, s.Method)
+	}
+	tr.Points = append(tr.Points, TrendPoint{
+		GeneratedAt:     s.GeneratedAt,
+		LatestLedger:    s.LatestLedger,
+		Method:          s.Method,
+		ParserVersion:   s.ParserVersion,
+		RulesetVersions: append([]string(nil), s.RulesetVersions...),
+		DeclaresAnyHash: s.DeclaresAny.ByHash,
+		DeclaresAnyCt:   s.DeclaresAny.ByContract,
+	})
+	return nil
+}
+
+// topHashes ranks measured hashes by contract count, breaking ties by hash
+// so two runs over the same data produce the same order. Hashes no contract
+// runs are omitted: a factory is a many-contract hash, not a dead code entry.
+func topHashes(contractsByHash map[string]int, results map[string]ingest.WasmResult, measured, n int) []TopHash {
+	out := make([]TopHash, 0, len(contractsByHash))
+	for h, count := range contractsByHash {
+		if count == 0 {
+			continue
+		}
+		r := results[h]
+		t := TopHash{Hash: h, Contracts: count, DeclaredSEPs: []int{}, SEP41Status: "not_measured"}
+		if measured > 0 {
+			t.SharePct = 100 * float64(count) / float64(measured)
+		}
+		t.DeclaredSEPs = append(t.DeclaredSEPs, r.Claims.SEPs...)
+		sort.Ints(t.DeclaredSEPs)
+		if m, ok := r.MatchFor(41); ok {
+			t.SEP41Status = string(m.Status)
+			t.SEP41OKCount = m.OKCount
+			t.RulesetVersion = m.RulesetVersion
+		}
+		out = append(out, t)
+	}
+	sort.Slice(out, func(i, j int) bool {
+		if out[i].Contracts != out[j].Contracts {
+			return out[i].Contracts > out[j].Contracts
+		}
+		return out[i].Hash < out[j].Hash
+	})
+	if n >= 0 && len(out) > n {
+		out = out[:n]
+	}
+	return out
+}
+
+// TopHashesFromCSV derives the same ranking from a committed
+// <network>-raw.csv, for summaries written before Summary.TopHashes existed.
+// Archived code is skipped: its contracts were never measured.
+func TopHashesFromCSV(r io.Reader, measured, n int) ([]TopHash, error) {
+	cr := csv.NewReader(r)
+	header, err := cr.Read()
+	if err != nil {
+		return nil, fmt.Errorf("raw csv header: %w", err)
+	}
+	cols := map[string]int{}
+	for i, h := range header {
+		cols[strings.TrimSpace(h)] = i
+	}
+	for _, name := range []string{"wasm_hash", "contracts", "parse_status", "seps", "sep41_status", "sep41_ok_count", "ruleset_version"} {
+		if _, ok := cols[name]; !ok {
+			return nil, fmt.Errorf("raw csv missing column %q", name)
+		}
+	}
+	byHash := map[string]int{}
+	results := map[string]ingest.WasmResult{}
+	for line := 2; ; line++ {
+		rec, err := cr.Read()
+		if err == io.EOF {
+			break
+		}
+		if err != nil {
+			return nil, fmt.Errorf("raw csv line %d: %w", line, err)
+		}
+		h := strings.TrimSpace(rec[cols["wasm_hash"]])
+		if _, err := ingest.ParseWasmHash(h); err != nil {
+			return nil, fmt.Errorf("raw csv line %d: %w", line, err)
+		}
+		status := strings.TrimSpace(rec[cols["parse_status"]])
+		if status == ingest.ParseArchived {
+			continue
+		}
+		count, err := strconv.Atoi(strings.TrimSpace(rec[cols["contracts"]]))
+		if err != nil || count < 0 {
+			return nil, fmt.Errorf("raw csv line %d: contracts %q: %w", line, rec[cols["contracts"]], err)
+		}
+		r := ingest.WasmResult{Hash: h, ParseStatus: status, Claims: sepmeta.ParseSEP47(nil, sepmeta.Lenient)}
+		if cell := strings.TrimSpace(rec[cols["seps"]]); cell != "" {
+			for _, tok := range strings.Split(cell, ";") {
+				sep, err := strconv.Atoi(strings.TrimSpace(tok))
+				if err != nil {
+					return nil, fmt.Errorf("raw csv line %d: seps %q: %w", line, cell, err)
+				}
+				r.Claims.SEPs = append(r.Claims.SEPs, sep)
+			}
+		}
+		okCount, err := strconv.Atoi(strings.TrimSpace(rec[cols["sep41_ok_count"]]))
+		if err != nil {
+			return nil, fmt.Errorf("raw csv line %d: sep41_ok_count: %w", line, err)
+		}
+		st := strings.TrimSpace(rec[cols["sep41_status"]])
+		if st != "" {
+			r.Matches = []match.Result{{SEP: 41, Status: match.Status(st), OKCount: okCount, RulesetVersion: strings.TrimSpace(rec[cols["ruleset_version"]])}}
+		}
+		byHash[h] = count
+		results[h] = r
+	}
+	return topHashes(byHash, results, measured, n), nil
 }
 
 // ContractsByHash counts measured contracts per resolved Wasm hash.

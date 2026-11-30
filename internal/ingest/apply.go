@@ -79,6 +79,21 @@ func (ix *Indexer) ApplyLedger(ctx context.Context, tx *store.Tx, f ContractFact
 				if c.Kind == Created {
 					row.CreatedLedger = f.Ledger
 				}
+				// Carry provenance for the new version row (creation or upgrade).
+				row.CreatedTxHash = c.TxHash
+				row.CreatedSourceAccount = c.SourceAccount
+				// Look up the TTL for this instance key from the same ledger's TTL changes.
+				if len(f.TTLs) > 0 {
+					key := xdr.LedgerKey{Type: xdr.LedgerEntryTypeContractData, ContractData: &xdr.LedgerKeyContractData{
+						Contract: cd.Contract, Key: xdr.ScVal{Type: xdr.ScValTypeScvLedgerKeyContractInstance},
+						Durability: xdr.ContractDataDurabilityPersistent,
+					}}
+					if kh, err := ledgerKeyHash(key); err == nil {
+						if ttl, ok := f.TTLs[kh]; ok {
+							row.LiveUntilLedger = &ttl
+						}
+					}
+				}
 				if in.Kind == KindWasmRef {
 					hash, archived, err := ix.resolveReference(ctx, tx, in.RefOwner, in.RefTag, f.Ledger)
 					if err != nil {
@@ -134,7 +149,7 @@ func (ix *Indexer) resolveReference(ctx context.Context, tx *store.Tx, owner, ta
 		if e.LastModifiedLedgerSeq > ledger {
 			continue
 		}
-		data, err := DecodeLedgerEntryDataBase64(e.XDR, XDRLimits{})
+		data, err := DecodeLedgerEntryDataBase64(e.XDR, ix.XDR.ExecRef())
 		if err != nil {
 			return "", false, err
 		}

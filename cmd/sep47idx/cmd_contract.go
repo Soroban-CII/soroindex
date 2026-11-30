@@ -2,7 +2,6 @@ package main
 
 import (
 	"context"
-	"flag"
 	"fmt"
 	"io"
 
@@ -15,20 +14,20 @@ func init() {
 }
 
 func runContract(args []string, stdout, stderr io.Writer) int {
-	fs := flag.NewFlagSet("contract", flag.ContinueOnError)
-	fs.SetOutput(stderr)
+	jsonMode := jsonRequested(args)
+	fs := newFlagSet("contract", stderr, jsonMode)
 	resolve := config.RegisterCommon(fs)
 	history := fs.Bool("history", false, "include claims for every code version")
 	id, err := parseObject(fs, args)
 	if err != nil {
-		return readExit("contract", err, stderr)
+		return readExit("contract", err, stderr, jsonMode)
 	}
 	cfg, err := resolve()
 	if err != nil {
-		return readExit("contract", err, stderr)
+		return readExit("contract", err, stderr, jsonMode)
 	}
 	if err = store.ValidateContractID(id); err != nil {
-		return readExit("contract", err, stderr)
+		return readExit("contract", err, stderr, jsonMode)
 	}
 	err = readIndex(cfg, func(ctx context.Context, s *store.Store, rulesets map[int]string) error {
 		if *history {
@@ -64,6 +63,13 @@ func runContract(args []string, stdout, stderr io.Writer) int {
 		if err != nil {
 			return err
 		}
+		versions, err := ruleVersions()
+		if err != nil {
+			return err
+		}
+		if err := s.AnnotateContract(ctx, &d, versions.Highest); err != nil {
+			return err
+		}
 		if cfg.JSON {
 			return jsonOutput(stdout, d)
 		}
@@ -81,7 +87,7 @@ func runContract(args []string, stdout, stderr io.Writer) int {
 		}
 		return printClaims(stdout, d.Claims)
 	})
-	return readExit("contract", err, stderr)
+	return readExit("contract", err, stderr, jsonMode)
 }
 
 func printClaims(out io.Writer, claims []store.ClaimDetail) error {
@@ -93,12 +99,28 @@ func printClaims(out io.Writer, claims []store.ClaimDetail) error {
 		inferred, verified := "not run", "not run"
 		if c.Inferred != nil {
 			inferred = c.Inferred.Status + " (" + c.Inferred.RulesetVersion + ")"
+			if c.Inferred.MatchedVersion != nil {
+				inferred += ", implements " + *c.Inferred.MatchedVersion
+			}
 		}
 		if c.Verified != nil {
 			verified = fmt.Sprintf("%s (%s %s; stale=%t)", c.Verified.Verdict, c.Verified.Tool, c.Verified.ToolVersion, c.Verified.Stale)
 		}
 		if _, err := fmt.Fprintf(out, "SEP-%d: declared=%t, inferred=%s, verified=%s, protocol=%t\n", c.SEP, c.Declared, inferred, verified, c.Protocol); err != nil {
 			return err
+		}
+		if c.Inferred != nil {
+			switch c.Inferred.Status {
+			case "no_spec":
+				if _, err := fmt.Fprintln(out, "  (no spec section — interface cannot be compared)"); err != nil {
+					return err
+				}
+			default:
+				m := store.WasmMatch{SEP: c.SEP, Missing: c.Inferred.Missing, Mismatched: c.Inferred.Mismatched}
+				if err := writeMatchEvidence(out, m); err != nil {
+					return err
+				}
+			}
 		}
 		if c.Verified != nil {
 			if _, err := fmt.Fprintln(out, "A pass means the suite's checks passed; it is not a security audit."); err != nil {

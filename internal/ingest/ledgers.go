@@ -2,6 +2,7 @@ package ingest
 
 import (
 	"context"
+	"encoding/hex"
 	"errors"
 	"fmt"
 
@@ -25,7 +26,9 @@ type LedgerSource struct {
 	RPC RPC
 	// Limit is the most ledgers per getLedgers call: 1..200, default 200.
 	Limit uint32
-	// MetaLimits bounds each ledger's metadata; default 64 MiB of base64.
+	// MetaLimits bounds each ledger's metadata, the largest XDR the indexer
+	// decodes. The sync command sets it from the operator's configured
+	// ceiling (XDRBudget.LedgerMeta); zero means DefaultXDRBase64Len.
 	MetaLimits XDRLimits
 }
 
@@ -38,7 +41,7 @@ func (s *LedgerSource) limit() uint32 {
 
 func (s *LedgerSource) metaLimits() XDRLimits {
 	if s.MetaLimits.MaxBase64Len == 0 {
-		return XDRLimits{MaxBase64Len: 64 << 20, MaxDepth: s.MetaLimits.MaxDepth}
+		return XDRLimits{MaxBase64Len: DefaultXDRBase64Len, MaxDepth: s.MetaLimits.MaxDepth}
 	}
 	return s.MetaLimits
 }
@@ -62,11 +65,38 @@ func (s *LedgerSource) Window(ctx context.Context) (Window, error) {
 	return w, nil
 }
 
+// LedgerHash returns the hash (hex) of one ledger the node still retains,
+// for the reset checkpoint in internal/sync. It uses the getLedgers hash
+// field and decodes metadata only when a node leaves that field empty.
+func (s *LedgerSource) LedgerHash(ctx context.Context, seq uint32) (string, error) {
+	page, err := s.RPC.GetLedgers(ctx, rpc.LedgersRequest{StartLedger: seq, Limit: 1})
+	if err != nil {
+		return "", fmt.Errorf("getLedgers %d: %w", seq, err)
+	}
+	if len(page.Ledgers) == 0 || page.Ledgers[0].Sequence != seq {
+		return "", fmt.Errorf("%w: ledger %d not returned", ErrLedgerGap, seq)
+	}
+	l := page.Ledgers[0]
+	if l.Hash != "" {
+		return l.Hash, nil
+	}
+	var m xdr.LedgerCloseMeta
+	if err := UnmarshalBase64(l.MetadataXDR, &m, s.metaLimits()); err != nil {
+		if errors.Is(err, ErrTooLarge) {
+			return "", fmt.Errorf("ledger %d meta: %w", seq, err)
+		}
+		return "", unknownXDR(ledgerXDR{seq: seq, header: l.HeaderXDR, meta: l.MetadataXDR}, err)
+	}
+	h := m.LedgerHash()
+	return hex.EncodeToString(h[:]), nil
+}
+
 // Batch is the facts of a consecutive run of ledgers.
 type Batch struct {
 	From, To uint32 // inclusive; To < From when the batch is empty
 	Facts    []ContractFacts
-	Latest   uint32 // the node's latest ledger when this batch was read
+	Hashes   []string // parallel to Facts: Hashes[i] is the hash of ledger From+i
+	Latest   uint32   // the node's latest ledger when this batch was read
 }
 
 // Fetch returns the facts of ledgers from..from+n-1 (n at most the limit),
@@ -88,7 +118,10 @@ func (s *LedgerSource) Fetch(ctx context.Context, from uint32) (Batch, error) {
 		}
 		var m xdr.LedgerCloseMeta
 		if err := UnmarshalBase64(l.MetadataXDR, &m, s.metaLimits()); err != nil {
-			return Batch{}, fmt.Errorf("ledger %d meta: %w", l.Sequence, err)
+			if errors.Is(err, ErrTooLarge) {
+				return Batch{}, fmt.Errorf("ledger %d meta: %w", l.Sequence, err)
+			}
+			return Batch{}, unknownXDR(ledgerXDR{seq: l.Sequence, header: l.HeaderXDR, meta: l.MetadataXDR}, err)
 		}
 		if seq := m.LedgerSequence(); seq != l.Sequence {
 			return Batch{}, fmt.Errorf("ledger %d: metadata is for ledger %d", l.Sequence, seq)
@@ -97,7 +130,11 @@ func (s *LedgerSource) Fetch(ctx context.Context, from uint32) (Batch, error) {
 		if err != nil {
 			return Batch{}, fmt.Errorf("ledger %d: %w", l.Sequence, err)
 		}
+		if l.Hash != "" && l.Hash != f.Hash {
+			return Batch{}, fmt.Errorf("ledger %d: RPC hash %s differs from metadata hash %s", l.Sequence, l.Hash, f.Hash)
+		}
 		b.Facts = append(b.Facts, f)
+		b.Hashes = append(b.Hashes, l.Hash)
 		b.To = l.Sequence
 	}
 	return b, nil

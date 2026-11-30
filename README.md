@@ -3,6 +3,7 @@
 A public index of Soroban smart contracts by the SEPs they declare, the interfaces they match, and how both change on upgrade.
 
 [![CI](https://github.com/Soroban-CII/soroindex/actions/workflows/ci.yml/badge.svg)](https://github.com/Soroban-CII/soroindex/actions/workflows/ci.yml)
+[![OpenSSF Scorecard](https://api.scorecard.dev/projects/github.com/Soroban-CII/soroindex/badge)](https://scorecard.dev/viewer/?repo=github.com/Soroban-CII/soroindex)
 [![License: Apache-2.0](https://img.shields.io/badge/License-Apache_2.0-blue.svg)](LICENSE)
 [![Go Reference](https://pkg.go.dev/badge/github.com/Soroban-CII/soroindex/pkg/sepmeta.svg)](https://pkg.go.dev/github.com/Soroban-CII/soroindex/pkg/sepmeta)
 [![Release](https://img.shields.io/github/v/release/Soroban-CII/soroindex)](https://github.com/Soroban-CII/soroindex/releases)
@@ -28,6 +29,10 @@ From the Phase 0 census of every mainnet contract (ledger 64,817,831, 7 October 
 156,173 mainnet contracts were counted, the same number as Stellar's Hubble dataset. 3,083 of 5,261 Wasm hashes are archived under state archival. Two 2,000-contract testnet samples found no declarations at all.
 
 Almost no contract declares what it implements yet. So this project leads with the **interface index**: what a contract's code matches. It tracks declarations as adoption grows, and helps contract authors add them (see [How to help](#how-to-help)).
+
+## Compatibility
+
+This project follows a deprecation policy for the `/v1` HTTP API. See [/v1 compatibility and deprecation policy](api_deprecation.md) for details on allowed and breaking changes, deprecation announcements, and the minimum notice period.
 
 ## Quick start
 

@@ -18,16 +18,126 @@ Every flag can come from an environment variable (see [CLI reference](cli.md)):
 
 | Variable | Use |
 | --- | --- |
-| `SEP47IDX_NETWORK` | `mainnet` or `testnet` |
+| `SEP47IDX_NETWORK` | `mainnet`, `testnet`, or `futurenet` |
 | `SEP47IDX_RPC_URL` | RPC endpoint; required for mainnet |
 | `SEP47IDX_DB` | Database path |
 | `SEP47IDX_RPC_TIMEOUT`, `SEP47IDX_RPC_CONCURRENCY` | RPC tuning |
+| `SEP47IDX_ADDR` | HTTP listen address (default `:8080`) |
+| `SEP47IDX_RATE_LIMIT` | Requests per minute per peer IP; 0 disables |
+| `SEP47IDX_CORS_ALLOWED_ORIGINS` | Comma-separated exact browser origins; unset allows all |
+| `SEP47IDX_READ_HEADER_TIMEOUT` | Maximum time to read request headers (default 5s) |
+| `SEP47IDX_READ_TIMEOUT` | Maximum time to read request body (default 20s) |
+| `SEP47IDX_WRITE_TIMEOUT` | Maximum time to write response (default 20s) |
+| `SEP47IDX_IDLE_TIMEOUT` | Maximum time to wait for next request on keep-alive (default 60s) |
+| `SEP47IDX_MAX_HEADER_BYTES` | Maximum size of request headers in bytes (default 16384) |
+| `SEP47IDX_MAX_WASM_BYTES`, `SEP47IDX_MAX_SECTION_BYTES`, `SEP47IDX_MAX_SECTIONS` | Parser limits (see below) |
+| `SEP47IDX_MAX_XDR_DEPTH`, `SEP47IDX_MAX_XDR_BASE64_BYTES` | XDR decode limits (see below) |
+| `SEP47IDX_RPC_HEADER_NAME` | Header name for authenticated RPC providers (e.g. `Authorization`) |
+| `SEP47IDX_RPC_HEADER_VALUE` | Secret value for the header; never logged or stored |
 
-Stellar's docs list mainnet RPC providers. Several public endpoints answered a 200-key `getLedgerEntries` call correctly on 7 October 2026, among them `https://soroban-rpc.mainnet.stellar.gateway.fm`, which the mainnet census used.
+Stellar's docs list mainnet RPC providers. Several public endpoints answered a 200-key `getLedgerEntries` call correctly on 7 October 2026, among them `https://soroban-rpc.mainnet.stellar.gateway.fm`, which the mainnet census used. Futurenet has a public SDF RPC at `https://rpc-futurenet.stellar.org`.
+
+## Authenticated RPC providers
+
+Paid and rate-limited RPC providers often require an API key sent as an HTTP
+header. Set `SEP47IDX_RPC_HEADER_NAME` to the header name and
+`SEP47IDX_RPC_HEADER_VALUE` to the secret. Both must be set together.
+
+```sh
+export SEP47IDX_RPC_HEADER_NAME=Authorization
+export SEP47IDX_RPC_HEADER_VALUE="Bearer <token>"
+sep47idx sync --network mainnet --rpc-url https://rpc.example.com
+```
+
+The value is **never** written to `sync_state`, never included in log
+messages, and never included in error strings. URLs with embedded credentials
+(the `user:password@host` form) are rejected at startup; use the header
+variables instead.
+
+### HTTP server hardening
+
+The server enforces timeouts and header limits to protect against slowloris and resource exhaustion attacks. The defaults are conservative for a public API; adjust them if clients need longer request or response times.
+
+| Flag | Env var | Default | Purpose |
+| --- | --- | --- | --- |
+| `--read-header-timeout` | `SEP47IDX_READ_HEADER_TIMEOUT` | 5s | Limits how long a client can take to send headers. A slow header sender is disconnected. |
+| `--read-timeout` | `SEP47IDX_READ_TIMEOUT` | 20s | Limits total time to read the request body. |
+| `--write-timeout` | `SEP47IDX_WRITE_TIMEOUT` | 20s | Limits time to write the response. A slow reader is disconnected. |
+| `--idle-timeout` | `SEP47IDX_IDLE_TIMEOUT` | 60s | Maximum idle keep-alive time before closing the connection. |
+| `--max-header-bytes` | `SEP47IDX_MAX_HEADER_BYTES` | 16384 | Maximum combined size of request headers. Oversized headers are rejected. |
+
+All timeouts accept Go duration strings (e.g. `30s`, `1m`). Set to `0` to disable a timeout, but this is not recommended for a public endpoint. Graceful shutdown on SIGTERM/SIGINT waits up to 10 seconds for in-flight requests to complete before forcing connections closed.
+
+### Parser and XDR limits
+
+Wasm modules and XDR from the network are untrusted input. Five limits bound what one input may make the indexer allocate or loop over. They are accepted by the commands that parse: `sync`, `phase0`, `inspect` and `check`. Every size accepts a plain byte count or a suffix (`4MiB`, `512KiB`, `2MB`).
+
+| Flag | Env var | Default | Hard cap | Purpose |
+| --- | --- | --- | --- | --- |
+| `--max-wasm-bytes` | `SEP47IDX_MAX_WASM_BYTES` | 1MiB | 64MiB | Largest Wasm module parsed. Checked before the module is walked, and it also sizes the base64 cap on the `CONTRACT_CODE` entry that carries it, so raising this one value is enough to index a larger module. |
+| `--max-section-bytes` | `SEP47IDX_MAX_SECTION_BYTES` | 256KiB | `--max-wasm-bytes` | Largest `contractmetav0` or `contractspecv0` payload, after repeated sections of one name are joined. Sections the parser does not read are skipped and never counted. |
+| `--max-sections` | `SEP47IDX_MAX_SECTIONS` | 10000 | `--max-wasm-bytes`/2 | How many sections one module may have. A section costs at least two bytes on the wire, so a larger value could never be reached. |
+| `--max-xdr-depth` | `SEP47IDX_MAX_XDR_DEPTH` | 500 | 1500 | XDR nesting depth. The cap is the XDR decoder's own maximum (`DecodeDefaultMaxDepth` in `github.com/stellar/go-xdr/xdr3`); above it, nothing more is accepted and only the recursion grows. |
+| `--max-xdr-base64-bytes` | `SEP47IDX_MAX_XDR_BASE64_BYTES` | 64MiB | 256MiB | Largest base64 XDR string decoded. Ledger metadata is the largest such string, so this bounds it directly; the smaller per-purpose caps (contract code, contract data entries) are clamped by it but not raised to it. The cap is the largest RPC response body the client reads, since no field can be longer than the body carrying it. |
+
+Base64 costs four bytes for every three, so a module above about 48MiB also needs `--max-xdr-base64-bytes` raised past its 64MiB default; below that, `--max-wasm-bytes` alone is enough.
+
+A value of zero, a negative number, an unparseable size, or anything above a hard cap is refused at startup, before the database is opened or a ledger is read:
+
+```text
+$ sep47idx sync --max-wasm-bytes 65MiB --start-ledger 1
+sep47idx sync: --max-wasm-bytes: invalid limit: MaxWasmBytes is 68157440, want at most 67108864 bytes, the hard cap
+$ echo "exit=$?"
+exit=1
+```
+
+The limits a sync ran with are recorded in `sync_state` and printed by `stats`, so an operator can confirm that a change took effect and see what stored data was parsed with. An index synced before this was recorded says so rather than showing the current defaults.
+
+```text
+$ sep47idx stats --db testnet.db
+...
+Limits (recorded by the last sync): wasm 2MiB, section 512KiB, sections 4096, xdr depth 250, xdr base64 32MiB
+```
+
+**The trade-off.** Each limit is the amount of memory and CPU that one hostile or broken input is allowed to ask for, multiplied by `--rpc-concurrency`, because that many modules and responses are in flight at once. Raising `--max-wasm-bytes` to 64MiB with four workers lets a crafted contract push the indexer towards a quarter of a gigabyte of live Wasm buffers; raising `--max-xdr-base64-bytes` does the same for ledger metadata, which is already the largest thing the indexer holds. Nothing in the limits changes what is *trusted*: bytes are still only parsed, never executed, and every length read from untrusted input is still checked against the bytes remaining and against the configured maximum before anything is allocated. What changes is the ceiling on the damage one input can do.
+
+Weigh three things before raising a limit:
+
+- **Is it reachable?** The largest module in the committed mainnet census is 130,278 bytes (`report/mainnet-raw.csv`, 7 October 2026), so the 1MiB default is already about eight times the real maximum. A module cannot exceed the network's own contract-size setting, whatever this flag says.
+- **What is the process's memory budget?** Multiply the new limit by `--rpc-concurrency`, and leave room for the SQLite page cache. A container with a hard memory limit will be killed, not slowed, when it is wrong.
+- **Is the index public?** The API process parses nothing, so raising these limits does not widen the HTTP surface. The exposure is on the host that runs `sync`.
+
+Lowering a limit is safe for the indexer and costs only coverage: a module over `--max-wasm-bytes` is stored with `parse_status = 'error'` and its parse error, so it is counted and visible rather than silently dropped, and it declares nothing. A Wasm that was already analyzed is not parsed again, so lowering a limit does not rewrite rows that are already stored. If you are unsure, lower rather than raise, and read `stats` to see what the last sync used.
 
 ## Seed
 
 An index starts from a seed: a CSV with a `contract_id` column. For mainnet, export Q2 of [`scripts/hubble-export.sql`](https://github.com/Soroban-CII/soroindex/blob/main/scripts/hubble-export.sql) from BigQuery, or run `phase0` and use its `mainnet-contracts.csv`.
+
+### Validate before syncing
+
+Use `sep47idx seed --check <file>` to do a **dry run** against the RPC before writing to the database. It reads every instance entry in the same batches that `sync --seed` uses and reports totals without touching the database:
+
+```sh
+sep47idx seed --network mainnet --rpc-url <url> --check mainnet-contracts.csv
+```
+
+Example output:
+
+```text
+rows: 156173 unique (0 duplicate); latest_ledger: 54823110
+found: 154801  not_found: 1372
+kinds: wasm: 148922  wasm_ref: 4521  sac: 1358
+```
+
+If the file contains invalid contract IDs the command lists them, exits non-zero, and makes **no** network calls:
+
+```text
+invalid: row 3: "GABCD123" is not a contract ID
+```
+
+If you supplied a `wasm_hash` column and an instance's on-chain hash differs from the hint, that row is counted as `hint_mismatch` rather than `found`. Correct the hash or remove the column before seeding.
+
+The exit code is 0 when no invalid IDs are found, 1 otherwise. Use `--json` to get a machine-readable `SeedCheckResult` object.
 
 ```sh
 sep47idx sync --network mainnet --rpc-url <url> --seed mainnet-contracts.csv
@@ -37,7 +147,20 @@ On 7 October 2026 a seed of all 156,173 mainnet contracts through a public endpo
 
 ## Backups
 
-The index is one SQLite file per network in WAL mode. Back it up with `sqlite3 data/mainnet.db ".backup backup.db"` while the indexer runs, or copy the `.db` file while it is stopped. A database records its network passphrase and refuses to open for another network.
+The index is one SQLite file per network in WAL mode. Use `sep47idx backup` to create a consistent snapshot that is safe to run while `sync` is writing.
+
+```sh
+sep47idx backup --network mainnet --out data/mainnet-backup.db
+# backup written to data/mainnet-backup.db (schema_version=N, last_ledger=M, elapsed=2.1s)
+```
+
+`backup` uses SQLite's `VACUUM INTO` statement, which opens an exclusive read transaction on the source and writes a defragmented copy. It does **not** block concurrent writes: WAL-mode writers continue normally during the snapshot. After the file is written, `backup` opens it read-only and validates the network passphrase, schema version and committed ledger. If validation fails the destination file is removed.
+
+The destination path must not already exist; SQLite refuses to overwrite an existing file. To rotate backups, choose a timestamped name or move the previous file first.
+
+**Restore** by replacing the live database file while sync is stopped, then restarting sync. A snapshot records its network passphrase and schema version and refuses to open for a different network.
+
+**Note:** `sep47idx maintenance` should be run before a backup you intend to keep long-term. Maintenance checkpoints the WAL, reclaims free pages and refreshes query statistics, leaving the database in the smallest and most consistent state.
 
 ## Maintenance
 
@@ -82,6 +205,124 @@ requires an explicit RPC URL and the RPC network must match the database.
 
 The [CLI reference](cli.md) records the tested start command. The [API reference](api.md)
 contains requests and responses from the real testnet seed.
+
+## Systemd units
+
+These units run the API and the sync worker as an unprivileged service with
+systemd sandboxing. Install the binary as `/usr/local/bin/sep47idx`, create
+the user with `useradd --system --home-dir /var/lib/sep47idx --create-home
+sep47idx`, and change `testnet` and the RPC URL to suit your deployment.
+
+Seed the index once by hand before starting the worker (see
+[Seed](#seed)). The unit does not pass `--seed`, so a restart resumes
+from `last_ledger` instead of re-reading the seed file.
+
+### sep47idx-sync.service
+
+```ini
+[Unit]
+Description=Soroban contract index sync worker
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+User=sep47idx
+Group=sep47idx
+WorkingDirectory=/var/lib/sep47idx
+ExecStart=/usr/local/bin/sep47idx sync \
+  --network testnet \
+  --db /var/lib/sep47idx/testnet.db \
+  --rpc-url https://soroban-testnet.stellar.org \
+  --follow \
+  --interval 10s
+Restart=on-failure
+RestartSec=5
+
+# Sandboxing: the whole file system is read-only except the data directory,
+# which sync writes.
+ProtectSystem=strict
+ReadWritePaths=/var/lib/sep47idx
+ProtectHome=true
+PrivateTmp=true
+NoNewPrivileges=true
+ProtectKernelTunables=true
+ProtectKernelModules=true
+ProtectControlGroups=true
+
+[Install]
+WantedBy=multi-user.target
+```
+
+### sep47idx-serve.service
+
+```ini
+[Unit]
+Description=Soroban contract index HTTP API
+After=network-online.target sep47idx-sync.service
+Wants=network-online.target
+
+[Service]
+User=sep47idx
+Group=sep47idx
+WorkingDirectory=/var/lib/sep47idx
+ExecStart=/usr/local/bin/sep47idx serve \
+  --network testnet \
+  --db /var/lib/sep47idx/testnet.db \
+  --rpc-url https://soroban-testnet.stellar.org \
+  --addr 127.0.0.1:8080 \
+  --rate-limit 100 \
+  --wait-for-db 30s
+Restart=on-failure
+RestartSec=5
+
+ProtectSystem=strict
+# serve opens the database read-only, but SQLite's WAL mode still needs to
+# update the -shm file next to it, so the directory stays writable.
+ReadWritePaths=/var/lib/sep47idx
+ProtectHome=true
+PrivateTmp=true
+NoNewPrivileges=true
+ProtectKernelTunables=true
+ProtectKernelModules=true
+ProtectControlGroups=true
+
+[Install]
+WantedBy=multi-user.target
+```
+
+`serve` binds to `127.0.0.1` here. Put a reverse proxy in front of it to
+publish the API. Every flag can be moved into an `Environment=` line using
+its `SEP47IDX_` variable instead.
+
+## Request logs and metrics
+
+`serve` gives every request an `X-Request-ID` response header (a random value;
+a client-supplied header is ignored) and writes one JSON access line to stderr
+with the request ID, method, route pattern, status and duration. The line never
+contains the query string (cursors can appear there) or a request body. Requests
+rejected before routing (unknown network, rate limit, wrong method) log the route
+`unmatched`.
+
+`--metrics` (off by default) serves request counts by route and status, and a
+latency histogram per route with fixed buckets (5 ms to 10 s), at `/metrics` in
+Prometheus text format. Routes are patterns such as `GET /v1/contracts/{id}`, so
+the label set stays bounded. `/metrics` is not rate limited and has no
+authentication: bind it to a private address or keep it behind your proxy.
+
+Captured from the fixture server in the test suite, not from a testnet run:
+
+```text
+{"level":"INFO","msg":"request","request_id":"8a6083e7092426c5","method":"GET","route":"GET /v1/stats","status":200,"duration_ms":1.411}
+# TYPE soroindex_http_requests_total counter
+soroindex_http_requests_total{route="GET /v1/stats",code="200"} 1
+soroindex_http_requests_total{route="GET /v1/stats",code="400"} 1
+# TYPE soroindex_http_request_duration_seconds histogram
+soroindex_http_request_duration_seconds_bucket{route="GET /v1/stats",le="0.005"} 2
+...
+soroindex_http_request_duration_seconds_bucket{route="GET /v1/stats",le="+Inf"} 2
+soroindex_http_request_duration_seconds_sum{route="GET /v1/stats"} 0.00163385
+soroindex_http_request_duration_seconds_count{route="GET /v1/stats"} 2
+```
 
 ## Docker validation
 
@@ -136,18 +377,127 @@ That is 27,772,533 bytes, about 26.5 MiB. Outside `/app/licenses`, the image
 holds only `/app/sep47idx` and an empty `/app/data`. It contains no database,
 no proxy settings and no CA bundle; `docker history` shows neither.
 
+## Multi-architecture images
+
+The `Dockerfile` builds for `linux/amd64` and `linux/arm64`. The build stage runs
+on the build host and cross-compiles the static binary with `GOOS`/`GOARCH` from
+BuildKit's `TARGETOS`/`TARGETARCH`, so arm64 does not compile under emulation.
+Both pinned base images (`golang:1.27.4-bookworm` and distroless
+`static-debian13:nonroot`) are digests of OCI image indexes. On 24 November 2026
+their manifest lists, read from the registries, included `linux/amd64` and
+`linux/arm64`.
+
+`scripts/smoke-image.sh IMAGE linux/arm64` checks one loaded platform: the image
+reports that OS and architecture and the user `65532:65532`, `version` names the
+platform, an empty index is created through a writable mount with
+`sync --recompute` (no RPC), and `stats --json` then reads it with a read-only
+root filesystem and a read-only database mount.
+
+The release workflow runs it for both platforms before it pushes anything. It
+then builds one index for both platforms, pushes it, checks that the index lists
+both, and records `ghcr.io/<owner>/soroindex@sha256:...` in the job summary and
+the `image-digest-<tag>` artifact. Local builds need `docker buildx` and, for
+arm64 on an amd64 host, QEMU binfmt support.
+
+Status: the smoke script and the workflow are written but no multi-arch image has
+been built or pushed from this change; the first run of the release workflow is
+the test. No digest is claimed here.
+
 ## Published images
 
 `.github/workflows/release.yml` builds and pushes `ghcr.io/soroban-cii/soroindex:<tag>`:
 
-- Pushing a `vN.N.N` tag builds the archives and the image, creates a **draft**
+- A GHCR write preflight runs before the archive builds. It requests an empty
+  upload using the workflow token and cancels it; it does not push an image tag.
+  If it fails, check that the workflow grants `packages: write` and that the
+  package allows this repository's GitHub Actions workflow to write.
+- Pushing a `vN.N.N` tag builds the archives and the multi-arch image, creates a **draft**
   GitHub release for a maintainer to review, and pushes the image.
 - For a release that already exists, such as v0.1.0, run it from
   **Actions → release → Run workflow** with the tag. It never replaces published
   assets. It reports whether the rebuilt archives match the published
-  `SHA256SUMS`, then pushes the image. v0.1.0's archives were built before the
+  `SHA256SUMS`, then pushes the image only if **publish** is ticked (unticked, it
+  builds and smoke-tests both platforms and publishes nothing). v0.1.0's archives were built before the
   tag existed, so Go stamped them with a pseudo-version
   (`v0.0.0-20261109093629-3abe5a30038d`), and a rebuild at the tag cannot match
   them byte for byte. `sep47idx version` reports `v0.1.0` in both.
 
-A new GHCR package starts private. Make it public once, in the package's settings.
+### Reproducible release builds
+
+Every release run builds the archives twice, in two jobs (`build-a` and
+`build-b`) on fresh runners with no Go build cache, from the same tag. The
+`reproducible` job runs `scripts/compare-release.sh` on the two results and
+fails unless their `SHA256SUMS` are identical. On a mismatch it prints each
+differing file and the `go version -m` difference of the `sep47idx` binary in
+each differing archive. The draft release and the image are only made after
+that job passes, and the published archives are `build-a`'s.
+
+To reproduce a release yourself, check out the tag (a detached checkout of
+the tag, not a branch, so Go stamps the tag's version) with a clean tree, and
+build with the Go version in `go.mod`'s `toolchain` line:
+
+```sh
+git clone https://github.com/Soroban-CII/soroindex && cd soroindex
+git checkout vX.Y.Z
+GOTOOLCHAIN=local ./scripts/build-release.sh vX.Y.Z   # needs go1.27.4 and python3
+curl -fsSLO https://github.com/Soroban-CII/soroindex/releases/download/vX.Y.Z/SHA256SUMS
+mkdir -p published && mv SHA256SUMS published/
+./scripts/compare-release.sh published dist/vX.Y.Z
+```
+
+`compare-release.sh` only needs a directory with a `SHA256SUMS` file on one
+side, so this compares your build with the published checksums; it extracts
+archives for the `go version -m` difference only when both sides have them.
+A tree with uncommitted changes records `"source_tree_dirty": true` in
+`BUILD.json` and does not match. Releases made before this check (v0.1.0)
+cannot be reproduced, as explained above.
+
+A new GHCR package starts private. To allow the release workflow to push:
+
+1. Keep `packages: write` in the workflow's release and preflight job
+   permissions.
+2. In the container package's **Package settings → Manage Actions access**,
+   add this repository and grant it write access. Repeat this if the package
+   uses granular permissions rather than inheriting repository access.
+3. Check that the organization permits GitHub Actions to create and publish
+   packages. The preflight reports a failure before archive builds if the
+   registry refuses the write scope.
+
+Make the package public in its settings only if public image pulls are
+intended. Visibility does not grant the workflow write permission. See
+[GitHub's package access control documentation](https://docs.github.com/en/packages/learn-github-packages/configuring-a-packages-access-control-and-visibility#ensuring-workflow-access-to-your-package).
+
+## Docker Compose deployment
+
+A multi-container deployment stack is defined in `compose.yaml` to orchestrate background synchronization (`sync --follow`) alongside the read-only HTTP API server (`serve`) over a shared persistent volume.
+
+### Security and Architecture
+
+- **Shared Volume:** Both containers coordinate over the `soroindex-data` volume mounted at `/app/data`.
+- **Read-Only API Mount:** The `serve` API container mounts the data volume as read-only (`/app/data:ro`), preventing any state modification by the API process.
+- **Read-Only Root Filesystems:** Both containers run with `read_only: true` on their root filesystems and drop privileges to UID `65532:65532`.
+- **Health Checks & Startup Order:** 
+  - `sync` performs periodic health checks using `sep47idx stats`.
+  - `serve` performs HTTP health probes against `/v1/health` via `sep47idx health`.
+  - Startup order is coordinated via Docker Compose dependencies (`depends_on: sync: condition: service_healthy`) and `--wait-for-db 30s` to cleanly handle empty initial index states without crashing.
+- **Restart Policies:** Both services declare `restart: unless-stopped`.
+
+### Starting the stack
+
+```sh
+docker compose up -d
+```
+
+Check logs and health status:
+
+```sh
+docker compose ps
+docker compose logs -f
+```
+
+Query the API once healthy:
+
+```sh
+curl http://127.0.0.1:8080/v1/health
+curl http://127.0.0.1:8080/v1/stats
+```

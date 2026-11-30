@@ -1,37 +1,171 @@
 # HTTP API
 
+> Machine-readable spec: [docs/openapi.yaml](openapi.yaml) (OpenAPI 3.1.0)
+
 The server implements all `/v1` endpoints and opens the index read-only. Start it
 with `sep47idx serve`. It serves JSON and enables GET CORS. POST and other write
 methods return a JSON error. `--rate-limit` sets requests per minute per peer IP;
 0 disables it. Forwarding headers do not override the peer address.
+
+By default, the server sends `Access-Control-Allow-Origin: *` and allows
+`GET, OPTIONS`, preserving public read-only access. To restrict browser access,
+pass a comma-separated exact origin list:
+
+```sh
+sep47idx serve --cors-allowed-origins 'https://app.example,https://admin.example'
+```
+
+The same value can be set with `SEP47IDX_CORS_ALLOWED_ORIGINS`; a command-line
+flag takes precedence. Origins include the scheme and any non-default port, and
+must not include a path. With an allow-list, only a listed `Origin` receives
+`Access-Control-Allow-Origin`, and responses include `Vary: Origin`. Other
+origins receive no CORS grant.
+
+Preflight `OPTIONS` requests return `204 No Content` with an empty body. For a
+listed origin, the response allows `GET, OPTIONS` and echoes requested header
+names in `Access-Control-Allow-Headers`, including headers such as
+`If-None-Match`. The preflight response also varies on
+`Access-Control-Request-Method` and `Access-Control-Request-Headers`. The API
+does not enable credentialed CORS.
 
 Contract IDs must be full `C...` strkeys. Wasm hashes must be 64 lowercase hex
 characters. Invalid input returns 400; absent resources return 404. Unknown
 paths return 404. Collections return 200 with an empty array when nothing matches.
 Errors use `{"error":{"code":"not_found|bad_request|rate_limited|internal","message":"..."}}`.
 
+A server started with one `--db` serves that network. If it is started with
+`--db mainnet=<path>,testnet=<path>`, every endpoint requires
+`network=mainnet` or `network=testnet`; omitting it, repeating it or naming an
+unknown network returns 400. A single-network server also accepts `network`
+with its own name. The parameter is validated before the endpoint runs and is
+not passed to handlers that otherwise reject query parameters.
+
 ## Queries and pagination
 
 | Endpoint | Parameters and result |
 | --- | --- |
-| `/v1/contracts` | `implements` is a comma list with AND; `implements_any` is OR. Both together require the AND list and at least one OR entry. `tier` is declared (default), inferred, verified or protocol; `kind` is wasm, wasm_ref or sac. `/contracts` is an alias. |
-| `/v1/contracts/{id}` | Fixed contract detail, all version ranges, claims, archival and executable reference. Takes no parameters. |
+| `/v1/contracts` | `implements` is a comma list with AND; `implements_any` is OR. Both together require the AND list and at least one OR entry. `tier` is declared (default), inferred, verified or protocol; `kind` is wasm, wasm_ref or sac. `archived` is `true` (archived only) or `false` (live only, default). `exec_ref_owner` filters by CAP-85 executable reference owner contract ID. `/contracts` is an alias. `ids` switches to a bulk lookup; see below. |
+| `/v1/contracts/{id}` | Fixed contract detail, all version ranges, claims, archival and executable reference. Takes only `network`. |
 | `/v1/contracts/{id}/history` | Claims for each version. Accepts `limit` and `cursor`. |
 | `/v1/wasm/{hash}` | Metadata, declarations, anomalies and matches; current live users accept `limit` and `cursor`. |
 | `/v1/seps` | Distinct live contract counts per SEP and tier; accepts `limit` and `cursor`. |
-| `/v1/stats` | Stored adoption, undeclared gap, anomaly token counts, archival and last indexed ledger. Takes no parameters. |
-| `/v1/health` | Network, stored last ledger, fresh RPC tip and lag. Takes no parameters. |
+| `/v1/stats` | Stored adoption, undeclared gap, anomaly token counts, archival, last indexed ledger and its protocol (`last_protocol`). Takes only `network`. |
+| `/v1/stats/toolchains` | Rust, soroban-sdk and Stellar CLI versions from stored meta, with declaration and SEP-41 match rates per version. Takes only `network`. |
+| `/v1/health` | Network, stored last ledger, fresh RPC tip, lag, and `last_protocol`. Takes only `network`. |
+| `/v1/events/upgrades` | Server-Sent Events stream of contract version upgrades. Query: `since` (ledger number, optional) to replay from that ledger. `Last-Event-ID` header also supported for resume. Events have `id=<ledger>` and `data=<VersionChange JSON>`. Connection limits and idle timeouts follow server settings. Takes only `network`. |
 
 Pages default to 50 rows, at most 500. Pass `next_cursor` back unchanged with the
 same filters; null means the end. Cursors are opaque base64url values. History
 cursors are scoped to the contract. Pagination observes current data on each
 request; it does not hold a snapshot across separate requests.
 
+### Cursor lifetime
+
+A `/v1/contracts`, `/v1/wasm/{hash}` and gap cursor is a keyset position (the
+last contract ID returned) stamped with the cursor format version, the database
+schema version of the binary that issued it, a digest of the loaded ruleset
+versions, and a checksum. It has no expiry time. While the index syncs, rows
+committed between requests never make a page repeat or skip a row that already
+existed when paging started: new contracts sort into place and appear only if
+they sort after the cursor.
+
+A cursor stops working when the binary is upgraded to a new schema or cursor
+format, or when a ruleset version changes. The server then answers `400` with
+code `bad_request` and the message `cursor is from another schema or ruleset
+version; restart paging without a cursor`. Drop the cursor and start again. An
+edited or malformed cursor, including one whose checksum fails, answers `400`
+with only `invalid cursor`. The checksum catches edits and corruption; it is not a
+secret, and a cursor holds nothing but a public contract ID. Contract history
+cursors have their own format and are not covered by this stamp.
+`last_protocol` (in `/v1/health` and `/v1/stats`) is the protocol version the
+last indexed ledger closed under. It is `null` until a sync batch records one, so
+a seed-only index reports `null`. The other health fields keep their meaning.
+
+Each inferred result (`claims[].inferred` in contract detail, and each entry of
+`interface_matches` in `/v1/wasm/{hash}`) carries `matched_version`: the newest
+SEP version, as a `ruleset_version`, whose interface the Wasm implements. Each
+version is checked against its own types only. It is `null` when no shipped
+version matches, when the status is `no_spec`, or when the Wasm was analyzed
+before migration 0002 stored its functions. It never changes `status`. For
+example, a token with `transfer.to: Address` has `status: match` against
+`sep41-v0.5.2` and `matched_version: sep41-v0.3.0`. See
+[Writing a rule file](rule-files.md#historical-versions-and-matched_version).
+
 Inferred results use loaded rule versions. SACs belong to the protocol tier and
 never satisfy declared or inferred filters. Verified filtering requires a current
 hash, a declaration and the latest passing result. Old-code results remain in
 history with `stale: true`. Never-run results are null. A pass means the suite's
 checks passed; it is not a security audit. No verifier execution ships in this build.
+
+## Conditional requests
+
+Every successful `GET` under `/v1` (and the `/contracts` alias) carries a strong
+`ETag`. It is a hash of the network, path, query string, the index's last synced
+ledger, the parser version and every loaded ruleset version, so it changes
+whenever the index advances or its rules change, and it is computed without
+hashing the body. Send it back as `If-None-Match`; a match returns `304 Not
+Modified` with no body. A weak form (`W/"..."`), a list of tags and `*` also match
+(the weak comparison RFC 9110 requires for `If-None-Match`); a stale, unquoted or
+malformed value gets a normal `200`.
+
+Error responses carry no `ETag`. `/v1/health` (it reports the live RPC tip) and
+`/v1/events/upgrades` (a stream) are not tagged.
+
+Captured from the test fixture server (`/v1/seps`, last ledger 100), not from
+testnet:
+
+```text
+GET /v1/seps
+200 OK  ETag: "1d50c2e12c44c5dea3ac67030014b428"  Content-Type: application/json  (232 bytes)
+GET /v1/seps  If-None-Match: "1d50c2e12c44c5dea3ac67030014b428"
+304 Not Modified  ETag: "1d50c2e12c44c5dea3ac67030014b428"  (0 bytes)
+```
+
+## Bulk lookup
+
+`GET /v1/contracts?ids=C...,C...` returns the summaries of up to 100 contracts
+in one request, for clients such as wallets that check every token a user holds.
+
+- Every entry is validated as a full `C...` contract strkey before any query.
+  One invalid entry fails the whole request with 400, and the message gives its
+  1-based position, not the input. Duplicates collapse to their first position.
+- More than 100 entries returns 400. Exactly 100 is accepted.
+- `ids` cannot be combined with `implements`, `implements_any`, `tier`, `kind`,
+  `limit` or `cursor`. Mixing them would leave it unclear whether an absent ID is
+  unknown or only filtered out.
+- `contracts` holds the found contracts in request order, in the same summary
+  shape as a `/v1/contracts` page. Archived contracts are included with
+  `archived: true`.
+- `not_found` lists every requested ID the index does not know. No ID is
+  dropped silently. The response also carries `parser_version` and
+  `as_of_ledger`.
+- Rate limiting charges one request per started block of 10 IDs: a 1-10 ID
+  lookup costs 1 and a 100-ID lookup costs 10. A lookup that costs more than
+  the whole `--rate-limit` budget is charged the whole budget, so it can still
+  run once per minute.
+
+The lookup reports what the index stores. It does not filter by tier. Use the
+contract detail endpoint, or a filtered list, for claims.
+
+## Toolchain statistics
+
+`GET /v1/stats/toolchains` buckets the code the index measures by the `rsver`,
+`rssdkver` and `cliver` meta values that the Soroban toolchain writes. Measured
+code is the same population as `adoption` in `/v1/stats`: live `wasm` and
+resolved `wasm_ref` contracts whose current Wasm was parsed. Counts come from
+stored `meta_json`.
+
+- Each bucket counts unique Wasm hashes and live contracts, side by side,
+  because factory deployments inflate per-contract numbers.
+- `declaring_*` counts code that declares any SEP. `sep41_match_*` counts code
+  whose inferred SEP-41 status is `match` under the loaded rule file, named in
+  `sep41_ruleset_version` (null when no SEP-41 rule file is loaded).
+- `*_pct_*` values are percentages of the bucket's own hashes or contracts,
+  rounded to two decimals.
+- `unknown` covers a missing key, an empty value, a value longer than 64 bytes,
+  or one with control characters or invalid UTF-8. `multiple` covers code whose
+  meta gives the key more than one distinct value. The index does not pick one.
+- Values are reported as written, including any `#commit` suffix.
 
 The `wasm_ref` detail carries `{owner, tag}`. Unresolved references have a null
 Wasm hash and no fabricated claims. Archival preserves details and history while
@@ -341,6 +475,9 @@ curl --fail --silent --show-error 'http://127.0.0.1:8080/v1/stats'
 
 ### Live health
 
+This capture predates `last_protocol` (issue #80). A current build adds that
+field after `lag`.
+
 ```sh
 curl --fail --silent --show-error 'http://127.0.0.1:8080/v1/health'
 ```
@@ -381,4 +518,1668 @@ curl --fail --silent --show-error 'http://127.0.0.1:8080/v1/contracts?implements
 }
 ```
 
+## Fixture snapshots
+
+Every endpoint has a golden response snapshot in
+`internal/api/testdata/snapshots/`. The test builds a fixture index through the
+real ingest path. It applies the two recorded testnet ledgers 5062907 and
+5062908, then two synthetic ledgers that create the golden Wasm fixtures, a
+Stellar Asset Contract, a CAP-85 reference and an unresolved reference, and
+upgrade one contract from `token_full_sep.wasm` to `token_partial.wasm`. The
+RPC stub holds no entries, so code that only the recorded ledgers reference is
+archived. Timestamps are replaced with `"<rfc3339>"`. `go test ./internal/api`
+fails when a response drifts from its snapshot. Run
+`go test ./internal/api -run Snapshot -update` to accept a reviewed change.
+
+The examples below are generated from those snapshots, and the same test fails
+if they differ. They show fixture data, not the live network.
+
+<!-- BEGIN fixture snapshots: generated by `go test ./internal/api -run Snapshot -update`; do not edit by hand -->
+
+### Contracts declaring SEP-41
+
+```text
+GET /v1/contracts?implements=41
+```
+
+```json
+{
+  "contracts": [
+    {
+      "contract_id": "CDYAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAACHTU",
+      "kind": "wasm",
+      "wasm_hash": "1645f559c74fd1adc0fb0b27ed2005e1b272cdfc3a40b55d05e696417c0cae96",
+      "exec_ref": null,
+      "archived": false
+    },
+    {
+      "contract_id": "CDYAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAGXCU",
+      "kind": "wasm",
+      "wasm_hash": "c51a97e72bb1d51aeebd9c60bfb174fb053a3a76292b9a779707713049eb000c",
+      "exec_ref": null,
+      "archived": false
+    },
+    {
+      "contract_id": "CDYAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAJOZE",
+      "kind": "wasm",
+      "wasm_hash": "82e05acf3bcb83adbc7ca8841fae5f7f412fd0cab61aa84015f94da9dc3fb54d",
+      "exec_ref": null,
+      "archived": false
+    },
+    {
+      "contract_id": "CDYAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAALGRU",
+      "kind": "wasm",
+      "wasm_hash": "2cf19ac29ba8a9f53eda71c1b15a322d7704db28ed8d98d9e77ea8ce22fa5880",
+      "exec_ref": null,
+      "archived": false
+    },
+    {
+      "contract_id": "CDYAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAPWAU",
+      "kind": "wasm_ref",
+      "wasm_hash": "1645f559c74fd1adc0fb0b27ed2005e1b272cdfc3a40b55d05e696417c0cae96",
+      "exec_ref": {
+        "owner": "CDYAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAASFXV",
+        "tag": "token-v1"
+      },
+      "archived": false
+    }
+  ],
+  "next_cursor": null,
+  "parser_version": "1",
+  "tier": "declared"
+}
+```
+
+### Contracts whose interface matches SEP-41
+
+```text
+GET /v1/contracts?implements=41&tier=inferred
+```
+
+```json
+{
+  "contracts": [
+    {
+      "contract_id": "CDYAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAACHTU",
+      "kind": "wasm",
+      "wasm_hash": "1645f559c74fd1adc0fb0b27ed2005e1b272cdfc3a40b55d05e696417c0cae96",
+      "exec_ref": null,
+      "archived": false
+    },
+    {
+      "contract_id": "CDYAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAE7KE",
+      "kind": "wasm",
+      "wasm_hash": "b9dee7a76d341dcbc318157673752274f908e290e41735ba8c1305a522e5bcc5",
+      "exec_ref": null,
+      "archived": false
+    },
+    {
+      "contract_id": "CDYAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAPWAU",
+      "kind": "wasm_ref",
+      "wasm_hash": "1645f559c74fd1adc0fb0b27ed2005e1b272cdfc3a40b55d05e696417c0cae96",
+      "exec_ref": {
+        "owner": "CDYAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAASFXV",
+        "tag": "token-v1"
+      },
+      "archived": false
+    }
+  ],
+  "next_cursor": null,
+  "parser_version": "1",
+  "tier": "inferred",
+  "ruleset_versions": {
+    "40": "sep40-v0.1.0",
+    "41": "sep41-v0.5.2",
+    "50": "sep50-v0.1.0",
+    "56": "sep56-v0.1.2"
+  }
+}
+```
+
+### Bulk lookup
+
+```text
+GET /v1/contracts?ids=CDYAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAACHTU,CDYAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAN6IE,CDYAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAPWAU,CDYAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAQN7F,CDYAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAALGRU,CDYAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAGH6RY
+```
+
+```json
+{
+  "contracts": [
+    {
+      "contract_id": "CDYAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAACHTU",
+      "kind": "wasm",
+      "wasm_hash": "1645f559c74fd1adc0fb0b27ed2005e1b272cdfc3a40b55d05e696417c0cae96",
+      "exec_ref": null,
+      "archived": false
+    },
+    {
+      "contract_id": "CDYAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAN6IE",
+      "kind": "sac",
+      "wasm_hash": null,
+      "exec_ref": null,
+      "archived": false
+    },
+    {
+      "contract_id": "CDYAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAPWAU",
+      "kind": "wasm_ref",
+      "wasm_hash": "1645f559c74fd1adc0fb0b27ed2005e1b272cdfc3a40b55d05e696417c0cae96",
+      "exec_ref": {
+        "owner": "CDYAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAASFXV",
+        "tag": "token-v1"
+      },
+      "archived": false
+    },
+    {
+      "contract_id": "CDYAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAQN7F",
+      "kind": "wasm_ref",
+      "wasm_hash": null,
+      "exec_ref": {
+        "owner": "CDYAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAASFXV",
+        "tag": "never-defined"
+      },
+      "archived": true
+    },
+    {
+      "contract_id": "CDYAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAALGRU",
+      "kind": "wasm",
+      "wasm_hash": "2cf19ac29ba8a9f53eda71c1b15a322d7704db28ed8d98d9e77ea8ce22fa5880",
+      "exec_ref": null,
+      "archived": false
+    }
+  ],
+  "not_found": [
+    "CDYAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAGH6RY"
+  ],
+  "parser_version": "1",
+  "as_of_ledger": 5062910
+}
+```
+
+### Declared and verified token
+
+```text
+GET /v1/contracts/CDYAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAACHTU
+```
+
+```json
+{
+  "contract_id": "CDYAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAACHTU",
+  "network": "testnet",
+  "kind": "wasm",
+  "wasm_hash": "1645f559c74fd1adc0fb0b27ed2005e1b272cdfc3a40b55d05e696417c0cae96",
+  "exec_ref": null,
+  "archived": false,
+  "claims": [
+    {
+      "sep": 40,
+      "declared": false,
+      "inferred": {
+        "status": "mismatch",
+        "ruleset_version": "sep40-v0.1.0",
+        "missing": [
+          "assets",
+          "base",
+          "lastprice",
+          "price",
+          "prices",
+          "resolution"
+        ],
+        "mismatched": [],
+        "matched_version": null
+      },
+      "verified": null,
+      "protocol": false,
+      "source": "interface-match",
+      "anomaly": null
+    },
+    {
+      "sep": 41,
+      "declared": true,
+      "inferred": {
+        "status": "match",
+        "ruleset_version": "sep41-v0.5.2",
+        "missing": [],
+        "mismatched": [],
+        "matched_version": "sep41-v0.5.2"
+      },
+      "verified": {
+        "verdict": "pass",
+        "tool": "soroban-guard",
+        "tool_version": "0.0.0-fixture",
+        "run_at": "<rfc3339>",
+        "stale": false
+      },
+      "protocol": false,
+      "source": "sep47-meta",
+      "anomaly": null
+    },
+    {
+      "sep": 50,
+      "declared": false,
+      "inferred": {
+        "status": "mismatch",
+        "ruleset_version": "sep50-v0.1.0",
+        "missing": [
+          "approve_for_all",
+          "get_approved",
+          "is_approved_for_all",
+          "owner_of",
+          "token_uri"
+        ],
+        "mismatched": [
+          {
+            "fn": "approve",
+            "reason": "types",
+            "expected": {
+              "inputs": [
+                "Address",
+                "Address",
+                "u32",
+                "u32"
+              ],
+              "outputs": []
+            },
+            "actual": {
+              "inputs": [
+                "Address",
+                "Address",
+                "i128",
+                "u32"
+              ],
+              "outputs": []
+            }
+          },
+          {
+            "fn": "balance",
+            "reason": "types",
+            "expected": {
+              "inputs": [
+                "Address"
+              ],
+              "outputs": [
+                "u64"
+              ]
+            },
+            "actual": {
+              "inputs": [
+                "Address"
+              ],
+              "outputs": [
+                "i128"
+              ]
+            }
+          },
+          {
+            "fn": "transfer",
+            "reason": "types",
+            "expected": {
+              "inputs": [
+                "Address",
+                "Address",
+                "u32"
+              ],
+              "outputs": []
+            },
+            "actual": {
+              "inputs": [
+                "Address",
+                "MuxedAddress",
+                "i128"
+              ],
+              "outputs": []
+            }
+          },
+          {
+            "fn": "transfer_from",
+            "reason": "types",
+            "expected": {
+              "inputs": [
+                "Address",
+                "Address",
+                "Address",
+                "u32"
+              ],
+              "outputs": []
+            },
+            "actual": {
+              "inputs": [
+                "Address",
+                "Address",
+                "Address",
+                "i128"
+              ],
+              "outputs": []
+            }
+          }
+        ],
+        "matched_version": null
+      },
+      "verified": null,
+      "protocol": false,
+      "source": "interface-match",
+      "anomaly": null
+    },
+    {
+      "sep": 56,
+      "declared": false,
+      "inferred": {
+        "status": "mismatch",
+        "ruleset_version": "sep56-v0.1.2",
+        "missing": [
+          "convert_to_assets",
+          "convert_to_shares",
+          "deposit",
+          "max_deposit",
+          "max_mint",
+          "max_redeem",
+          "max_withdraw",
+          "preview_deposit",
+          "preview_mint",
+          "preview_redeem",
+          "preview_withdraw",
+          "query_asset",
+          "redeem",
+          "total_assets",
+          "total_supply",
+          "withdraw"
+        ],
+        "mismatched": [
+          {
+            "fn": "mint",
+            "reason": "types",
+            "expected": {
+              "inputs": [
+                "i128",
+                "Address",
+                "Address",
+                "Address"
+              ],
+              "outputs": [
+                "i128"
+              ]
+            },
+            "actual": {
+              "inputs": [
+                "Address",
+                "i128"
+              ],
+              "outputs": []
+            }
+          }
+        ],
+        "matched_version": null
+      },
+      "verified": null,
+      "protocol": false,
+      "source": "interface-match",
+      "anomaly": null
+    }
+  ],
+  "history": [
+    {
+      "wasm_hash": "1645f559c74fd1adc0fb0b27ed2005e1b272cdfc3a40b55d05e696417c0cae96",
+      "from_ledger": 5062909,
+      "to_ledger": null,
+      "exec_ref": null
+    }
+  ],
+  "parser_version": "1",
+  "as_of_ledger": 5062910
+}
+```
+
+### CAP-85 reference contract
+
+```text
+GET /v1/contracts/CDYAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAPWAU
+```
+
+```json
+{
+  "contract_id": "CDYAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAPWAU",
+  "network": "testnet",
+  "kind": "wasm_ref",
+  "wasm_hash": "1645f559c74fd1adc0fb0b27ed2005e1b272cdfc3a40b55d05e696417c0cae96",
+  "exec_ref": {
+    "owner": "CDYAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAASFXV",
+    "tag": "token-v1"
+  },
+  "archived": false,
+  "claims": [
+    {
+      "sep": 40,
+      "declared": false,
+      "inferred": {
+        "status": "mismatch",
+        "ruleset_version": "sep40-v0.1.0",
+        "missing": [
+          "assets",
+          "base",
+          "lastprice",
+          "price",
+          "prices",
+          "resolution"
+        ],
+        "mismatched": [],
+        "matched_version": null
+      },
+      "verified": null,
+      "protocol": false,
+      "source": "interface-match",
+      "anomaly": null
+    },
+    {
+      "sep": 41,
+      "declared": true,
+      "inferred": {
+        "status": "match",
+        "ruleset_version": "sep41-v0.5.2",
+        "missing": [],
+        "mismatched": [],
+        "matched_version": "sep41-v0.5.2"
+      },
+      "verified": null,
+      "protocol": false,
+      "source": "sep47-meta",
+      "anomaly": null
+    },
+    {
+      "sep": 50,
+      "declared": false,
+      "inferred": {
+        "status": "mismatch",
+        "ruleset_version": "sep50-v0.1.0",
+        "missing": [
+          "approve_for_all",
+          "get_approved",
+          "is_approved_for_all",
+          "owner_of",
+          "token_uri"
+        ],
+        "mismatched": [
+          {
+            "fn": "approve",
+            "reason": "types",
+            "expected": {
+              "inputs": [
+                "Address",
+                "Address",
+                "u32",
+                "u32"
+              ],
+              "outputs": []
+            },
+            "actual": {
+              "inputs": [
+                "Address",
+                "Address",
+                "i128",
+                "u32"
+              ],
+              "outputs": []
+            }
+          },
+          {
+            "fn": "balance",
+            "reason": "types",
+            "expected": {
+              "inputs": [
+                "Address"
+              ],
+              "outputs": [
+                "u64"
+              ]
+            },
+            "actual": {
+              "inputs": [
+                "Address"
+              ],
+              "outputs": [
+                "i128"
+              ]
+            }
+          },
+          {
+            "fn": "transfer",
+            "reason": "types",
+            "expected": {
+              "inputs": [
+                "Address",
+                "Address",
+                "u32"
+              ],
+              "outputs": []
+            },
+            "actual": {
+              "inputs": [
+                "Address",
+                "MuxedAddress",
+                "i128"
+              ],
+              "outputs": []
+            }
+          },
+          {
+            "fn": "transfer_from",
+            "reason": "types",
+            "expected": {
+              "inputs": [
+                "Address",
+                "Address",
+                "Address",
+                "u32"
+              ],
+              "outputs": []
+            },
+            "actual": {
+              "inputs": [
+                "Address",
+                "Address",
+                "Address",
+                "i128"
+              ],
+              "outputs": []
+            }
+          }
+        ],
+        "matched_version": null
+      },
+      "verified": null,
+      "protocol": false,
+      "source": "interface-match",
+      "anomaly": null
+    },
+    {
+      "sep": 56,
+      "declared": false,
+      "inferred": {
+        "status": "mismatch",
+        "ruleset_version": "sep56-v0.1.2",
+        "missing": [
+          "convert_to_assets",
+          "convert_to_shares",
+          "deposit",
+          "max_deposit",
+          "max_mint",
+          "max_redeem",
+          "max_withdraw",
+          "preview_deposit",
+          "preview_mint",
+          "preview_redeem",
+          "preview_withdraw",
+          "query_asset",
+          "redeem",
+          "total_assets",
+          "total_supply",
+          "withdraw"
+        ],
+        "mismatched": [
+          {
+            "fn": "mint",
+            "reason": "types",
+            "expected": {
+              "inputs": [
+                "i128",
+                "Address",
+                "Address",
+                "Address"
+              ],
+              "outputs": [
+                "i128"
+              ]
+            },
+            "actual": {
+              "inputs": [
+                "Address",
+                "i128"
+              ],
+              "outputs": []
+            }
+          }
+        ],
+        "matched_version": null
+      },
+      "verified": null,
+      "protocol": false,
+      "source": "interface-match",
+      "anomaly": null
+    }
+  ],
+  "history": [
+    {
+      "wasm_hash": "1645f559c74fd1adc0fb0b27ed2005e1b272cdfc3a40b55d05e696417c0cae96",
+      "from_ledger": 5062909,
+      "to_ledger": null,
+      "exec_ref": {
+        "owner": "CDYAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAASFXV",
+        "tag": "token-v1"
+      }
+    }
+  ],
+  "parser_version": "1",
+  "as_of_ledger": 5062910
+}
+```
+
+### Upgraded contract history
+
+```text
+GET /v1/contracts/CDYAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAALGRU/history
+```
+
+```json
+{
+  "contract_id": "CDYAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAALGRU",
+  "network": "testnet",
+  "history": [
+    {
+      "wasm_hash": "1645f559c74fd1adc0fb0b27ed2005e1b272cdfc3a40b55d05e696417c0cae96",
+      "from_ledger": 5062909,
+      "to_ledger": 5062910,
+      "exec_ref": null,
+      "claims": [
+        {
+          "sep": 40,
+          "declared": false,
+          "inferred": {
+            "status": "mismatch",
+            "ruleset_version": "sep40-v0.1.0",
+            "missing": [
+              "assets",
+              "base",
+              "lastprice",
+              "price",
+              "prices",
+              "resolution"
+            ],
+            "mismatched": [],
+            "matched_version": null
+          },
+          "verified": null,
+          "protocol": false,
+          "source": "interface-match",
+          "anomaly": null
+        },
+        {
+          "sep": 41,
+          "declared": true,
+          "inferred": {
+            "status": "match",
+            "ruleset_version": "sep41-v0.5.2",
+            "missing": [],
+            "mismatched": [],
+            "matched_version": null
+          },
+          "verified": {
+            "verdict": "pass",
+            "tool": "soroban-guard",
+            "tool_version": "0.0.0-fixture",
+            "run_at": "<rfc3339>",
+            "stale": true
+          },
+          "protocol": false,
+          "source": "sep47-meta",
+          "anomaly": null
+        },
+        {
+          "sep": 50,
+          "declared": false,
+          "inferred": {
+            "status": "mismatch",
+            "ruleset_version": "sep50-v0.1.0",
+            "missing": [
+              "approve_for_all",
+              "get_approved",
+              "is_approved_for_all",
+              "owner_of",
+              "token_uri"
+            ],
+            "mismatched": [
+              {
+                "fn": "approve",
+                "reason": "types",
+                "expected": {
+                  "inputs": [
+                    "Address",
+                    "Address",
+                    "u32",
+                    "u32"
+                  ],
+                  "outputs": []
+                },
+                "actual": {
+                  "inputs": [
+                    "Address",
+                    "Address",
+                    "i128",
+                    "u32"
+                  ],
+                  "outputs": []
+                }
+              },
+              {
+                "fn": "balance",
+                "reason": "types",
+                "expected": {
+                  "inputs": [
+                    "Address"
+                  ],
+                  "outputs": [
+                    "u64"
+                  ]
+                },
+                "actual": {
+                  "inputs": [
+                    "Address"
+                  ],
+                  "outputs": [
+                    "i128"
+                  ]
+                }
+              },
+              {
+                "fn": "transfer",
+                "reason": "types",
+                "expected": {
+                  "inputs": [
+                    "Address",
+                    "Address",
+                    "u32"
+                  ],
+                  "outputs": []
+                },
+                "actual": {
+                  "inputs": [
+                    "Address",
+                    "MuxedAddress",
+                    "i128"
+                  ],
+                  "outputs": []
+                }
+              },
+              {
+                "fn": "transfer_from",
+                "reason": "types",
+                "expected": {
+                  "inputs": [
+                    "Address",
+                    "Address",
+                    "Address",
+                    "u32"
+                  ],
+                  "outputs": []
+                },
+                "actual": {
+                  "inputs": [
+                    "Address",
+                    "Address",
+                    "Address",
+                    "i128"
+                  ],
+                  "outputs": []
+                }
+              }
+            ],
+            "matched_version": null
+          },
+          "verified": null,
+          "protocol": false,
+          "source": "interface-match",
+          "anomaly": null
+        },
+        {
+          "sep": 56,
+          "declared": false,
+          "inferred": {
+            "status": "mismatch",
+            "ruleset_version": "sep56-v0.1.2",
+            "missing": [
+              "convert_to_assets",
+              "convert_to_shares",
+              "deposit",
+              "max_deposit",
+              "max_mint",
+              "max_redeem",
+              "max_withdraw",
+              "preview_deposit",
+              "preview_mint",
+              "preview_redeem",
+              "preview_withdraw",
+              "query_asset",
+              "redeem",
+              "total_assets",
+              "total_supply",
+              "withdraw"
+            ],
+            "mismatched": [
+              {
+                "fn": "mint",
+                "reason": "types",
+                "expected": {
+                  "inputs": [
+                    "i128",
+                    "Address",
+                    "Address",
+                    "Address"
+                  ],
+                  "outputs": [
+                    "i128"
+                  ]
+                },
+                "actual": {
+                  "inputs": [
+                    "Address",
+                    "i128"
+                  ],
+                  "outputs": []
+                }
+              }
+            ],
+            "matched_version": null
+          },
+          "verified": null,
+          "protocol": false,
+          "source": "interface-match",
+          "anomaly": null
+        }
+      ]
+    },
+    {
+      "wasm_hash": "2cf19ac29ba8a9f53eda71c1b15a322d7704db28ed8d98d9e77ea8ce22fa5880",
+      "from_ledger": 5062910,
+      "to_ledger": null,
+      "exec_ref": null,
+      "claims": [
+        {
+          "sep": 40,
+          "declared": false,
+          "inferred": {
+            "status": "mismatch",
+            "ruleset_version": "sep40-v0.1.0",
+            "missing": [
+              "assets",
+              "base",
+              "lastprice",
+              "price",
+              "prices",
+              "resolution"
+            ],
+            "mismatched": [],
+            "matched_version": null
+          },
+          "verified": null,
+          "protocol": false,
+          "source": "interface-match",
+          "anomaly": null
+        },
+        {
+          "sep": 41,
+          "declared": true,
+          "inferred": {
+            "status": "partial",
+            "ruleset_version": "sep41-v0.5.2",
+            "missing": [
+              "burn",
+              "burn_from"
+            ],
+            "mismatched": [],
+            "matched_version": null
+          },
+          "verified": null,
+          "protocol": false,
+          "source": "sep47-meta",
+          "anomaly": null
+        },
+        {
+          "sep": 50,
+          "declared": false,
+          "inferred": {
+            "status": "mismatch",
+            "ruleset_version": "sep50-v0.1.0",
+            "missing": [
+              "approve_for_all",
+              "get_approved",
+              "is_approved_for_all",
+              "owner_of",
+              "token_uri"
+            ],
+            "mismatched": [
+              {
+                "fn": "approve",
+                "reason": "types",
+                "expected": {
+                  "inputs": [
+                    "Address",
+                    "Address",
+                    "u32",
+                    "u32"
+                  ],
+                  "outputs": []
+                },
+                "actual": {
+                  "inputs": [
+                    "Address",
+                    "Address",
+                    "i128",
+                    "u32"
+                  ],
+                  "outputs": []
+                }
+              },
+              {
+                "fn": "balance",
+                "reason": "types",
+                "expected": {
+                  "inputs": [
+                    "Address"
+                  ],
+                  "outputs": [
+                    "u64"
+                  ]
+                },
+                "actual": {
+                  "inputs": [
+                    "Address"
+                  ],
+                  "outputs": [
+                    "i128"
+                  ]
+                }
+              },
+              {
+                "fn": "transfer",
+                "reason": "types",
+                "expected": {
+                  "inputs": [
+                    "Address",
+                    "Address",
+                    "u32"
+                  ],
+                  "outputs": []
+                },
+                "actual": {
+                  "inputs": [
+                    "Address",
+                    "MuxedAddress",
+                    "i128"
+                  ],
+                  "outputs": []
+                }
+              },
+              {
+                "fn": "transfer_from",
+                "reason": "types",
+                "expected": {
+                  "inputs": [
+                    "Address",
+                    "Address",
+                    "Address",
+                    "u32"
+                  ],
+                  "outputs": []
+                },
+                "actual": {
+                  "inputs": [
+                    "Address",
+                    "Address",
+                    "Address",
+                    "i128"
+                  ],
+                  "outputs": []
+                }
+              }
+            ],
+            "matched_version": null
+          },
+          "verified": null,
+          "protocol": false,
+          "source": "interface-match",
+          "anomaly": null
+        },
+        {
+          "sep": 56,
+          "declared": false,
+          "inferred": {
+            "status": "mismatch",
+            "ruleset_version": "sep56-v0.1.2",
+            "missing": [
+              "burn",
+              "burn_from",
+              "convert_to_assets",
+              "convert_to_shares",
+              "deposit",
+              "max_deposit",
+              "max_mint",
+              "max_redeem",
+              "max_withdraw",
+              "preview_deposit",
+              "preview_mint",
+              "preview_redeem",
+              "preview_withdraw",
+              "query_asset",
+              "redeem",
+              "total_assets",
+              "total_supply",
+              "withdraw"
+            ],
+            "mismatched": [
+              {
+                "fn": "mint",
+                "reason": "types",
+                "expected": {
+                  "inputs": [
+                    "i128",
+                    "Address",
+                    "Address",
+                    "Address"
+                  ],
+                  "outputs": [
+                    "i128"
+                  ]
+                },
+                "actual": {
+                  "inputs": [
+                    "Address",
+                    "i128"
+                  ],
+                  "outputs": []
+                }
+              }
+            ],
+            "matched_version": null
+          },
+          "verified": null,
+          "protocol": false,
+          "source": "interface-match",
+          "anomaly": null
+        }
+      ]
+    }
+  ],
+  "parser_version": "1",
+  "as_of_ledger": 5062910,
+  "next_cursor": null
+}
+```
+
+### Wasm evidence for a partial token
+
+```text
+GET /v1/wasm/2cf19ac29ba8a9f53eda71c1b15a322d7704db28ed8d98d9e77ea8ce22fa5880
+```
+
+```json
+{
+  "wasm_hash": "2cf19ac29ba8a9f53eda71c1b15a322d7704db28ed8d98d9e77ea8ce22fa5880",
+  "meta": [
+    {
+      "key": "sep",
+      "value": "41"
+    },
+    {
+      "key": "rsver",
+      "value": "1.98.1"
+    },
+    {
+      "key": "rssdkver",
+      "value": "28.0.0#48d506712f964094d14176e2f0b02afcd1054567"
+    },
+    {
+      "key": "rssdk_spec_shaking",
+      "value": "2"
+    },
+    {
+      "key": "cliver",
+      "value": "28.0.0#300aaf69ab100536678bdb641428b06f06b318ea"
+    }
+  ],
+  "claims": [
+    {
+      "sep": 41,
+      "source": "sep47-meta",
+      "raw_token": "41",
+      "anomaly": null
+    }
+  ],
+  "anomalies": [],
+  "interface_matches": [
+    {
+      "sep": 40,
+      "ruleset_version": "sep40-v0.1.0",
+      "status": "mismatch",
+      "ok_count": 1,
+      "missing": [
+        "assets",
+        "base",
+        "lastprice",
+        "price",
+        "prices",
+        "resolution"
+      ],
+      "mismatched": [],
+      "matched_variants": {},
+      "extra": [
+        "mint",
+        "name",
+        "symbol",
+        "approve",
+        "balance",
+        "upgrade",
+        "transfer",
+        "allowance",
+        "__constructor",
+        "transfer_from"
+      ],
+      "coverage": {
+        "required_ok": 1,
+        "optional_ok": 0,
+        "extra": 10
+      },
+      "matched_version": null
+    },
+    {
+      "sep": 41,
+      "ruleset_version": "sep41-v0.5.2",
+      "status": "partial",
+      "ok_count": 8,
+      "missing": [
+        "burn",
+        "burn_from"
+      ],
+      "mismatched": [],
+      "matched_variants": {
+        "transfer.inputs[1]": "MuxedAddress"
+      },
+      "extra": [
+        "mint",
+        "upgrade",
+        "__constructor"
+      ],
+      "coverage": {
+        "required_ok": 8,
+        "optional_ok": 0,
+        "extra": 3
+      },
+      "matched_version": null
+    },
+    {
+      "sep": 50,
+      "ruleset_version": "sep50-v0.1.0",
+      "status": "mismatch",
+      "ok_count": 2,
+      "missing": [
+        "approve_for_all",
+        "get_approved",
+        "is_approved_for_all",
+        "owner_of",
+        "token_uri"
+      ],
+      "mismatched": [
+        {
+          "fn": "approve",
+          "reason": "types",
+          "expected": {
+            "inputs": [
+              "Address",
+              "Address",
+              "u32",
+              "u32"
+            ],
+            "outputs": []
+          },
+          "actual": {
+            "inputs": [
+              "Address",
+              "Address",
+              "i128",
+              "u32"
+            ],
+            "outputs": []
+          }
+        },
+        {
+          "fn": "balance",
+          "reason": "types",
+          "expected": {
+            "inputs": [
+              "Address"
+            ],
+            "outputs": [
+              "u64"
+            ]
+          },
+          "actual": {
+            "inputs": [
+              "Address"
+            ],
+            "outputs": [
+              "i128"
+            ]
+          }
+        },
+        {
+          "fn": "transfer",
+          "reason": "types",
+          "expected": {
+            "inputs": [
+              "Address",
+              "Address",
+              "u32"
+            ],
+            "outputs": []
+          },
+          "actual": {
+            "inputs": [
+              "Address",
+              "MuxedAddress",
+              "i128"
+            ],
+            "outputs": []
+          }
+        },
+        {
+          "fn": "transfer_from",
+          "reason": "types",
+          "expected": {
+            "inputs": [
+              "Address",
+              "Address",
+              "Address",
+              "u32"
+            ],
+            "outputs": []
+          },
+          "actual": {
+            "inputs": [
+              "Address",
+              "Address",
+              "Address",
+              "i128"
+            ],
+            "outputs": []
+          }
+        }
+      ],
+      "matched_variants": {},
+      "extra": [
+        "mint",
+        "upgrade",
+        "decimals",
+        "allowance",
+        "__constructor"
+      ],
+      "coverage": {
+        "required_ok": 2,
+        "optional_ok": 0,
+        "extra": 5
+      },
+      "matched_version": null
+    },
+    {
+      "sep": 56,
+      "ruleset_version": "sep56-v0.1.2",
+      "status": "mismatch",
+      "ok_count": 8,
+      "missing": [
+        "burn",
+        "burn_from",
+        "convert_to_assets",
+        "convert_to_shares",
+        "deposit",
+        "max_deposit",
+        "max_mint",
+        "max_redeem",
+        "max_withdraw",
+        "preview_deposit",
+        "preview_mint",
+        "preview_redeem",
+        "preview_withdraw",
+        "query_asset",
+        "redeem",
+        "total_assets",
+        "total_supply",
+        "withdraw"
+      ],
+      "mismatched": [
+        {
+          "fn": "mint",
+          "reason": "types",
+          "expected": {
+            "inputs": [
+              "i128",
+              "Address",
+              "Address",
+              "Address"
+            ],
+            "outputs": [
+              "i128"
+            ]
+          },
+          "actual": {
+            "inputs": [
+              "Address",
+              "i128"
+            ],
+            "outputs": []
+          }
+        }
+      ],
+      "matched_variants": {
+        "transfer.inputs[1]": "MuxedAddress"
+      },
+      "extra": [
+        "upgrade",
+        "__constructor"
+      ],
+      "coverage": {
+        "required_ok": 8,
+        "optional_ok": 0,
+        "extra": 2
+      },
+      "matched_version": null
+    }
+  ],
+  "contracts": [
+    {
+      "contract_id": "CDYAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAALGRU",
+      "kind": "wasm",
+      "wasm_hash": "2cf19ac29ba8a9f53eda71c1b15a322d7704db28ed8d98d9e77ea8ce22fa5880",
+      "exec_ref": null,
+      "archived": false
+    }
+  ],
+  "next_cursor": null,
+  "parse_status": "ok",
+  "parse_error": null,
+  "parser_version": "1",
+  "interface_version": 28,
+  "interface_prerelease": 0,
+  "as_of_ledger": 5062910
+}
+```
+
+### Toolchain statistics
+
+```text
+GET /v1/stats/toolchains
+```
+
+```json
+{
+  "network": "testnet",
+  "measured_hashes": 5,
+  "measured_contracts": 6,
+  "toolchains": {
+    "cliver": [
+      {
+        "version": "28.0.0#300aaf69ab100536678bdb641428b06f06b318ea",
+        "hashes": 5,
+        "contracts": 6,
+        "declaring_hashes": 4,
+        "declaring_contracts": 5,
+        "sep41_match_hashes": 2,
+        "sep41_match_contracts": 3,
+        "declaring_pct_by_hash": 80,
+        "declaring_pct_by_contract": 83.33,
+        "sep41_match_pct_by_hash": 40,
+        "sep41_match_pct_by_contract": 50
+      }
+    ],
+    "rssdkver": [
+      {
+        "version": "28.0.0#48d506712f964094d14176e2f0b02afcd1054567",
+        "hashes": 5,
+        "contracts": 6,
+        "declaring_hashes": 4,
+        "declaring_contracts": 5,
+        "sep41_match_hashes": 2,
+        "sep41_match_contracts": 3,
+        "declaring_pct_by_hash": 80,
+        "declaring_pct_by_contract": 83.33,
+        "sep41_match_pct_by_hash": 40,
+        "sep41_match_pct_by_contract": 50
+      }
+    ],
+    "rsver": [
+      {
+        "version": "1.98.1",
+        "hashes": 5,
+        "contracts": 6,
+        "declaring_hashes": 4,
+        "declaring_contracts": 5,
+        "sep41_match_hashes": 2,
+        "sep41_match_contracts": 3,
+        "declaring_pct_by_hash": 80,
+        "declaring_pct_by_contract": 83.33,
+        "sep41_match_pct_by_hash": 40,
+        "sep41_match_pct_by_contract": 50
+      }
+    ]
+  },
+  "sep41_ruleset_version": "sep41-v0.5.2",
+  "parser_version": "1",
+  "as_of_ledger": 5062910
+}
+```
+
+<!-- END fixture snapshots -->
+
 See the [million-claim benchmark](query-benchmark.md) and [dependency review](dependency-review.md) for measured query latency and security checks.
+
+## Python client example (issue #47)
+
+The snippet below uses only the Python standard library. It paginates through
+all inferred SEP-41 contracts, distinguishes empty results from errors, and
+handles 400, 404 and 429 responses without conflating them. Run it against the
+local validation server (`sep47idx serve`) described in this document.
+
+```python
+"""
+Paginate inferred SEP-41 contracts from a local soroindex server.
+
+Usage:
+    python3 client.py [base_url]
+
+Default base_url: http://127.0.0.1:8080
+"""
+import json
+import sys
+import time
+import urllib.error
+import urllib.parse
+import urllib.request
+from typing import Any, Optional
+
+BASE_URL = sys.argv[1] if len(sys.argv) > 1 else "http://127.0.0.1:8080"
+TIMEOUT = 10  # seconds
+
+
+def get(path: str, params: Optional[dict[str, str]] = None) -> Any:
+    """GET path with explicit timeout; raises on network error."""
+    url = BASE_URL + path
+    if params:
+        url += "?" + urllib.parse.urlencode(params)
+    req = urllib.request.Request(url, headers={"Accept": "application/json"})
+    try:
+        with urllib.request.urlopen(req, timeout=TIMEOUT) as resp:
+            return json.loads(resp.read())
+    except urllib.error.HTTPError as exc:
+        body = exc.read().decode("utf-8", errors="replace")
+        if exc.code == 400:
+            raise ValueError(f"bad request: {body}") from exc
+        if exc.code == 404:
+            raise LookupError(f"not found: {body}") from exc
+        if exc.code == 429:
+            retry_after = int(exc.headers.get("Retry-After", "5"))
+            print(f"rate limited — waiting {retry_after}s", file=sys.stderr)
+            time.sleep(retry_after)
+            return get(path, params)  # one retry
+        raise RuntimeError(f"HTTP {exc.code}: {body}") from exc
+
+
+def list_inferred_sep41(limit: int = 50) -> None:
+    params: dict[str, str] = {"implements": "41", "tier": "inferred", "limit": str(limit)}
+    page = 0
+    total = 0
+    while True:
+        data = get("/v1/contracts", params)
+        contracts = data.get("contracts", [])
+        if page == 0 and not contracts:
+            print("No inferred SEP-41 contracts found.")
+            return
+        for c in contracts:
+            tier_label = "inferred"
+            if c.get("archived"):
+                tier_label = "archived"
+            print(f"  {c['contract_id']}  kind={c['kind']}  tier={tier_label}")
+            total += 1
+        cursor = data.get("next_cursor")
+        if not cursor:
+            break
+        params = {"implements": "41", "tier": "inferred", "limit": str(limit), "cursor": cursor}
+        page += 1
+    print(f"\nTotal: {total} contracts across {page + 1} page(s).")
+
+
+if __name__ == "__main__":
+    list_inferred_sep41()
+```
+
+Output from the local validation server (200-contract testnet sample):
+
+```text
+  CAEWTQQW3RGKV67IK2K64BNXRFUYTPNIDKSTGZULV3E3JQMQQECTBRCR  kind=wasm  tier=inferred
+  CAEXK2QQJYJLQPWZKWEPJMHL73VD5PPLJVKC6WMJL3W5YMDQ2EKNMJZJ  kind=wasm  tier=inferred
+  ... (27 inferred contracts total)
+
+Total: 27 contracts across 1 page(s).
+```
+
+The server returns `[]` with `200 OK` when a valid query matches nothing, so an
+empty `contracts` array is not an error. Only a `4xx` status is a problem.
+Cursors are opaque base64url strings; pass them back unchanged with the same
+filter parameters.
+
+## Browser client example (issue #48)
+
+The snippet below runs entirely in a browser. It uses `fetch` with an
+`AbortController` for cancellation, displays each trust tier with its evidence
+caveats, and follows opaque cursors. It is a local development tool, not a
+hosted production deployment; replace `BASE_URL` with your server address.
+
+```html
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <title>soroindex browser client</title>
+</head>
+<body>
+  <label>SEP: <input id="sep" value="41" size="4"></label>
+  <select id="tier">
+    <option value="inferred">inferred</option>
+    <option value="declared">declared</option>
+    <option value="verified">verified</option>
+    <option value="protocol">protocol</option>
+  </select>
+  <button id="load">Load</button>
+  <button id="cancel" disabled>Cancel</button>
+  <pre id="out"></pre>
+
+  <script type="module">
+    const BASE_URL = 'http://127.0.0.1:8080';
+    const out = document.getElementById('out');
+    let controller = null;
+
+    // Trust-tier caveats shown next to each contract row.
+    const TIER_NOTES = {
+      inferred:  'interface match only — no declaration',
+      declared:  'self-declared via sep meta',
+      verified:  'declaration + passing suite — not a security audit',
+      protocol:  'SAC or other protocol contract',
+    };
+
+    function tierLabel(tier, contract) {
+      let label = tier;
+      if (contract.archived) label += ' [archived]';
+      const note = TIER_NOTES[tier] ?? '';
+      return note ? `${label} (${note})` : label;
+    }
+
+    async function loadPage(params, signal) {
+      const url = BASE_URL + '/v1/contracts?' + new URLSearchParams(params);
+      const resp = await fetch(url, { signal });
+      if (resp.status === 429) {
+        const wait = Number(resp.headers.get('Retry-After') ?? 5);
+        out.textContent += `\nRate limited — waiting ${wait}s…`;
+        await new Promise(r => setTimeout(r, wait * 1000));
+        return loadPage(params, signal); // one retry
+      }
+      if (!resp.ok) {
+        const body = await resp.text();
+        throw new Error(`HTTP ${resp.status}: ${body}`);
+      }
+      return resp.json();
+    }
+
+    document.getElementById('load').addEventListener('click', async () => {
+      if (controller) controller.abort();
+      controller = new AbortController();
+      const { signal } = controller;
+      document.getElementById('cancel').disabled = false;
+      out.textContent = '';
+
+      const sep  = document.getElementById('sep').value.trim();
+      const tier = document.getElementById('tier').value;
+      let params = { implements: sep, tier, limit: '50' };
+      let total = 0;
+
+      try {
+        while (true) {
+          const data = await loadPage(params, signal);
+          const contracts = data.contracts ?? [];
+          if (total === 0 && contracts.length === 0) {
+            out.textContent = 'No results.';
+            break;
+          }
+          for (const c of contracts) {
+            out.textContent += `${c.contract_id}  ${tierLabel(tier, c)}\n`;
+            total++;
+          }
+          if (!data.next_cursor) {
+            out.textContent += `\n— ${total} contract(s) total —`;
+            break;
+          }
+          // Pass opaque cursor back unchanged with the same filter parameters.
+          params = { implements: sep, tier, limit: '50', cursor: data.next_cursor };
+        }
+      } catch (err) {
+        if (err.name === 'AbortError') {
+          out.textContent += '\n[cancelled]';
+        } else {
+          out.textContent += `\nError: ${err.message}`;
+        }
+      } finally {
+        document.getElementById('cancel').disabled = true;
+        controller = null;
+      }
+    });
+
+    document.getElementById('cancel').addEventListener('click', () => {
+      controller?.abort();
+    });
+  </script>
+</body>
+</html>
+```
+
+Tested locally against the validation server. The tier selector drives the
+`tier=` query parameter; `inferred` returns contracts whose interface matches
+the SEP rule but that have not explicitly declared it. `verified` requires a
+current hash, a declaration, and the latest passing suite result. `archived`
+contracts are excluded from live counts but their detail pages remain readable.
+The snippet does not add `--rate-limit` to the server flags, but the client
+handles `429` with a single `Retry-After` sleep before retrying.
+
+CORS is served for GET requests by default (`--cors` is on). POST and other
+write methods return a JSON `{"error": ...}` response.

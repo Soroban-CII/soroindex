@@ -1,0 +1,287 @@
+{
+  "wasm_hash": "2cf19ac29ba8a9f53eda71c1b15a322d7704db28ed8d98d9e77ea8ce22fa5880",
+  "meta": [
+    {
+      "key": "sep",
+      "value": "41"
+    },
+    {
+      "key": "rsver",
+      "value": "1.98.1"
+    },
+    {
+      "key": "rssdkver",
+      "value": "28.0.0#48d506712f964094d14176e2f0b02afcd1054567"
+    },
+    {
+      "key": "rssdk_spec_shaking",
+      "value": "2"
+    },
+    {
+      "key": "cliver",
+      "value": "28.0.0#300aaf69ab100536678bdb641428b06f06b318ea"
+    }
+  ],
+  "claims": [
+    {
+      "sep": 41,
+      "source": "sep47-meta",
+      "raw_token": "41",
+      "anomaly": null
+    }
+  ],
+  "anomalies": [],
+  "interface_matches": [
+    {
+      "sep": 40,
+      "ruleset_version": "sep40-v0.1.0",
+      "status": "mismatch",
+      "ok_count": 1,
+      "missing": [
+        "assets",
+        "base",
+        "lastprice",
+        "price",
+        "prices",
+        "resolution"
+      ],
+      "mismatched": [],
+      "matched_variants": {},
+      "extra": [
+        "mint",
+        "name",
+        "symbol",
+        "approve",
+        "balance",
+        "upgrade",
+        "transfer",
+        "allowance",
+        "__constructor",
+        "transfer_from"
+      ],
+      "coverage": {
+        "required_ok": 1,
+        "optional_ok": 0,
+        "extra": 10
+      },
+      "matched_version": null
+    },
+    {
+      "sep": 41,
+      "ruleset_version": "sep41-v0.5.2",
+      "status": "partial",
+      "ok_count": 8,
+      "missing": [
+        "burn",
+        "burn_from"
+      ],
+      "mismatched": [],
+      "matched_variants": {
+        "transfer.inputs[1]": "MuxedAddress"
+      },
+      "extra": [
+        "mint",
+        "upgrade",
+        "__constructor"
+      ],
+      "coverage": {
+        "required_ok": 8,
+        "optional_ok": 0,
+        "extra": 3
+      },
+      "matched_version": null
+    },
+    {
+      "sep": 50,
+      "ruleset_version": "sep50-v0.1.0",
+      "status": "mismatch",
+      "ok_count": 2,
+      "missing": [
+        "approve_for_all",
+        "get_approved",
+        "is_approved_for_all",
+        "owner_of",
+        "token_uri"
+      ],
+      "mismatched": [
+        {
+          "fn": "approve",
+          "reason": "types",
+          "expected": {
+            "inputs": [
+              "Address",
+              "Address",
+              "u32",
+              "u32"
+            ],
+            "outputs": []
+          },
+          "actual": {
+            "inputs": [
+              "Address",
+              "Address",
+              "i128",
+              "u32"
+            ],
+            "outputs": []
+          }
+        },
+        {
+          "fn": "balance",
+          "reason": "types",
+          "expected": {
+            "inputs": [
+              "Address"
+            ],
+            "outputs": [
+              "u64"
+            ]
+          },
+          "actual": {
+            "inputs": [
+              "Address"
+            ],
+            "outputs": [
+              "i128"
+            ]
+          }
+        },
+        {
+          "fn": "transfer",
+          "reason": "types",
+          "expected": {
+            "inputs": [
+              "Address",
+              "Address",
+              "u32"
+            ],
+            "outputs": []
+          },
+          "actual": {
+            "inputs": [
+              "Address",
+              "MuxedAddress",
+              "i128"
+            ],
+            "outputs": []
+          }
+        },
+        {
+          "fn": "transfer_from",
+          "reason": "types",
+          "expected": {
+            "inputs": [
+              "Address",
+              "Address",
+              "Address",
+              "u32"
+            ],
+            "outputs": []
+          },
+          "actual": {
+            "inputs": [
+              "Address",
+              "Address",
+              "Address",
+              "i128"
+            ],
+            "outputs": []
+          }
+        }
+      ],
+      "matched_variants": {},
+      "extra": [
+        "mint",
+        "upgrade",
+        "decimals",
+        "allowance",
+        "__constructor"
+      ],
+      "coverage": {
+        "required_ok": 2,
+        "optional_ok": 0,
+        "extra": 5
+      },
+      "matched_version": null
+    },
+    {
+      "sep": 56,
+      "ruleset_version": "sep56-v0.1.2",
+      "status": "mismatch",
+      "ok_count": 8,
+      "missing": [
+        "burn",
+        "burn_from",
+        "convert_to_assets",
+        "convert_to_shares",
+        "deposit",
+        "max_deposit",
+        "max_mint",
+        "max_redeem",
+        "max_withdraw",
+        "preview_deposit",
+        "preview_mint",
+        "preview_redeem",
+        "preview_withdraw",
+        "query_asset",
+        "redeem",
+        "total_assets",
+        "total_supply",
+        "withdraw"
+      ],
+      "mismatched": [
+        {
+          "fn": "mint",
+          "reason": "types",
+          "expected": {
+            "inputs": [
+              "i128",
+              "Address",
+              "Address",
+              "Address"
+            ],
+            "outputs": [
+              "i128"
+            ]
+          },
+          "actual": {
+            "inputs": [
+              "Address",
+              "i128"
+            ],
+            "outputs": []
+          }
+        }
+      ],
+      "matched_variants": {
+        "transfer.inputs[1]": "MuxedAddress"
+      },
+      "extra": [
+        "upgrade",
+        "__constructor"
+      ],
+      "coverage": {
+        "required_ok": 8,
+        "optional_ok": 0,
+        "extra": 2
+      },
+      "matched_version": null
+    }
+  ],
+  "contracts": [
+    {
+      "contract_id": "CDYAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAALGRU",
+      "kind": "wasm",
+      "wasm_hash": "2cf19ac29ba8a9f53eda71c1b15a322d7704db28ed8d98d9e77ea8ce22fa5880",
+      "exec_ref": null,
+      "archived": false
+    }
+  ],
+  "next_cursor": null,
+  "parse_status": "ok",
+  "parse_error": null,
+  "parser_version": "1",
+  "interface_version": 28,
+  "interface_prerelease": 0,
+  "as_of_ledger": 5062910
+}

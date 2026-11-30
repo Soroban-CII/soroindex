@@ -5,13 +5,13 @@ GO        ?= go
 BINARY    := sep47idx
 PKG       := ./cmd/sep47idx
 FUZZTIME  ?= 30s
-FUZZPKGS  ?= ./pkg/sepmeta
+FUZZPKGS  ?= ./pkg/sepmeta ./internal/ingest ./internal/api
 VERSION   ?= $(shell git describe --tags --always --dirty 2>/dev/null || echo dev)
 LDFLAGS   := -s -w -X main.version=$(VERSION)
 
 export CGO_ENABLED := 0
 
-.PHONY: all test lint fuzz fuzz-smoke build fixtures docs tidy-check rules-check bench bench-10m clean
+.PHONY: all test lint coverage fuzz fuzz-smoke fuzz-nightly build fixtures docs error-catalog tidy-check rules-check check gofmt bench bench-10m bench-budget bench-budget-update clean
 
 all: lint test build
 
@@ -38,6 +38,15 @@ fuzz:
 fuzz-smoke:
 	$(MAKE) fuzz FUZZTIME=30s
 
+## fuzz-nightly: extended fuzzing for scheduled CI and deep testing
+fuzz-nightly:
+	$(MAKE) fuzz FUZZTIME=10m
+
+## coverage: run tests with race detector and verify per-package coverage thresholds
+coverage:
+	CGO_ENABLED=1 $(GO) test -race -count=1 -coverprofile=coverage.out ./cmd/... ./internal/... ./pkg/...
+	$(GO) run ./scripts/check-coverage -profile coverage.out -thresholds scripts/coverage-thresholds.json
+
 ## bench: p50/p95 for every API query and the materialized alternative on
 ## the deterministic 1M-claim fixture (docs/query-benchmark.md)
 ## bench-10m: the same at 10M claims and 1M contracts (about 4 GB of disk;
@@ -49,6 +58,20 @@ bench:
 
 bench-10m:
 	SEP47IDX_BENCH_HASHES=1000000 SEP47IDX_BENCH_CONTRACTS=1000000 $(GO) test ./internal/store $(BENCH)
+
+## bench-budget: run the pkg/sepmeta allocation benchmarks over every golden
+## fixture and fail if any allocs/op or B/op exceeds its committed budget
+## bench-budget-update: rewrite the budgets from a fresh run (say why in the commit)
+ALLOC_BUDGETS := pkg/sepmeta/testdata/alloc-budgets.txt
+SEPMETA_BENCH_OUT ?= sepmeta-bench.txt
+SEPMETA_BENCH := -run '^$$' -bench '^Benchmark(ReadCustomSections|ReadCustomSectionsAt|DecodeMeta|DecodeSpec|ParseSEP47|Functions)$$' -benchmem -benchtime=1000x -count=1
+bench-budget:
+	$(GO) test ./pkg/sepmeta $(SEPMETA_BENCH) > $(SEPMETA_BENCH_OUT)
+	$(GO) run ./scripts/benchbudget -budgets $(ALLOC_BUDGETS) < $(SEPMETA_BENCH_OUT)
+
+bench-budget-update:
+	$(GO) test ./pkg/sepmeta $(SEPMETA_BENCH) > $(SEPMETA_BENCH_OUT)
+	$(GO) run ./scripts/benchbudget -budgets $(ALLOC_BUDGETS) -write < $(SEPMETA_BENCH_OUT)
 
 ## build: static binary for the host platform
 build:
@@ -62,15 +85,30 @@ fixtures:
 docs:
 	mkdocs build --strict
 
-## rules-check: validate every rules/sep-*.json against rules/schema.json
+## error-catalog: regenerate docs/errors.md from internal/clierr
+error-catalog:
+	./scripts/gen-error-catalog.sh
+
+## rules-check: validate every rules/sep-*.json and rules/history/*.json against rules/schema.json
 CHECK_JSONSCHEMA_VERSION ?= 0.38.2
 rules-check:
-	pipx run --spec check-jsonschema==$(CHECK_JSONSCHEMA_VERSION) check-jsonschema --schemafile rules/schema.json rules/sep-*.json
+	pipx run --spec check-jsonschema==$(CHECK_JSONSCHEMA_VERSION) check-jsonschema --schemafile rules/schema.json rules/sep-*.json rules/history/*.json
+
+## gofmt: fail if go source files are not gofmt'd
+gofmt:
+	@test -z "$$(gofmt -l .)"
+
+## check: run tidy-check, gofmt, vet, lint and test in the same order as CI
+check: tidy-check gofmt vet lint test
+
+## vet: run go vet
+vet:
+	$(GO) vet ./...
 
 ## tidy-check: fail if go.mod/go.sum are not tidy
 tidy-check:
 	$(GO) mod tidy -diff
 
 clean:
-	rm -f $(BINARY)
+	rm -f $(BINARY) $(SEPMETA_BENCH_OUT)
 	rm -rf site dist

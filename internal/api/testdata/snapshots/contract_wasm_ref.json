@@ -1,0 +1,224 @@
+{
+  "contract_id": "CDYAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAPWAU",
+  "network": "testnet",
+  "kind": "wasm_ref",
+  "wasm_hash": "1645f559c74fd1adc0fb0b27ed2005e1b272cdfc3a40b55d05e696417c0cae96",
+  "exec_ref": {
+    "owner": "CDYAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAASFXV",
+    "tag": "token-v1"
+  },
+  "archived": false,
+  "claims": [
+    {
+      "sep": 40,
+      "declared": false,
+      "inferred": {
+        "status": "mismatch",
+        "ruleset_version": "sep40-v0.1.0",
+        "missing": [
+          "assets",
+          "base",
+          "lastprice",
+          "price",
+          "prices",
+          "resolution"
+        ],
+        "mismatched": [],
+        "matched_version": null
+      },
+      "verified": null,
+      "protocol": false,
+      "source": "interface-match",
+      "anomaly": null
+    },
+    {
+      "sep": 41,
+      "declared": true,
+      "inferred": {
+        "status": "match",
+        "ruleset_version": "sep41-v0.5.2",
+        "missing": [],
+        "mismatched": [],
+        "matched_version": "sep41-v0.5.2"
+      },
+      "verified": null,
+      "protocol": false,
+      "source": "sep47-meta",
+      "anomaly": null
+    },
+    {
+      "sep": 50,
+      "declared": false,
+      "inferred": {
+        "status": "mismatch",
+        "ruleset_version": "sep50-v0.1.0",
+        "missing": [
+          "approve_for_all",
+          "get_approved",
+          "is_approved_for_all",
+          "owner_of",
+          "token_uri"
+        ],
+        "mismatched": [
+          {
+            "fn": "approve",
+            "reason": "types",
+            "expected": {
+              "inputs": [
+                "Address",
+                "Address",
+                "u32",
+                "u32"
+              ],
+              "outputs": []
+            },
+            "actual": {
+              "inputs": [
+                "Address",
+                "Address",
+                "i128",
+                "u32"
+              ],
+              "outputs": []
+            }
+          },
+          {
+            "fn": "balance",
+            "reason": "types",
+            "expected": {
+              "inputs": [
+                "Address"
+              ],
+              "outputs": [
+                "u64"
+              ]
+            },
+            "actual": {
+              "inputs": [
+                "Address"
+              ],
+              "outputs": [
+                "i128"
+              ]
+            }
+          },
+          {
+            "fn": "transfer",
+            "reason": "types",
+            "expected": {
+              "inputs": [
+                "Address",
+                "Address",
+                "u32"
+              ],
+              "outputs": []
+            },
+            "actual": {
+              "inputs": [
+                "Address",
+                "MuxedAddress",
+                "i128"
+              ],
+              "outputs": []
+            }
+          },
+          {
+            "fn": "transfer_from",
+            "reason": "types",
+            "expected": {
+              "inputs": [
+                "Address",
+                "Address",
+                "Address",
+                "u32"
+              ],
+              "outputs": []
+            },
+            "actual": {
+              "inputs": [
+                "Address",
+                "Address",
+                "Address",
+                "i128"
+              ],
+              "outputs": []
+            }
+          }
+        ],
+        "matched_version": null
+      },
+      "verified": null,
+      "protocol": false,
+      "source": "interface-match",
+      "anomaly": null
+    },
+    {
+      "sep": 56,
+      "declared": false,
+      "inferred": {
+        "status": "mismatch",
+        "ruleset_version": "sep56-v0.1.2",
+        "missing": [
+          "convert_to_assets",
+          "convert_to_shares",
+          "deposit",
+          "max_deposit",
+          "max_mint",
+          "max_redeem",
+          "max_withdraw",
+          "preview_deposit",
+          "preview_mint",
+          "preview_redeem",
+          "preview_withdraw",
+          "query_asset",
+          "redeem",
+          "total_assets",
+          "total_supply",
+          "withdraw"
+        ],
+        "mismatched": [
+          {
+            "fn": "mint",
+            "reason": "types",
+            "expected": {
+              "inputs": [
+                "i128",
+                "Address",
+                "Address",
+                "Address"
+              ],
+              "outputs": [
+                "i128"
+              ]
+            },
+            "actual": {
+              "inputs": [
+                "Address",
+                "i128"
+              ],
+              "outputs": []
+            }
+          }
+        ],
+        "matched_version": null
+      },
+      "verified": null,
+      "protocol": false,
+      "source": "interface-match",
+      "anomaly": null
+    }
+  ],
+  "history": [
+    {
+      "wasm_hash": "1645f559c74fd1adc0fb0b27ed2005e1b272cdfc3a40b55d05e696417c0cae96",
+      "from_ledger": 5062909,
+      "to_ledger": null,
+      "exec_ref": {
+        "owner": "CDYAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAASFXV",
+        "tag": "token-v1"
+      }
+    }
+  ],
+  "parser_version": "1",
+  "as_of_ledger": 5062910
+}

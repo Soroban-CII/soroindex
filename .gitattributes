@@ -2,3 +2,6 @@
 # on Windows (core.autocrlf=true would otherwise convert them to CRLF).
 testdata/vectors/*.json text eol=lf
 testdata/fuzz/**        text eol=lf
+# Meta value vectors are raw bytes: 20_tab_and_newline_ws.txt carries a
+# carriage return on purpose, so never normalize their line endings.
+testdata/vectors/*.txt -text
