@@ -118,9 +118,9 @@ A bump is its own commit, with a test run.
 | Component | Version | Pinned in |
 | --- | --- | --- |
 | Go toolchain (build) | go1.27.4 (GO-2026-6859 fixed; bumped 16 November 2026) | `go.mod` `toolchain`, `ci.yml`, `Dockerfile` |
-| Go language floor | 1.26 (the highest `go` directive in the dependency tree: modernc.org/sqlite v1.60.1) | `go.mod` `go` |
-| github.com/stellar/go-stellar-sdk | v0.8.0 (Protocol 30 XDR; bumped 8 November 2026 after testnet moved to Protocol 30) | `go.mod` |
-| modernc.org/sqlite | v1.60.1 | `go.mod` |
+| Go language floor | 1.26 (the highest `go` directive in the dependency tree: modernc.org/sqlite v1.63.0) | `go.mod` `go` |
+| github.com/stellar/go-stellar-sdk | v0.9.0 (bumped 30 November 2026 from Dependabot #225; v0.8.0 added Protocol 30 XDR on 8 November 2026) | `go.mod` |
+| modernc.org/sqlite | v1.63.0 (bumped 30 November 2026 from Dependabot #223) | `go.mod` |
 | github.com/klauspost/compress (transitive) | v1.20.3 | `go.mod`; moved off 1.18 on 8 November 2026 for GO-2026-6865 (no patched 1.18 release) |
 | govulncheck | v1.8.0 | `.github/workflows/security.yml`; checked on 9 October 2026 |
 | golangci-lint | v2.14.0 | `.github/workflows/ci.yml` |

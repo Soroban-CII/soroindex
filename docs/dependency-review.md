@@ -66,18 +66,18 @@ retain those notices when redistributing dependencies.
 
 | Module | Version | Root license |
 | --- | --- | --- |
-| github.com/stellar/go-stellar-sdk | v0.8.0 | Apache-2.0 |
+| github.com/stellar/go-stellar-sdk | v0.9.0 | Apache-2.0 |
 | github.com/stellar/go-xdr | v0.0.0-20260806060815-dc590f17552a | ISC |
-| modernc.org/sqlite | v1.60.1 | BSD-3-Clause; bundled notices |
-| modernc.org/libc | v1.77.1 | BSD-3-Clause; bundled notices |
+| modernc.org/sqlite | v1.63.0 | BSD-3-Clause; bundled notices |
+| modernc.org/libc | v1.80.1 | BSD-3-Clause; bundled notices |
 | modernc.org/mathutil | v1.7.1 | BSD-3-Clause |
 | modernc.org/memory | v1.12.1 | BSD-3-Clause; bundled notices |
-| github.com/dustin/go-humanize | v1.0.1 | MIT |
+| github.com/dustin/go-humanize | v1.1.0 | MIT |
 | github.com/google/uuid | v1.6.0 | BSD-3-Clause |
 | github.com/klauspost/compress | v1.20.3 | BSD-3-Clause; bundled notices |
 | github.com/pkg/errors | v0.9.1 | BSD-2-Clause |
 | github.com/remyoudompheng/bigfft | v0.0.0-20230129092748-24d4a6f8daec | BSD-3-Clause |
-| golang.org/x/sys | v0.48.0 | BSD-3-Clause |
+| golang.org/x/sys | v0.49.0 | BSD-3-Clause |
 
 `security.yml` runs the live reachable-code vulnerability scan on PRs, main
 pushes and manual runs. Its PR-only `dependency-review` job independently runs
