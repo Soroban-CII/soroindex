@@ -1,98 +1,212 @@
 {
   "network": "testnet",
-  "generated_at": "2026-10-07T06:37:37Z",
-  "latest_ledger": 5066292,
+  "generated_at": "2026-12-01T23:18:45Z",
+  "latest_ledger": 6028695,
   "parser_version": "1",
   "ruleset_versions": [
-    "sep41-v0.5.2"
+    "sep40-v0.1.0",
+    "sep41-v0.5.2",
+    "sep50-v0.1.0",
+    "sep56-v0.1.2"
   ],
-  "method": "Sample, not a census: Hubble does not cover testnet. The RPC retention window (ledgers 4944777–5065736) was split into 20 equal strata; each was scanned from its start with getLedgers until it gave its share of contracts not seen before. A contract enters the sample when its instance entry is created or updated in a scanned ledger, so active contracts are more likely to be drawn than idle ones. Each sampled contract's current instance was then read with getLedgerEntries. By-hash rates are over the distinct hashes the sampled contracts run.",
+  "method": "Sample, not a census: Hubble does not cover testnet. The RPC retention window (ledgers 5907610–6028569) was split into 20 equal strata; each was scanned from its start with getLedgers until it gave its share of contracts not seen before. A contract enters the sample when its instance entry is created or updated in a scanned ledger, so active contracts are more likely to be drawn than idle ones. Each sampled contract's current instance was then read with getLedgerEntries. By-hash rates are over the distinct hashes the sampled contracts run.",
   "limits": {
     "MaxWasmBytes": 1048576,
     "MaxSectionBytes": 262144,
     "MaxSections": 10000,
-    "MaxXDRDepth": 500
+    "MaxXDRDepth": 500,
+    "MaxTypeEntries": 10000,
+    "MaxTypeNameLen": 1024
   },
   "contracts": {
     "total": 2000,
-    "sac": 112,
-    "wasm": 1842,
-    "wasm_ref": 9,
-    "wasm_ref_distinct_refs": 9,
+    "sac": 104,
+    "wasm": 1847,
+    "wasm_ref": 37,
+    "wasm_ref_distinct_refs": 8,
     "wasm_ref_unresolved": 0,
-    "archived_instances": 37,
+    "archived_instances": 12,
     "instance_decode_errors": 0,
-    "measured": 1775
+    "measured": 1871
   },
   "hashes": {
     "code_entries": 0,
     "code_deleted": 0,
-    "population": 505,
-    "archived": 26,
-    "measured": 479,
-    "parse_ok": 479,
+    "population": 534,
+    "archived": 7,
+    "measured": 527,
+    "parse_ok": 527,
     "parse_partial": 0,
     "parse_error": 0,
-    "used_by_a_contract": 479
+    "used_by_a_contract": 527
   },
   "declares_any": {
     "by_hash": {
-      "n": 0,
-      "of": 479,
-      "pct": 0
+      "n": 1,
+      "of": 527,
+      "pct": 0.18975332068311196
     },
     "by_contract": {
-      "n": 0,
-      "of": 1775,
-      "pct": 0
+      "n": 1,
+      "of": 1871,
+      "pct": 0.05344735435595938
     },
     "wilson95_by_contract": {
-      "low_pct": 0,
-      "high_pct": 0.21595284962836822
+      "low_pct": 0.009435393558610526,
+      "high_pct": 0.30213542184081515
     }
   },
   "with_spec_by_hash": {
-    "n": 479,
-    "of": 479,
+    "n": 527,
+    "of": 527,
     "pct": 100
   },
-  "per_sep": [],
+  "per_sep": [
+    {
+      "sep": 40,
+      "hashes": 1,
+      "contracts": 1
+    },
+    {
+      "sep": 41,
+      "hashes": 1,
+      "contracts": 1
+    },
+    {
+      "sep": 48,
+      "hashes": 1,
+      "contracts": 1
+    }
+  ],
   "anomalies": [],
+  "top_hashes": [
+    {
+      "hash": "c1929af5ea5efb93f4fdaf1f7abd179884be34386aa138bf4656da5085c91734",
+      "contracts": 718,
+      "share_pct_of_contracts": 38.37520042757883,
+      "declared_seps": [],
+      "sep41_status": "mismatch",
+      "sep41_ok_count": 0,
+      "ruleset_version": "sep41-v0.5.2"
+    },
+    {
+      "hash": "bfab576fb405952fdeb0c502e3f662668601f3b63111bcf034c240cea4b6240d",
+      "contracts": 82,
+      "share_pct_of_contracts": 4.382683057188669,
+      "declared_seps": [],
+      "sep41_status": "mismatch",
+      "sep41_ok_count": 0,
+      "ruleset_version": "sep41-v0.5.2"
+    },
+    {
+      "hash": "c514d35ea67eaea9bfc1fb3327854c0c06111bc1ddebd4fe217c504c1004b9e1",
+      "contracts": 52,
+      "share_pct_of_contracts": 2.779262426509888,
+      "declared_seps": [],
+      "sep41_status": "mismatch",
+      "sep41_ok_count": 0,
+      "ruleset_version": "sep41-v0.5.2"
+    },
+    {
+      "hash": "1b5f4534a76322da2ad7c745f6900857a6802b0ca79850c35a03561df997785a",
+      "contracts": 32,
+      "share_pct_of_contracts": 1.7103153393907002,
+      "declared_seps": [],
+      "sep41_status": "mismatch",
+      "sep41_ok_count": 0,
+      "ruleset_version": "sep41-v0.5.2"
+    },
+    {
+      "hash": "8447525edd62f72ffaf52136358034657ea0511a8fec1cd0ebde649f86cca464",
+      "contracts": 22,
+      "share_pct_of_contracts": 1.1758417958311063,
+      "declared_seps": [],
+      "sep41_status": "match",
+      "sep41_ok_count": 10,
+      "ruleset_version": "sep41-v0.5.2"
+    },
+    {
+      "hash": "06746dea97407282e8e006957a9a28ce11edc82955412e4c640627354c835313",
+      "contracts": 20,
+      "share_pct_of_contracts": 1.0689470871191875,
+      "declared_seps": [],
+      "sep41_status": "mismatch",
+      "sep41_ok_count": 1,
+      "ruleset_version": "sep41-v0.5.2"
+    },
+    {
+      "hash": "9b784817dff1620a3e2b223fe1eb8dac56e18980dea9726f692847ccbbd3a853",
+      "contracts": 20,
+      "share_pct_of_contracts": 1.0689470871191875,
+      "declared_seps": [],
+      "sep41_status": "mismatch",
+      "sep41_ok_count": 0,
+      "ruleset_version": "sep41-v0.5.2"
+    },
+    {
+      "hash": "70476939e1ce8b4f7d6898d7a1403bd0752ba0535ad6c4aea3c4b500ad4715e0",
+      "contracts": 18,
+      "share_pct_of_contracts": 0.9620523784072689,
+      "declared_seps": [],
+      "sep41_status": "mismatch",
+      "sep41_ok_count": 0,
+      "ruleset_version": "sep41-v0.5.2"
+    },
+    {
+      "hash": "c1a650506f7c20c8f4d16aae73f894f302cd011d7ef33adef572f20b34f7653e",
+      "contracts": 16,
+      "share_pct_of_contracts": 0.8551576696953501,
+      "declared_seps": [],
+      "sep41_status": "mismatch",
+      "sep41_ok_count": 0,
+      "ruleset_version": "sep41-v0.5.2"
+    },
+    {
+      "hash": "5618791548edfc44074e4b79e5d1b29f5712ff98eead12d22fb4d7f04d4edbf2",
+      "contracts": 13,
+      "share_pct_of_contracts": 0.694815606627472,
+      "declared_seps": [],
+      "sep41_status": "mismatch",
+      "sep41_ok_count": 0,
+      "ruleset_version": "sep41-v0.5.2"
+    }
+  ],
+  "top_hashes_limit": 10,
   "sep41": {
     "status": {
       "match": {
-        "hashes": 17,
-        "contracts": 100
+        "hashes": 19,
+        "contracts": 72
       },
       "mismatch": {
-        "hashes": 441,
-        "contracts": 1510
+        "hashes": 492,
+        "contracts": 1781
       },
       "no_spec": {
         "hashes": 0,
         "contracts": 0
       },
       "partial": {
-        "hashes": 21,
-        "contracts": 165
+        "hashes": 16,
+        "contracts": 18
       }
     },
     "ok_histogram": [
-      405,
-      24,
-      6,
+      446,
+      25,
+      15,
       0,
       6,
       2,
       0,
       0,
-      15,
+      10,
       4,
-      17
+      19
     ],
     "undeclared_gap": {
-      "hashes": 17,
-      "contracts": 100
+      "hashes": 19,
+      "contracts": 72
     },
     "declared_41_by_status": {
       "match": {
@@ -100,8 +214,8 @@
         "contracts": 0
       },
       "mismatch": {
-        "hashes": 0,
-        "contracts": 0
+        "hashes": 1,
+        "contracts": 1
       },
       "no_spec": {
         "hashes": 0,
@@ -111,22 +225,141 @@
         "hashes": 0,
         "contracts": 0
       }
+    },
+    "disagreement_examples": {
+      "mismatch": [
+        "e138fc104e2a"
+      ]
     }
   },
   "used_hashes": {
-    "declaring": 0,
+    "declaring": 1,
     "sep41_status": {
-      "match": 17,
-      "mismatch": 441,
-      "partial": 21
+      "match": 19,
+      "mismatch": 492,
+      "partial": 16
     },
-    "undeclared_gap": 17
+    "undeclared_gap": 19
+  },
+  "exec_refs": {
+    "owners": 4,
+    "references": 8,
+    "contracts": 37,
+    "resolved": 8,
+    "missing": 0,
+    "archived": 0,
+    "fanout": [
+      {
+        "min": 1,
+        "max": 1,
+        "references": 4,
+        "contracts": 4
+      },
+      {
+        "min": 2,
+        "max": 9,
+        "references": 3,
+        "contracts": 15
+      },
+      {
+        "min": 10,
+        "max": 99,
+        "references": 1,
+        "contracts": 18
+      },
+      {
+        "min": 100,
+        "max": 999,
+        "references": 0,
+        "contracts": 0
+      },
+      {
+        "min": 1000,
+        "max": 0,
+        "references": 0,
+        "contracts": 0
+      }
+    ],
+    "top": [
+      {
+        "owner": "CDD3G6M2JSJLXBYLY4N6WLWVU2LB5UGPSKFO5ZV4M6BMYQY555Q6FA46",
+        "tag": "amm.constant",
+        "contracts": 18,
+        "status": "resolved",
+        "wasm_hash": "70476939e1ce8b4f7d6898d7a1403bd0752ba0535ad6c4aea3c4b500ad4715e0",
+        "declared_seps": [],
+        "sep41_inferred": "mismatch"
+      },
+      {
+        "owner": "CDD3G6M2JSJLXBYLY4N6WLWVU2LB5UGPSKFO5ZV4M6BMYQY555Q6FA46",
+        "tag": "amm.concentrated",
+        "contracts": 8,
+        "status": "resolved",
+        "wasm_hash": "b3092d4560a24fd45c143295655846da66d49abad34d15f9613241b6256689d5",
+        "declared_seps": [],
+        "sep41_inferred": "mismatch"
+      },
+      {
+        "owner": "CDD3G6M2JSJLXBYLY4N6WLWVU2LB5UGPSKFO5ZV4M6BMYQY555Q6FA46",
+        "tag": "amm.gauge",
+        "contracts": 5,
+        "status": "resolved",
+        "wasm_hash": "70891d8c1713138965337b469a88cbfdf6acc56a946dd1497cfb7813edb816ba",
+        "declared_seps": [],
+        "sep41_inferred": "mismatch"
+      },
+      {
+        "owner": "CDD3G6M2JSJLXBYLY4N6WLWVU2LB5UGPSKFO5ZV4M6BMYQY555Q6FA46",
+        "tag": "amm.lp_token",
+        "contracts": 2,
+        "status": "resolved",
+        "wasm_hash": "b4f3f4681410c48df94bd788d5536d2c61f886c373938d4a68defe076c260097",
+        "declared_seps": [],
+        "sep41_inferred": "match"
+      },
+      {
+        "owner": "CAKWIVWVWFFTQYLRB5D7YO53O2QEB6SJ4DUD7GK3ATVBESFT34Q72MLY",
+        "tag": "sdk-e2e-v1",
+        "contracts": 1,
+        "status": "resolved",
+        "wasm_hash": "c1a650506f7c20c8f4d16aae73f894f302cd011d7ef33adef572f20b34f7653e",
+        "declared_seps": [],
+        "sep41_inferred": "mismatch"
+      },
+      {
+        "owner": "CB76UGL2X44GYVO7X5SNBAORA64CSBC4EF7OWEO3W3G22NB5RC4HHEN2",
+        "tag": "sdk-e2e-v1",
+        "contracts": 1,
+        "status": "resolved",
+        "wasm_hash": "c1a650506f7c20c8f4d16aae73f894f302cd011d7ef33adef572f20b34f7653e",
+        "declared_seps": [],
+        "sep41_inferred": "mismatch"
+      },
+      {
+        "owner": "CBGE7PVM3GLUWOAF772E3KR6Z2YJVJIWAC7OPFMEUVWDBZVDJCJSNWGO",
+        "tag": "sdk-e2e-v1",
+        "contracts": 1,
+        "status": "resolved",
+        "wasm_hash": "c1a650506f7c20c8f4d16aae73f894f302cd011d7ef33adef572f20b34f7653e",
+        "declared_seps": [],
+        "sep41_inferred": "mismatch"
+      },
+      {
+        "owner": "CDD3G6M2JSJLXBYLY4N6WLWVU2LB5UGPSKFO5ZV4M6BMYQY555Q6FA46",
+        "tag": "amm.stable",
+        "contracts": 1,
+        "status": "resolved",
+        "wasm_hash": "278f6f02d18ea4fcee8ecb208a5e2ea5ad8e81ff2a1015574161d44c6f325558",
+        "declared_seps": [],
+        "sep41_inferred": "mismatch"
+      }
+    ]
   },
   "sample": {
-    "OldestLedger": 4944777,
-    "LatestLedger": 5065736,
+    "OldestLedger": 5907610,
+    "LatestLedger": 6028569,
     "Strata": 20,
-    "LedgersScanned": 19600,
+    "LedgersScanned": 14360,
     "PerStratum": [
       100,
       100,
@@ -150,5 +383,153 @@
       100
     ],
     "SkippedEntries": 0
+  },
+  "cohort_stats": {
+    "by_unique_hash": [
+      {
+        "from_ledger": 0,
+        "to_ledger": 0,
+        "date_range": "cohort 8/10 (approx year 2018)",
+        "hashes": 53,
+        "contracts": 941
+      },
+      {
+        "from_ledger": 0,
+        "to_ledger": 0,
+        "date_range": "cohort 2/10 (approx year 2018)",
+        "hashes": 53,
+        "contracts": 131
+      },
+      {
+        "from_ledger": 0,
+        "to_ledger": 0,
+        "date_range": "cohort 5/10 (approx year 2018)",
+        "hashes": 53,
+        "contracts": 120
+      },
+      {
+        "from_ledger": 0,
+        "to_ledger": 0,
+        "date_range": "cohort 1/10 (approx year 2018)",
+        "hashes": 53,
+        "contracts": 117
+      },
+      {
+        "from_ledger": 0,
+        "to_ledger": 0,
+        "date_range": "cohort 7/10 (approx year 2018)",
+        "hashes": 53,
+        "contracts": 117
+      },
+      {
+        "from_ledger": 0,
+        "to_ledger": 0,
+        "date_range": "cohort 6/10 (approx year 2018)",
+        "hashes": 53,
+        "contracts": 94
+      },
+      {
+        "from_ledger": 0,
+        "to_ledger": 0,
+        "date_range": "cohort 3/10 (approx year 2018)",
+        "hashes": 53,
+        "contracts": 93
+      },
+      {
+        "from_ledger": 0,
+        "to_ledger": 0,
+        "date_range": "cohort 9/10 (approx year 2018)",
+        "hashes": 53,
+        "contracts": 90
+      },
+      {
+        "from_ledger": 0,
+        "to_ledger": 0,
+        "date_range": "cohort 4/10 (approx year 2018)",
+        "hashes": 53,
+        "contracts": 83
+      },
+      {
+        "from_ledger": 0,
+        "to_ledger": 0,
+        "date_range": "cohort 10/10 (approx year 2018)",
+        "hashes": 50,
+        "contracts": 85
+      }
+    ],
+    "by_contract": [
+      {
+        "from_ledger": 0,
+        "to_ledger": 0,
+        "date_range": "cohort 8/10 (approx year 2018)",
+        "hashes": 53,
+        "contracts": 941
+      },
+      {
+        "from_ledger": 0,
+        "to_ledger": 0,
+        "date_range": "cohort 2/10 (approx year 2018)",
+        "hashes": 53,
+        "contracts": 131
+      },
+      {
+        "from_ledger": 0,
+        "to_ledger": 0,
+        "date_range": "cohort 5/10 (approx year 2018)",
+        "hashes": 53,
+        "contracts": 120
+      },
+      {
+        "from_ledger": 0,
+        "to_ledger": 0,
+        "date_range": "cohort 1/10 (approx year 2018)",
+        "hashes": 53,
+        "contracts": 117
+      },
+      {
+        "from_ledger": 0,
+        "to_ledger": 0,
+        "date_range": "cohort 7/10 (approx year 2018)",
+        "hashes": 53,
+        "contracts": 117
+      },
+      {
+        "from_ledger": 0,
+        "to_ledger": 0,
+        "date_range": "cohort 6/10 (approx year 2018)",
+        "hashes": 53,
+        "contracts": 94
+      },
+      {
+        "from_ledger": 0,
+        "to_ledger": 0,
+        "date_range": "cohort 3/10 (approx year 2018)",
+        "hashes": 53,
+        "contracts": 93
+      },
+      {
+        "from_ledger": 0,
+        "to_ledger": 0,
+        "date_range": "cohort 9/10 (approx year 2018)",
+        "hashes": 53,
+        "contracts": 90
+      },
+      {
+        "from_ledger": 0,
+        "to_ledger": 0,
+        "date_range": "cohort 4/10 (approx year 2018)",
+        "hashes": 53,
+        "contracts": 83
+      },
+      {
+        "from_ledger": 0,
+        "to_ledger": 0,
+        "date_range": "cohort 10/10 (approx year 2018)",
+        "hashes": 50,
+        "contracts": 85
+      }
+    ],
+    "unknown_hashes": 0,
+    "unknown_contracts": 0
   }
 }
