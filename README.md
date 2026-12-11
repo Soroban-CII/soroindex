@@ -36,7 +36,7 @@ This project follows a deprecation policy for the `/v1` HTTP API. See [/v1 compa
 
 ## Quick start
 
-[v0.1.0](https://github.com/Soroban-CII/soroindex/releases/tag/v0.1.0) was released on 9 November 2026, with static `sep47idx` binaries for linux and macOS (amd64 and arm64) and a `SHA256SUMS` file. No container image is published, so build the image from the `Dockerfile` as shown below. Building from source needs Go 1.27.4; no Rust or CGO.
+[v0.1.0](https://github.com/Soroban-CII/soroindex/releases/tag/v0.1.0) was released on 9 November 2026, with static `sep47idx` binaries for linux and macOS (amd64 and arm64) and a `SHA256SUMS` file. No container image is published, so build the image from the `Dockerfile` as shown below. Building from source needs Go 1.27.5; no Rust or CGO.
 
 ```sh
 git clone https://github.com/Soroban-CII/soroindex
@@ -96,7 +96,7 @@ SEP-47 (contract interface discovery) and SEP-48 (contract interface specificati
 
 ## Contributing
 
-The [Wave application package](docs/wave/APPLICATION.md) separates what is built from the remaining work in [`scripts/wave-issues.json`](scripts/wave-issues.json): 145 open `Stellar Wave` issues worth 25,000 points (95 high, 20 medium, 30 trivial). Add only substantive unsolved work. Read [CONTRIBUTING.md](CONTRIBUTING.md) for setup, `make` targets and the commit rules. Security issues: [SECURITY.md](SECURITY.md). This project follows the [Contributor Covenant](CODE_OF_CONDUCT.md).
+The [Wave application package](docs/wave/APPLICATION.md) separates what is built from the remaining work in [`scripts/wave-issues.json`](scripts/wave-issues.json). The second Wave backlog has 145 `Stellar Wave` issues worth 25,000 points (95 high, 20 medium, 30 trivial): 129 new and 16 carried over from the first Wave, whose list is archived in [`scripts/archive/`](scripts/archive/). Add only substantive unsolved work. Read [CONTRIBUTING.md](CONTRIBUTING.md) for setup, `make` targets and the commit rules. Security issues: [SECURITY.md](SECURITY.md). This project follows the [Contributor Covenant](CODE_OF_CONDUCT.md).
 
 ## Maintainers
 

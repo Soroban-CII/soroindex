@@ -1,9 +1,9 @@
-# Go image index checked on 16 November 2026 (go1.27.4, GO-2026-6859); runtime pin checked on 9 October.
+# Go image index checked on 11 December 2026 (go1.27.5, GO-2026-7037..7052); runtime pin checked on 9 October.
 # Both pinned digests are OCI image indexes that include linux/amd64 and linux/arm64
-# (their manifest lists were read from the registries on 24 November 2026). The build
+# (the Go index was re-read on 11 December 2026, the runtime index on 24 November 2026). The build
 # stage runs on the build host's own architecture and cross-compiles: the binary is
 # static pure Go, so arm64 images do not need to compile under emulation.
-FROM --platform=$BUILDPLATFORM golang:1.27.4-bookworm@sha256:4fa7c968ba93f1635670522dbb01a2c78150443e1385746924566079f36570ea AS build
+FROM --platform=$BUILDPLATFORM golang:1.27.5-bookworm@sha256:d4287285014a0f2664e06158c254c19ac707abbdc2120e66cf6a5b6b6d29ed8f AS build
 WORKDIR /src
 ENV CGO_ENABLED=0 GOTOOLCHAIN=local
 COPY go.mod go.sum ./

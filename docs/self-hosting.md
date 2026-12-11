@@ -1,10 +1,10 @@
 # Self-hosting
 
-A multi-stage Dockerfile is implemented and tested locally. It builds a static binary with Go 1.27.4 and runs in digest-pinned distroless as UID/GID 65532. No registry image or release binary has been published yet.
+A multi-stage Dockerfile is implemented and tested locally. It builds a static binary with Go 1.27.5 and runs in digest-pinned distroless as UID/GID 65532. No registry image or release binary has been published yet.
 
 ## Build
 
-Go 1.27.4, with `CGO_ENABLED=0`; SQLite is the pure-Go `modernc.org/sqlite` driver.
+Go 1.27.5, with `CGO_ENABLED=0`; SQLite is the pure-Go `modernc.org/sqlite` driver.
 
 ```sh
 git clone https://github.com/Soroban-CII/soroindex
@@ -382,7 +382,7 @@ no proxy settings and no CA bundle; `docker history` shows neither.
 The `Dockerfile` builds for `linux/amd64` and `linux/arm64`. The build stage runs
 on the build host and cross-compiles the static binary with `GOOS`/`GOARCH` from
 BuildKit's `TARGETOS`/`TARGETARCH`, so arm64 does not compile under emulation.
-Both pinned base images (`golang:1.27.4-bookworm` and distroless
+Both pinned base images (`golang:1.27.5-bookworm` and distroless
 `static-debian13:nonroot`) are digests of OCI image indexes. On 24 November 2026
 their manifest lists, read from the registries, included `linux/amd64` and
 `linux/arm64`.
@@ -439,7 +439,7 @@ build with the Go version in `go.mod`'s `toolchain` line:
 ```sh
 git clone https://github.com/Soroban-CII/soroindex && cd soroindex
 git checkout vX.Y.Z
-GOTOOLCHAIN=local ./scripts/build-release.sh vX.Y.Z   # needs go1.27.4 and python3
+GOTOOLCHAIN=local ./scripts/build-release.sh vX.Y.Z   # needs go1.27.5 and python3
 curl -fsSLO https://github.com/Soroban-CII/soroindex/releases/download/vX.Y.Z/SHA256SUMS
 mkdir -p published && mv SHA256SUMS published/
 ./scripts/compare-release.sh published dist/vX.Y.Z

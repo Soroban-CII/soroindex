@@ -28,6 +28,16 @@ go1.27.4 in `go.mod`, every workflow and the Dockerfile (`golang:1.27.4-bookworm
 index digest `sha256:4fa7c968ba93f1635670522dbb01a2c78150443e1385746924566079f36570ea`).
 The language floor is unchanged.
 
+On 11 December 2026 the govulncheck jobs on pull request #231 reported six advisories in
+the go1.27.4 standard library, all fixed in go1.27.5: GO-2026-7037 (media type parsing
+allocations), GO-2026-7038 (`encoding/json` error memory), GO-2026-7039
+(`mime/multipart` header pinning), GO-2026-7049 (HTTP/2 connection pooling through an
+HTTPS proxy), GO-2026-7051 (IDNA CPU use in `net/http`) and GO-2026-7052
+(`ReverseProxy` trailers). The build pin moved to go1.27.5 in `go.mod`, every workflow
+and the Dockerfile (`golang:1.27.5-bookworm` index digest
+`sha256:d4287285014a0f2664e06158c254c19ac707abbdc2120e66cf6a5b6b6d29ed8f`, which lists
+linux/amd64 and linux/arm64). The language floor is unchanged.
+
 A remaining module-only finding was GO-2026-5841 in `klauspost/compress` 1.17.6.
 The affected `s2` package was not imported, but the dependency was updated to
 1.18.7, the latest patched release in that minor line checked at the module proxy.
@@ -66,18 +76,18 @@ retain those notices when redistributing dependencies.
 
 | Module | Version | Root license |
 | --- | --- | --- |
-| github.com/stellar/go-stellar-sdk | v0.8.0 | Apache-2.0 |
+| github.com/stellar/go-stellar-sdk | v0.9.0 | Apache-2.0 |
 | github.com/stellar/go-xdr | v0.0.0-20260806060815-dc590f17552a | ISC |
-| modernc.org/sqlite | v1.60.1 | BSD-3-Clause; bundled notices |
-| modernc.org/libc | v1.77.1 | BSD-3-Clause; bundled notices |
+| modernc.org/sqlite | v1.63.0 | BSD-3-Clause; bundled notices |
+| modernc.org/libc | v1.80.1 | BSD-3-Clause; bundled notices |
 | modernc.org/mathutil | v1.7.1 | BSD-3-Clause |
 | modernc.org/memory | v1.12.1 | BSD-3-Clause; bundled notices |
-| github.com/dustin/go-humanize | v1.0.1 | MIT |
+| github.com/dustin/go-humanize | v1.1.0 | MIT |
 | github.com/google/uuid | v1.6.0 | BSD-3-Clause |
 | github.com/klauspost/compress | v1.20.3 | BSD-3-Clause; bundled notices |
 | github.com/pkg/errors | v0.9.1 | BSD-2-Clause |
 | github.com/remyoudompheng/bigfft | v0.0.0-20230129092748-24d4a6f8daec | BSD-3-Clause |
-| golang.org/x/sys | v0.48.0 | BSD-3-Clause |
+| golang.org/x/sys | v0.49.0 | BSD-3-Clause |
 
 `security.yml` runs the live reachable-code vulnerability scan on PRs, main
 pushes and manual runs. Its PR-only `dependency-review` job independently runs

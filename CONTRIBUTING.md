@@ -4,7 +4,7 @@ Thanks for helping. This page covers setup, the checks your change must pass, ho
 
 ## Setup
 
-You need Go 1.27.4. `go.mod` pins it with `toolchain go1.27.4`, so an older supported Go can download it automatically. Nothing else is needed for normal work: no CGO, no Rust, no database server.
+You need Go 1.27.5. `go.mod` pins it with `toolchain go1.27.5`, so an older supported Go can download it automatically. Nothing else is needed for normal work: no CGO, no Rust, no database server.
 
 [Architecture diagrams](https://github.com/Soroban-CII/soroindex/blob/main/docs/architecture.md)
 show the RPC-to-index data flow, batch transaction boundary and CAP-85
@@ -109,18 +109,20 @@ A new or changed `rules/sep-NNNN.json`:
 
 ## Versions
 
-Baseline checked on 7 October 2026. Go was refreshed on 26 October 2026 to
-1.27.3 after the release scan found GO-2026-6809 in 1.27.2, and on 16 November 2026
-to 1.27.4 after the security workflow found GO-2026-6859 (net/http MaxBytesReader
-header race) in 1.27.3. The Docker image index digest was verified each time. The language floor is unchanged.
+Baseline checked on 7 October 2026. Go was refreshed three times: on 26 October 2026 to
+1.27.3 after the release scan found GO-2026-6809 in 1.27.2; on 16 November 2026 to
+1.27.4 after the security workflow found GO-2026-6859 (net/http MaxBytesReader header
+race) in 1.27.3; and on 11 December 2026 to 1.27.5 after govulncheck reported six
+standard-library advisories (GO-2026-7037, 7038, 7039, 7049, 7051, 7052) in 1.27.4.
+The Docker image index digest was verified each time. The language floor is unchanged.
 A bump is its own commit, with a test run.
 
 | Component | Version | Pinned in |
 | --- | --- | --- |
-| Go toolchain (build) | go1.27.4 (GO-2026-6859 fixed; bumped 16 November 2026) | `go.mod` `toolchain`, `ci.yml`, `Dockerfile` |
-| Go language floor | 1.26 (the highest `go` directive in the dependency tree: modernc.org/sqlite v1.60.1) | `go.mod` `go` |
-| github.com/stellar/go-stellar-sdk | v0.8.0 (Protocol 30 XDR; bumped 8 November 2026 after testnet moved to Protocol 30) | `go.mod` |
-| modernc.org/sqlite | v1.60.1 | `go.mod` |
+| Go toolchain (build) | go1.27.5 (GO-2026-7037, 7038, 7039, 7049, 7051, 7052 fixed; bumped 11 December 2026) | `go.mod` `toolchain`, `ci.yml`, `Dockerfile` |
+| Go language floor | 1.26 (the highest `go` directive in the dependency tree: modernc.org/sqlite v1.63.0) | `go.mod` `go` |
+| github.com/stellar/go-stellar-sdk | v0.9.0 (bumped 30 November 2026 from Dependabot #225; v0.8.0 added Protocol 30 XDR on 8 November 2026) | `go.mod` |
+| modernc.org/sqlite | v1.63.0 (bumped 30 November 2026 from Dependabot #223) | `go.mod` |
 | github.com/klauspost/compress (transitive) | v1.20.3 | `go.mod`; moved off 1.18 on 8 November 2026 for GO-2026-6865 (no patched 1.18 release) |
 | govulncheck | v1.8.0 | `.github/workflows/security.yml`; checked on 9 October 2026 |
 | golangci-lint | v2.14.0 | `.github/workflows/ci.yml` |
@@ -134,7 +136,8 @@ A bump is its own commit, with a test run.
 
 `scripts/wave-issues.json` is the reviewed remaining-work list: every Wave issue with
 its complexity, area, acceptance criteria and GitHub issue number, plus the points
-budget it must add up to. The application summary is generated from that source.
+budget it must add up to. Each Wave replaces it; earlier Waves are kept in
+`scripts/archive/` (the application summary describes Wave 1).
 
 `./scripts/create-issues.sh` is a dry run by default: it validates the file (pointers
 exist, titles are unique, points equal the budget) and prints totals, with no GitHub
@@ -148,7 +151,7 @@ runs the actual settings script. Both scripts default to `Soroban-CII/soroindex`
 `REPO=owner/name` overrides the target explicitly.
 
 Build local release archives with `./scripts/build-release.sh v0.1.0` after
-activating Go 1.27.4. This requires Bash, Python 3, Git and Go; it does not publish.
+activating Go 1.27.5. This requires Bash, Python 3, Git and Go; it does not publish.
 The archives include checksums, provenance and dependency license notices.
 `scripts/publish-release.sh` previews the publication sequence. Only the operator
 runs it with `--publish`, after merging and reviewing a clean `main`, configuring

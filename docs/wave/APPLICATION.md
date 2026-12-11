@@ -50,7 +50,7 @@ Go parsers inspect Wasm without executing it, SQLite stores versioned claims, an
 
 ## Planned issues
 
-Generated from [`scripts/wave-issues.json`](https://github.com/Soroban-CII/soroindex/blob/main/scripts/wave-issues.json), the list `scripts/create-issues.sh` validates. All 145 issues are open on GitHub with the `Stellar Wave` label, a `complexity:*` label that sets their points, and an `area:*` label. They total **25,000 points**: 95 high × 200, 20 medium × 150 and 30 trivial × 100. Each body has a description, why it matters, checkbox acceptance criteria, implementation guidance with file pointers, and its complexity and points.
+This section describes the first Wave backlog, archived at [`scripts/archive/wave-1-issues.json`](https://github.com/Soroban-CII/soroindex/blob/main/scripts/archive/wave-1-issues.json). The current backlog is [`scripts/wave-issues.json`](https://github.com/Soroban-CII/soroindex/blob/main/scripts/wave-issues.json), the list `scripts/create-issues.sh` validates. At submission, all 145 issues were open on GitHub with the `Stellar Wave` label, a `complexity:*` label that sets their points, and an `area:*` label. They total **25,000 points**: 95 high × 200, 20 medium × 150 and 30 trivial × 100. Each body has a description, why it matters, checkbox acceptance criteria, implementation guidance with file pointers, and its complexity and points.
 
 | Area | Issues | Trivial / medium / high | Points |
 | --- | ---: | --- | ---: |
