@@ -15,8 +15,10 @@ import collections
 import json
 import pathlib
 import re
+import urllib.parse
 import subprocess
 import tempfile
+import time
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 AREAS = {"parser", "rules", "sync", "store", "api", "cli", "reports", "docs", "tooling", "security"}
@@ -79,6 +81,20 @@ def gh(*args, capture=False):
                           stdout=subprocess.PIPE if capture else None)
 
 
+# Only `gh api` (REST) is used for mutations: `gh issue` and `gh label` go
+# through GraphQL, which some environments refuse.
+def ensure_label(repo, name, color):
+    found = subprocess.run(["gh", "api", f"repos/{repo}/labels/{urllib.parse.quote(name, safe='')}"],
+                           text=True, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+    if found.returncode != 0:
+        gh("api", "-X", "POST", f"repos/{repo}/labels", "-f", f"name={name}", "-f", f"color={color}",
+           capture=True)
+
+
+def label_args(item):
+    return [a for label in labels(item) for a in ("-f", f"labels[]={label}")]
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("--repo", default="Soroban-CII/soroindex")
@@ -117,14 +133,16 @@ def main():
     names.update({f"complexity:{c}": "FBCA04" for c in points})
     names.update({f"area:{a}": "5319E7" for a in sorted(AREAS)})
     for label, color in names.items():
-        gh("label", "create", label, "--repo", args.repo, "--color", color, "--force")
+        ensure_label(args.repo, label, color)
 
     for item in (linked if args.sync_existing else []):
         with tempfile.TemporaryDirectory(prefix="soroindex-issue-") as directory:
             path = pathlib.Path(directory) / "body.md"
             path.write_text(body(item, points, args.repo))
-            gh("issue", "edit", str(item["existing_issue"]), "--repo", args.repo, "--body-file", str(path),
-               *[a for label in labels(item) for a in ("--add-label", label)])
+            gh("api", "-X", "PATCH", f"repos/{args.repo}/issues/{item['existing_issue']}",
+               "-F", f"body=@{path}", capture=True)
+            gh("api", "-X", "POST", f"repos/{args.repo}/issues/{item['existing_issue']}/labels",
+               *label_args(item), capture=True)
     created = 0
     for item in (pending if args.create else []):
         if item["title"] in existing_titles:
@@ -133,9 +151,11 @@ def main():
         with tempfile.TemporaryDirectory(prefix="soroindex-issue-") as directory:
             path = pathlib.Path(directory) / "body.md"
             path.write_text(body(item, points, args.repo))
-            gh("issue", "create", "--repo", args.repo, "--title", item["title"], "--body-file", str(path),
-               *[a for label in labels(item) for a in ("--label", label)])
+            number = gh("api", "-X", "POST", f"repos/{args.repo}/issues", "-f", f"title={item['title']}",
+                        "-F", f"body=@{path}", *label_args(item), "--jq", ".number", capture=True).stdout.strip()
+        print(f"created #{number}: {item['title']}")
         created += 1
+        time.sleep(2)  # Stay under GitHub's secondary rate limit for content creation.
     print(f"created {created}")
 
 

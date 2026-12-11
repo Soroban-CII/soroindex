@@ -96,7 +96,7 @@ SEP-47 (contract interface discovery) and SEP-48 (contract interface specificati
 
 ## Contributing
 
-The [Wave application package](docs/wave/APPLICATION.md) separates what is built from the remaining work in [`scripts/wave-issues.json`](scripts/wave-issues.json): 145 open `Stellar Wave` issues worth 25,000 points (95 high, 20 medium, 30 trivial). Add only substantive unsolved work. Read [CONTRIBUTING.md](CONTRIBUTING.md) for setup, `make` targets and the commit rules. Security issues: [SECURITY.md](SECURITY.md). This project follows the [Contributor Covenant](CODE_OF_CONDUCT.md).
+The [Wave application package](docs/wave/APPLICATION.md) separates what is built from the remaining work in [`scripts/wave-issues.json`](scripts/wave-issues.json). The second Wave backlog has 145 `Stellar Wave` issues worth 25,000 points (95 high, 20 medium, 30 trivial): 129 new and 16 carried over from the first Wave, whose list is archived in [`scripts/archive/`](scripts/archive/). Add only substantive unsolved work. Read [CONTRIBUTING.md](CONTRIBUTING.md) for setup, `make` targets and the commit rules. Security issues: [SECURITY.md](SECURITY.md). This project follows the [Contributor Covenant](CODE_OF_CONDUCT.md).
 
 ## Maintainers
 

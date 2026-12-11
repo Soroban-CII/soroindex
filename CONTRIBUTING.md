@@ -134,7 +134,8 @@ A bump is its own commit, with a test run.
 
 `scripts/wave-issues.json` is the reviewed remaining-work list: every Wave issue with
 its complexity, area, acceptance criteria and GitHub issue number, plus the points
-budget it must add up to. The application summary is generated from that source.
+budget it must add up to. Each Wave replaces it; earlier Waves are kept in
+`scripts/archive/` (the application summary describes Wave 1).
 
 `./scripts/create-issues.sh` is a dry run by default: it validates the file (pointers
 exist, titles are unique, points equal the budget) and prints totals, with no GitHub
