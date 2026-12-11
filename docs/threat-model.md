@@ -588,7 +588,7 @@ operator.
 
 - **Attacker**: whoever reaches the running container.
 - **Impact**: escalation from the API process to the host.
-- **Mitigation**: multi-stage build on a digest-pinned `golang:1.27.4-bookworm`, shipping into a digest-pinned
+- **Mitigation**: multi-stage build on a digest-pinned `golang:1.27.5-bookworm`, shipping into a digest-pinned
   `gcr.io/distroless/static-debian13:nonroot`. The final image has no shell and no package manager, runs as UID
   65532, and the binary is static (`CGO_ENABLED=0`). The release job smoke-tests it with `docker run --rm
   --read-only`. An optional CA bundle is mounted only for the dependency download step and is never copied into
