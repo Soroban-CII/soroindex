@@ -1289,6 +1289,17 @@
   
 </li>
       
+        <li class="md-nav__item">
+  <a href="#seed-write-throughput-with-prepared-statements-issue-316" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Seed write throughput with prepared statements (issue #316)
+      
+    </span>
+  </a>
+  
+</li>
+      
     </ul>
   
 </nav>
@@ -1483,6 +1494,40 @@ pool, so it ran with the same helpers and no <code>Concurrency</code> setting.</
 one commits. At 25 ms, the serial SQLite commit of each batch, not the RPC,
 limits the speed-up. At 100 ms, the default pool is 3.4 times faster than main.</p>
 <div class="highlight"><pre><span></span><code>go<span class="w"> </span><span class="nb">test</span><span class="w"> </span>-run<span class="w"> </span><span class="s1">'^$'</span><span class="w"> </span>-bench<span class="w"> </span>BenchmarkSeedRPCLatency<span class="w"> </span>-benchtime<span class="w"> </span>3x<span class="w"> </span>./internal/ingest/
+</code></pre></div>
+<h2 id="seed-write-throughput-with-prepared-statements-issue-316">Seed write throughput with prepared statements (issue #316)<a class="headerlink" href="#seed-write-throughput-with-prepared-statements-issue-316" title="Permanent link">&para;</a></h2>
+<p><code>BenchmarkSeedThroughput</code> (<code>internal/ingest/seed_bench_test.go</code>) seeds 10,000
+contracts over 500 distinct Wasm hashes through the fake RPC with no
+artificial latency, so the cost is dominated by SQLite writes. Each batch of
+200 contracts is one transaction; without prepared statements every insert is
+parsed per row, with them once per transaction.</p>
+<p>Measured on 2026-12-20 on linux/amd64 (2 CPUs), go1.27.5, with
+<code>-benchtime 3x</code>:</p>
+<table>
+<thead>
+<tr>
+<th>Configuration</th>
+<th>Contracts/second</th>
+<th>Wasm fetched</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Before (<code>exec</code> per row)</td>
+<td>1,247</td>
+<td>500</td>
+</tr>
+<tr>
+<td>After (prepared per transaction)</td>
+<td>2,520</td>
+<td>500</td>
+</tr>
+</tbody>
+</table>
+<p>Prepared statements roughly double seed write throughput. Every write stays
+idempotent (<code>ON CONFLICT ... DO UPDATE</code>), and the fault-injection and replay
+tests still pass.</p>
+<div class="highlight"><pre><span></span><code>go<span class="w"> </span><span class="nb">test</span><span class="w"> </span>-run<span class="w"> </span><span class="s1">'^$'</span><span class="w"> </span>-bench<span class="w"> </span>BenchmarkSeedThroughput<span class="w"> </span>-benchtime<span class="o">=</span>3x<span class="w"> </span>./internal/ingest/
 </code></pre></div>
 
 

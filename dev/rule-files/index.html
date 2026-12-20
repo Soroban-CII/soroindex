@@ -938,6 +938,17 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#sep-49-upgradeable-contracts" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        SEP-49: Upgradeable Contracts
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#pr-checklist-for-a-new-rule-file" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -1364,6 +1375,17 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#sep-49-upgradeable-contracts" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        SEP-49: Upgradeable Contracts
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#pr-checklist-for-a-new-rule-file" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -1501,6 +1523,16 @@ decision to retain 0.5 are recorded in
 </tbody>
 </table>
 <p>On mainnet (7 October 2026), 34 live Wasm hashes score 8 of 10 for SEP-41. 30 of them lack exactly <code>burn</code> and <code>burn_from</code>; they are <code>partial</code>, not <code>match</code>, because SEP-41 v0.5.2 marks no function optional.</p>
+<h2 id="sep-49-upgradeable-contracts">SEP-49: Upgradeable Contracts<a class="headerlink" href="#sep-49-upgradeable-contracts" title="Permanent link">&para;</a></h2>
+<p>SEP-49 (Upgradeable Contracts) defines contract upgradeability and administration,
+not a contract interface specification. It describes how a contract can be upgraded,
+including admin key management, upgrade authority, and version tracking. Because it
+does not define contract functions (like <code>transfer</code>, <code>balance</code>, etc.) whose types
+the matcher can check, no <code>rules/sep-0049.json</code> rule file is needed or appropriate.</p>
+<p>The SEP-49 text reviewed was the version found on sep-49.org as of 7 October 2026;
+it addresses governance and upgrade mechanisms, not interface functions. The matcher
+therefore cannot (and should not) attempt to check SEP-49 by type, consistent with
+the project's design of only checking SEPs that define concrete interface functions.</p>
 <h2 id="pr-checklist-for-a-new-rule-file">PR checklist for a new rule file<a class="headerlink" href="#pr-checklist-for-a-new-rule-file" title="Permanent link">&para;</a></h2>
 <ul>
 <li>[ ] Fetched the SEP's current text and listed the commit you read.</li>
