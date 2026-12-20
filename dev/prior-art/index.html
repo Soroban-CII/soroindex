@@ -357,6 +357,33 @@
   
   
     <li class="md-nav__item">
+      <a href="../cookbook/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Cookbook
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
       <a href="../api_deprecation/" class="md-nav__link">
         
   
@@ -478,10 +505,10 @@
       
         
         
-        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_8" >
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_9" >
         
           
-          <label class="md-nav__link" for="__nav_8" id="__nav_8_label" tabindex="">
+          <label class="md-nav__link" for="__nav_9" id="__nav_9_label" tabindex="">
             
   
   
@@ -499,8 +526,8 @@
             <span class="md-nav__icon md-icon"></span>
           </label>
         
-        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_8_label" aria-expanded="false">
-          <label class="md-nav__title" for="__nav_8">
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_9_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_9">
             <span class="md-nav__icon md-icon"></span>
             
   
@@ -782,6 +809,33 @@
     
   
     HTTP API
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../schemas/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Response schemas
   
 
     
@@ -1247,10 +1301,10 @@
       
         
         
-        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_22" >
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_24" >
         
           
-          <label class="md-nav__link" for="__nav_22" id="__nav_22_label" tabindex="">
+          <label class="md-nav__link" for="__nav_24" id="__nav_24_label" tabindex="">
             
   
   
@@ -1268,8 +1322,8 @@
             <span class="md-nav__icon md-icon"></span>
           </label>
         
-        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_22_label" aria-expanded="false">
-          <label class="md-nav__title" for="__nav_22">
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_24_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_24">
             <span class="md-nav__icon md-icon"></span>
             
   
@@ -1608,13 +1662,16 @@ collection, not declared or inferred SEP support.</p>
 <p>Version 16.1.0, released 2026-09-03. Parses <code>sep</code> meta from <strong>one Wasm</strong>: it
 splits on <code>,</code>, strips whitespace, deduplicates in first-seen order and skips
 invalid tokens (or raises when <code>strict=True</code>).</p>
-<p><strong>Difference:</strong> a per-contract library. Two behaviours differ from this
-project's §5.2 rules, and both are noted for the parser vectors:</p>
+<p><strong>Difference:</strong> a per-contract library. Three behaviours differ from this
+project's §5.2 rules, and all three are noted for the parser vectors:</p>
 <ul>
 <li><code>"041"</code> is accepted as 41 with no anomaly recorded. Here, lenient mode
   accepts it and records <code>leading_zero</code>, and strict mode drops it.</li>
 <li><code>str.isdecimal()</code> accepts non-ASCII decimal digits, so <code>"٤١"</code>
   (Arabic-Indic digits) parses as 41. Here it is <code>non_numeric</code>.</li>
+<li><code>str.strip()</code> removes Unicode whitespace, so <code>"41"</code> with a no-break
+  space around it parses as 41. Here only ASCII whitespace is trimmed, and
+  the token is <code>non_numeric</code>.</li>
 </ul>
 <h2 id="other-relevant-work-found">Other relevant work found<a class="headerlink" href="#other-relevant-work-found" title="Permanent link">&para;</a></h2>
 <table>

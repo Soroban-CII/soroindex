@@ -357,6 +357,33 @@
   
   
     <li class="md-nav__item">
+      <a href="../cookbook/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Cookbook
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
       <a href="../api_deprecation/" class="md-nav__link">
         
   
@@ -478,10 +505,10 @@
       
         
         
-        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_8" >
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_9" >
         
           
-          <label class="md-nav__link" for="__nav_8" id="__nav_8_label" tabindex="">
+          <label class="md-nav__link" for="__nav_9" id="__nav_9_label" tabindex="">
             
   
   
@@ -499,8 +526,8 @@
             <span class="md-nav__icon md-icon"></span>
           </label>
         
-        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_8_label" aria-expanded="false">
-          <label class="md-nav__title" for="__nav_8">
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_9_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_9">
             <span class="md-nav__icon md-icon"></span>
             
   
@@ -1074,6 +1101,33 @@
   
   
     <li class="md-nav__item">
+      <a href="../schemas/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Response schemas
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
       <a href="../contract-authors/" class="md-nav__link">
         
   
@@ -1357,10 +1411,10 @@
       
         
         
-        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_22" >
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_24" >
         
           
-          <label class="md-nav__link" for="__nav_22" id="__nav_22_label" tabindex="">
+          <label class="md-nav__link" for="__nav_24" id="__nav_24_label" tabindex="">
             
   
   
@@ -1378,8 +1432,8 @@
             <span class="md-nav__icon md-icon"></span>
           </label>
         
-        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_22_label" aria-expanded="false">
-          <label class="md-nav__title" for="__nav_22">
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_24_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_24">
             <span class="md-nav__icon md-icon"></span>
             
   
@@ -1726,6 +1780,9 @@
 
 <h1 id="cli-reference">CLI reference<a class="headerlink" href="#cli-reference" title="Permanent link">&para;</a></h1>
 <p>The binary is <code>sep47idx</code>. Historical outputs below were captured on 7 October 2026. Command captures were refreshed from a Linux build on 9 October 2026 (Go 1.27.2). The <code>maintenance</code> captures come from a darwin/arm64 build on 20 November 2026 (Go 1.27.4). The <code>inspect</code> captures come from a darwin/arm64 build on 21 November 2026 (Go 1.27.4). The <code>doctor</code> and <code>export</code> captures come from a linux/amd64 build on 24 November 2026 (Go 1.27.3). The <code>diff</code> captures come from a linux/amd64 build on 25 November 2026 (Go 1.27.4). The help output was captured from a linux/amd64 build on 29 November 2026 (Go 1.27.4).</p>
+<p>Section-1 man pages for every command are generated from the same built-in
+flag definitions with <code>make man</code>. Release archives include them under
+<code>man/man1/</code>.</p>
 <p>Every flag also has an environment variable: <code>SEP47IDX_</code> plus the flag name in capitals, dashes as underscores (<code>--rpc-url</code> is <code>SEP47IDX_RPC_URL</code>). A flag on the command line overrides the variable. Exit codes: <code>0</code> ok, <code>1</code> error, <code>2</code> not found.</p>
 <div class="highlight"><pre><span></span><code>$ ./sep47idx help
 usage: sep47idx &lt;command&gt; [flags]
@@ -2453,6 +2510,10 @@ the last <code>sync</code> ran with, read from <code>sync_state</code>, with the
 <code>Limits: not recorded</code> rather than the binary's current defaults, because
 nothing in that database says what its data was parsed with. The HTTP
 <code>GET /v1/stats</code> body is a fixed surface and does not carry them.</p>
+<p>The CLI also reports <code>queued_wasm_fetches</code> and <code>oldest_queued_wasm_ledger</code> in
+JSON, and prints both in text output. The lowest ledger is <code>null</code> when the queue
+is empty or any queued entry has no recorded ledger; seeded fetch failures
+also have no originating ledger. <code>/v1/stats</code> returns the same fields.</p>
 <div class="highlight"><pre><span></span><code>$ /workspace/scratch/stage-g/sep47idx stats --db /workspace/scratch/stage-g/testnet.db
 testnet: last indexed ledger 5097816; 200 stored contracts, 9 archived
 Live: 185 Wasm, 0 Wasm references (0 unresolved), 6 SAC (protocol)
