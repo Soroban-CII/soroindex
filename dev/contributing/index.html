@@ -1613,6 +1613,13 @@ enforces the lag and memory thresholds (<code>SEP47IDX_SOAK_ENFORCE</code>); the
 run reports them and keeps its original pass/fail conditions. MAINTAINING.md
 explains the thresholds, the artifacts and what the segmentation cannot
 prove.</p>
+<p>The nightly <code>integration</code> workflow also runs <code>make kill-resume</code>, which
+carries the <code>killresume</code> build tag because it takes minutes, not seconds. It
+builds <code>sep47idx</code> and <code>scripts/fakerpc</code>, SIGKILLs <code>sync</code> at 50 or more random
+moments, restarts it until it finishes, and compares each database with an
+uninterrupted run, table by table. The test logs its seed first; replay a
+failure with <code>go test -tags killresume -run TestSyncSurvivesSIGKILL
+./cmd/sep47idx -args -kill-seed=&lt;seed&gt;</code>.</p>
 <h2 id="rules-for-code">Rules for code<a class="headerlink" href="#rules-for-code" title="Permanent link">&para;</a></h2>
 <ul>
 <li>Treat Wasm and XDR from the network as hostile. Check every length against the bytes remaining and a limit before allocating.</li>
@@ -1735,7 +1742,12 @@ A bump is its own commit, with a test run.</p>
 <tr>
 <td>stellar-cli (fixtures only)</td>
 <td>28.0.0</td>
-<td><code>scripts/build-fixtures.sh</code></td>
+<td><code>scripts/build-fixtures.sh</code>, <code>testdata/contracts/Dockerfile</code> (SHA-256 checked)</td>
+</tr>
+<tr>
+<td>Fixture build image</td>
+<td><code>rust:1.98.1-slim-bookworm@sha256:ff521445a372125ed4f76e1453a1f8098f2d05332d1601d30db1c1f62757e730</code>, plus Go 1.27.5 (SHA-256 checked); added 20 December 2026</td>
+<td><code>testdata/contracts/Dockerfile</code></td>
 </tr>
 </tbody>
 </table>

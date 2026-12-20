@@ -896,6 +896,23 @@
     </span>
   </a>
   
+    <nav class="md-nav" aria-label="Format">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#events" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Events
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
 </li>
       
         <li class="md-nav__item">
@@ -1305,6 +1322,23 @@
     </span>
   </a>
   
+    <nav class="md-nav" aria-label="Format">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#events" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Events
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
 </li>
       
         <li class="md-nav__item">
@@ -1386,6 +1420,18 @@
 <li>
 <p>The first type at each position is the type the SEP text names. Later types are accepted for compatibility with earlier versions of the SEP.</p>
 </li>
+</ul>
+<h3 id="events">Events<a class="headerlink" href="#events" title="Permanent link">&para;</a></h3>
+<p>A rule file can also list the events its SEP specifies, in an optional <code>events</code> array. <code>rules/sep-0050.json</code> (SEP-50 v0.2.0) has six; two of them:</p>
+<div class="highlight"><pre><span></span><code><span class="nt">"events"</span><span class="p">:</span><span class="w"> </span><span class="p">[</span>
+<span class="w">  </span><span class="p">{</span><span class="nt">"name"</span><span class="p">:</span><span class="w"> </span><span class="s2">"transfer"</span><span class="p">,</span><span class="w"> </span><span class="nt">"topics"</span><span class="p">:</span><span class="w"> </span><span class="p">[[</span><span class="s2">"Address"</span><span class="p">],[</span><span class="s2">"Address"</span><span class="p">]],</span><span class="w"> </span><span class="nt">"data"</span><span class="p">:</span><span class="w"> </span><span class="p">[[</span><span class="s2">"u32"</span><span class="p">,</span><span class="s2">"u64"</span><span class="p">,</span><span class="s2">"u128"</span><span class="p">,</span><span class="s2">"u256"</span><span class="p">]],</span><span class="w"> </span><span class="nt">"data_format"</span><span class="p">:</span><span class="w"> </span><span class="s2">"single-value"</span><span class="p">},</span>
+<span class="w">  </span><span class="p">{</span><span class="nt">"name"</span><span class="p">:</span><span class="w"> </span><span class="s2">"approve"</span><span class="p">,</span><span class="w">  </span><span class="nt">"topics"</span><span class="p">:</span><span class="w"> </span><span class="p">[[</span><span class="s2">"Address"</span><span class="p">],[</span><span class="s2">"u32"</span><span class="p">,</span><span class="s2">"u64"</span><span class="p">,</span><span class="s2">"u128"</span><span class="p">,</span><span class="s2">"u256"</span><span class="p">]],</span><span class="w"> </span><span class="nt">"data"</span><span class="p">:</span><span class="w"> </span><span class="p">[[</span><span class="s2">"Address"</span><span class="p">],[</span><span class="s2">"u32"</span><span class="p">]],</span><span class="w"> </span><span class="nt">"data_format"</span><span class="p">:</span><span class="w"> </span><span class="s2">"map"</span><span class="p">}</span>
+<span class="p">]</span>
+</code></pre></div>
+<ul>
+<li><code>name</code> is the event's prefix topic. <code>topics</code> lists the types of the topics after it, and <code>data</code> the types of the data values, in the order the SEP gives them; each position lists the accepted types, as <code>inputs</code> does.</li>
+<li><code>data_format</code> is optional: <code>single-value</code>, <code>vec</code> or <code>map</code>, the layout <code>contractspecv0</code> records for the event. Set it when the SEP fixes the layout (a <code>#[contractevent]</code> struct in the SEP text is a map unless it says otherwise). An event with the right types in another layout is mismatched with reason <code>data_format</code>, because a reader that looks values up by key finds nothing in a vec. Leave it out when the SEP does not say; then only the types are compared.</li>
+<li>Quote each event from the SEP's Events section and say so in <code>source</code>. Event matching is reported apart from functions and does not change the function <code>status</code>.</li>
 </ul>
 <p><a href="https://github.com/Soroban-CII/soroindex/blob/main/rules/schema.json"><code>rules/schema.json</code></a> validates every rule file; CI runs it (<code>make rules-check</code>).</p>
 <h2 id="historical-versions-and-matched_version">Historical versions and <code>matched_version</code><a class="headerlink" href="#historical-versions-and-matched_version" title="Permanent link">&para;</a></h2>
