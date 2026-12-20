@@ -1245,6 +1245,17 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#reproducing-sync-failures" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Reproducing sync failures
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#error-catalog" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -1409,6 +1420,7 @@
 - Backfill using a full archival RPC node, or
 - Start a new database with <code>--start-ledger</code> at or after the oldest retained ledger</p>
 <p><strong>Check:</strong> Run <code>sep47idx stats --network testnet</code> and verify <code>lag</code> is small (under 100 ledgers). If lag is large, you have a retention gap.</p>
+<p><strong>Reproduce:</strong> <a href="https://github.com/Soroban-CII/soroindex/blob/main/scripts/fakerpc/scenarios/retention-moved.json"><code>retention-moved.json</code></a>, below.</p>
 <hr />
 <h3 id="network-mismatch">Network mismatch<a class="headerlink" href="#network-mismatch" title="Permanent link">&para;</a></h3>
 <p><strong>Message:</strong> <code>database network passphrase does not match</code></p>
@@ -1435,6 +1447,7 @@ sep47idx<span class="w"> </span>sync:<span class="w"> </span>database<span class
 sep47idx<span class="w"> </span>sync:<span class="w"> </span>RPC<span class="w"> </span>http://127.0.0.1:18545<span class="w"> </span>serves<span class="w"> </span><span class="s2">"Test SDF Network ; September 2015"</span>,<span class="w"> </span>not<span class="w"> </span>mainnet
 </code></pre></div>
 <p><strong>Fix:</strong> Point <code>SEP47IDX_RPC_URL</code> (or <code>--rpc-url</code>) at an RPC for the same network as <code>--network</code> and <code>--db</code>.</p>
+<p><strong>Reproduce:</strong> <a href="https://github.com/Soroban-CII/soroindex/blob/main/scripts/fakerpc/scenarios/wrong-passphrase.json"><code>wrong-passphrase.json</code></a>, below.</p>
 <hr />
 <h3 id="rate-limiting">Rate limiting<a class="headerlink" href="#rate-limiting" title="Permanent link">&para;</a></h3>
 <p><strong>Message:</strong> <code>request limit exceeded</code> (HTTP 429)</p>
@@ -1445,6 +1458,93 @@ sep47idx<span class="w"> </span>sync:<span class="w"> </span>RPC<span class="w">
 <p><strong>Message:</strong> <code>ledger metadata uses XDR this build cannot decode</code></p>
 <p><strong>Cause:</strong> The network moved to a protocol whose ledger metadata the pinned <code>go-stellar-sdk</code> cannot decode. Sync stops before writing the batch. The error names the ledger, the protocol and the SDK version.</p>
 <p><strong>Fix:</strong> Update <code>github.com/stellar/go-stellar-sdk</code> to a version that supports the network's protocol. Check the go-stellar-sdk CHANGES for protocol version requirements.</p>
+<p><strong>Reproduce:</strong> <a href="https://github.com/Soroban-CII/soroindex/blob/main/scripts/fakerpc/scenarios/protocol-undecodable.json"><code>protocol-undecodable.json</code></a>, below.</p>
+<hr />
+<h2 id="reproducing-sync-failures">Reproducing sync failures<a class="headerlink" href="#reproducing-sync-failures" title="Permanent link">&para;</a></h2>
+<p><a href="https://github.com/Soroban-CII/soroindex/blob/main/scripts/fakerpc"><code>scripts/fakerpc</code></a> serves a scripted RPC node, and each file in <a href="https://github.com/Soroban-CII/soroindex/blob/main/scripts/fakerpc/scenarios"><code>scripts/fakerpc/scenarios</code></a> scripts one failure by method and call count. The <a href="https://github.com/Soroban-CII/soroindex/blob/main/scripts/fakerpc/README.md">scenario format</a> is documented next to them. <code>TestSyncScenarios</code> runs <code>sync</code> against every scenario over real HTTP and checks the exit status, the <code>--json</code> error code and what was left in the database, so the examples below stay true.</p>
+<p>To reproduce one, start the fake with a scenario and run the command it prints:</p>
+<div class="highlight"><pre><span></span><code>$<span class="w"> </span>go<span class="w"> </span>run<span class="w"> </span>./scripts/fakerpc<span class="w"> </span>-addr<span class="w"> </span><span class="m">127</span>.0.0.1:18545<span class="w"> </span>-scenario<span class="w"> </span>scripts/fakerpc/scenarios/retention-moved.json
+$<span class="w"> </span>sep47idx<span class="w"> </span>sync<span class="w"> </span>--network<span class="w"> </span>testnet<span class="w"> </span>--db<span class="w"> </span>retention-moved.db<span class="w"> </span>--rpc-url<span class="w"> </span>http://127.0.0.1:18545<span class="w"> </span>--start-ledger<span class="w"> </span><span class="m">1</span>
+</code></pre></div>
+<p>The output below was captured on 20 December 2026 from a darwin/arm64 build, one fake per scenario. Port numbers differ per run.</p>
+<table>
+<thead>
+<tr>
+<th>Scenario</th>
+<th>What the node does</th>
+<th>What sync does</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><a href="https://github.com/Soroban-CII/soroindex/blob/main/scripts/fakerpc/scenarios/rate-limited.json"><code>rate-limited.json</code></a></td>
+<td><code>getLedgers</code> answers 429 with <code>Retry-After: 1</code>, twice</td>
+<td>waits 1s before each retry, finishes, exit 0</td>
+</tr>
+<tr>
+<td><a href="https://github.com/Soroban-CII/soroindex/blob/main/scripts/fakerpc/scenarios/server-errors.json"><code>server-errors.json</code></a></td>
+<td><code>getLatestLedger</code> answers 503, 503, 502</td>
+<td>retries with jittered backoff, finishes, exit 0</td>
+</tr>
+<tr>
+<td><a href="https://github.com/Soroban-CII/soroindex/blob/main/scripts/fakerpc/scenarios/server-errors-exhausted.json"><code>server-errors-exhausted.json</code></a></td>
+<td><code>getNetwork</code> answers 503 on every call</td>
+<td>stops after six attempts, exit 1, <code>rpc_unavailable</code>, no database created</td>
+</tr>
+<tr>
+<td><a href="https://github.com/Soroban-CII/soroindex/blob/main/scripts/fakerpc/scenarios/timeouts.json"><code>timeouts.json</code></a></td>
+<td>two <code>getLedgers</code> responses take 5s, with <code>--rpc-timeout 250ms</code></td>
+<td>each attempt times out and is retried, exit 0</td>
+</tr>
+<tr>
+<td><a href="https://github.com/Soroban-CII/soroindex/blob/main/scripts/fakerpc/scenarios/retention-moved.json"><code>retention-moved.json</code></a></td>
+<td>prunes ledgers below 300 after sync commits 1..200</td>
+<td>keeps 1..200, will not skip 201..299, exit 1, <code>retention_gap</code></td>
+</tr>
+<tr>
+<td><a href="https://github.com/Soroban-CII/soroindex/blob/main/scripts/fakerpc/scenarios/protocol-upgrade.json"><code>protocol-upgrade.json</code></a></td>
+<td>upgrades from protocol 22 to 23 at ledger 6</td>
+<td>logs the change, records <code>last_protocol</code> 23, exit 0</td>
+</tr>
+<tr>
+<td><a href="https://github.com/Soroban-CII/soroindex/blob/main/scripts/fakerpc/scenarios/protocol-undecodable.json"><code>protocol-undecodable.json</code></a></td>
+<td>upgrades to protocol 99 at ledger 201, with metadata the pinned SDK cannot decode</td>
+<td>keeps 1..200, writes nothing of the next batch, exit 1</td>
+</tr>
+<tr>
+<td><a href="https://github.com/Soroban-CII/soroindex/blob/main/scripts/fakerpc/scenarios/wrong-passphrase.json"><code>wrong-passphrase.json</code></a></td>
+<td>serves mainnet</td>
+<td>stops before opening the database, exit 1, <code>network_mismatch</code></td>
+</tr>
+<tr>
+<td><a href="https://github.com/Soroban-CII/soroindex/blob/main/scripts/fakerpc/scenarios/rpc-error.json"><code>rpc-error.json</code></a></td>
+<td>answers the batch fetch with JSON-RPC error -32603</td>
+<td>does not retry it, writes no ledger, exit 1, <code>internal</code></td>
+</tr>
+</tbody>
+</table>
+<p>The retries show in the JSON log on stderr. From <code>rate-limited.json</code>, the wait is the server's <code>Retry-After</code> (in nanoseconds):</p>
+<div class="highlight"><pre><span></span><code>"msg":"rpc retry","method":"getLedgers","attempt":1,"wait":1000000000,"err":"rpc http error: status 429"
+"msg":"rpc retry","method":"getLedgers","attempt":2,"wait":1000000000,"err":"rpc http error: status 429"
+</code></pre></div>
+<p>From <code>timeouts.json</code>:</p>
+<div class="highlight"><pre><span></span><code>"msg":"rpc retry","method":"getLedgers","attempt":1,"wait":143716797,"err":"Post \"http://127.0.0.1:18553\": context deadline exceeded"
+</code></pre></div>
+<p>From <code>protocol-upgrade.json</code>:</p>
+<div class="highlight"><pre><span></span><code>"msg":"protocol change","ledger":6,"from_protocol":22,"to_protocol":23
+</code></pre></div>
+<p>The final lines of the failing scenarios:</p>
+<div class="highlight"><pre><span></span><code># server-errors-exhausted.json
+sep47idx sync: getNetwork: getNetwork: rpc http error: status 503
+# retention-moved.json
+sep47idx sync: resume point is outside RPC retention; seed or backfill the index: last 200, oldest 300
+# protocol-undecodable.json
+sep47idx sync: ledger metadata uses XDR this build cannot decode: ledger 201, protocol 99: upgrade github.com/stellar/go-stellar-sdk (pinned v0.8.0) to a version that supports protocol 99: union LedgerCloseMeta has invalid V (int32) switch value '99'
+# wrong-passphrase.json
+sep47idx sync: RPC http://127.0.0.1:18554 serves "Public Global Stellar Network ; September 2015", not testnet
+# rpc-error.json
+sep47idx sync: getLedgers from 1: getLedgers: rpc error -32603: scripted internal error
+</code></pre></div>
 <hr />
 <h2 id="error-catalog">Error catalog<a class="headerlink" href="#error-catalog" title="Permanent link">&para;</a></h2>
 <p>Every CLI failure has a stable code. The <a href="../errors/">CLI error catalog</a> is generated from <code>internal/clierr</code>, so it always matches the binary: it lists each code, its exit status and the sentinel error it maps from. The HTTP API uses the codes <code>not_found</code>, <code>bad_request</code>, <code>rate_limited</code> and <code>internal</code>, in <code>{"error":{"code":"...","message":"..."}}</code>.</p>

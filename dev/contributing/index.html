@@ -1256,7 +1256,7 @@ make<span class="w"> </span><span class="nb">test</span>
 </tr>
 <tr>
 <td><code>make rules-check</code></td>
-<td>Validates <code>rules/sep-*.json</code> against <code>rules/schema.json</code></td>
+<td>Validates <code>rules/sep-*.json</code> and <code>rules/history/*.json</code> against <code>rules/schema.json</code> with check-jsonschema (needs pipx). <code>go test ./internal/match</code> runs the same validation in Go (<code>TestRuleFilesMatchSchema</code>), so <code>make test</code> catches a broken rule file without Python</td>
 <td><code>lint</code></td>
 </tr>
 <tr>
@@ -1308,6 +1308,11 @@ make<span class="w"> </span><span class="nb">test</span>
 <td><code>python3 scripts/check_tutorial.py</code></td>
 <td>Reruns the offline steps of <code>docs/tutorial_sep41.md</code> against <code>scripts/tutorialrpc</code> and fails on any changed output; <code>--update</code> rewrites them</td>
 <td><code>docs</code> workflow (<code>tutorial</code>)</td>
+</tr>
+<tr>
+<td><code>make api-reference</code></td>
+<td>Regenerates the reference section of <code>docs/api.md</code> from <code>docs/openapi.yaml</code>; <code>TestReferenceIsCurrent</code> fails when it is stale</td>
+<td><code>test</code></td>
 </tr>
 <tr>
 <td><code>make data-dictionary</code></td>
