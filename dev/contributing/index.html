@@ -1218,7 +1218,7 @@
 <h1 id="contributing">Contributing<a class="headerlink" href="#contributing" title="Permanent link">&para;</a></h1>
 <p>Thanks for helping. This page covers setup, the checks your change must pass, how commits are written, and how Stellar Wave issues work.</p>
 <h2 id="setup">Setup<a class="headerlink" href="#setup" title="Permanent link">&para;</a></h2>
-<p>You need Go 1.27.4. <code>go.mod</code> pins it with <code>toolchain go1.27.4</code>, so an older supported Go can download it automatically. Nothing else is needed for normal work: no CGO, no Rust, no database server.</p>
+<p>You need Go 1.27.5. <code>go.mod</code> pins it with <code>toolchain go1.27.5</code>, so an older supported Go can download it automatically. Nothing else is needed for normal work: no CGO, no Rust, no database server.</p>
 <p><a href="https://github.com/Soroban-CII/soroindex/blob/main/docs/architecture.md">Architecture diagrams</a>
 show the RPC-to-index data flow, batch transaction boundary and CAP-85
 executable-reference fan-out.</p>
@@ -1397,7 +1397,11 @@ prove.</p>
 <p>Baseline checked on 7 October 2026. Go was refreshed on 26 October 2026 to
 1.27.3 after the release scan found GO-2026-6809 in 1.27.2, and on 16 November 2026
 to 1.27.4 after the security workflow found GO-2026-6859 (net/http MaxBytesReader
-header race) in 1.27.3. The Docker image index digest was verified each time. The language floor is unchanged.
+header race) in 1.27.3, and on 19 December 2026 to 1.27.5 after the security workflow found
+five standard-library advisories in 1.27.4, including GO-2026-7038 (excessive
+memory consumption from unused JSON errors in <code>encoding/json</code>) and GO-2026-7037
+(excessive allocations in media type parsing in <code>net/http</code>).
+The Docker image index digest was verified each time. The language floor is unchanged.
 A bump is its own commit, with a test run.</p>
 <table>
 <thead>
@@ -1410,7 +1414,7 @@ A bump is its own commit, with a test run.</p>
 <tbody>
 <tr>
 <td>Go toolchain (build)</td>
-<td>go1.27.4 (GO-2026-6859 fixed; bumped 16 November 2026)</td>
+<td>go1.27.5 (GO-2026-7037/7038 and three more fixed; bumped 19 December 2026)</td>
 <td><code>go.mod</code> <code>toolchain</code>, <code>ci.yml</code>, <code>Dockerfile</code></td>
 </tr>
 <tr>
@@ -1489,7 +1493,7 @@ bypass the fixed API/schema review.</p>
 runs the actual settings script. Both scripts default to <code>Soroban-CII/soroindex</code>;
 <code>REPO=owner/name</code> overrides the target explicitly.</p>
 <p>Build local release archives with <code>./scripts/build-release.sh v0.1.0</code> after
-activating Go 1.27.4. This requires Bash, Python 3, Git and Go; it does not publish.
+activating Go 1.27.5. This requires Bash, Python 3, Git and Go; it does not publish.
 The archives include checksums, provenance and dependency license notices.
 <code>scripts/publish-release.sh</code> previews the publication sequence. Only the operator
 runs it with <code>--publish</code>, after merging and reviewing a clean <code>main</code>, configuring
