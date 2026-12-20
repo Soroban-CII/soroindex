@@ -121,6 +121,34 @@
          <lastmod>2026-12-20</lastmod>
     </url>
     <url>
+         <loc>https://soroban-cii.github.io/soroindex/dev/decisions/</loc>
+         <lastmod>2026-12-20</lastmod>
+    </url>
+    <url>
+         <loc>https://soroban-cii.github.io/soroindex/dev/decisions/cap-85-references/</loc>
+         <lastmod>2026-12-20</lastmod>
+    </url>
+    <url>
+         <loc>https://soroban-cii.github.io/soroindex/dev/decisions/interface-matching/</loc>
+         <lastmod>2026-12-20</lastmod>
+    </url>
+    <url>
+         <loc>https://soroban-cii.github.io/soroindex/dev/decisions/no-wasm-execution/</loc>
+         <lastmod>2026-12-20</lastmod>
+    </url>
+    <url>
+         <loc>https://soroban-cii.github.io/soroindex/dev/decisions/sep47-parsing/</loc>
+         <lastmod>2026-12-20</lastmod>
+    </url>
+    <url>
+         <loc>https://soroban-cii.github.io/soroindex/dev/decisions/sqlite-per-network/</loc>
+         <lastmod>2026-12-20</lastmod>
+    </url>
+    <url>
+         <loc>https://soroban-cii.github.io/soroindex/dev/decisions/trust-tiers/</loc>
+         <lastmod>2026-12-20</lastmod>
+    </url>
+    <url>
          <loc>https://soroban-cii.github.io/soroindex/dev/wave/APPLICATION/</loc>
          <lastmod>2026-12-20</lastmod>
     </url>
