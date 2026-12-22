@@ -1124,6 +1124,17 @@
   
 </li>
         
+          <li class="md-nav__item">
+  <a href="#read-only-database-access" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Read-only database access
+      
+    </span>
+  </a>
+  
+</li>
+        
       </ul>
     </nav>
   
@@ -1137,6 +1148,23 @@
       
     </span>
   </a>
+  
+    <nav class="md-nav" aria-label="Request logs and metrics">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#rate-limits-per-network" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Rate limits per network
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
   
 </li>
       
@@ -1740,6 +1768,17 @@
   
 </li>
         
+          <li class="md-nav__item">
+  <a href="#read-only-database-access" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Read-only database access
+      
+    </span>
+  </a>
+  
+</li>
+        
       </ul>
     </nav>
   
@@ -1753,6 +1792,23 @@
       
     </span>
   </a>
+  
+    <nav class="md-nav" aria-label="Request logs and metrics">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#rate-limits-per-network" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Rate limits per network
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
   
 </li>
       
@@ -2220,10 +2276,12 @@ from <code>last_ledger</code> instead of re-reading the seed file.</p>
 <span class="na">Restart</span><span class="o">=</span><span class="s">on-failure</span>
 <span class="na">RestartSec</span><span class="o">=</span><span class="s">5</span>
 
+<span class="c1"># serve needs no write access: ProtectSystem=strict leaves the data</span>
+<span class="c1"># directory read-only. It reads the -wal and -shm files sync keeps there</span>
+<span class="c1"># (see "Read-only database access" below), and --wait-for-db covers the</span>
+<span class="c1"># window before sync has opened the database.</span>
 <span class="na">ProtectSystem</span><span class="o">=</span><span class="s">strict</span>
-<span class="c1"># serve opens the database read-only, but SQLite's WAL mode still needs to</span>
-<span class="c1"># update the -shm file next to it, so the directory stays writable.</span>
-<span class="na">ReadWritePaths</span><span class="o">=</span><span class="s">/var/lib/sep47idx</span>
+<span class="na">ReadOnlyPaths</span><span class="o">=</span><span class="s">/var/lib/sep47idx</span>
 <span class="na">ProtectHome</span><span class="o">=</span><span class="s">true</span>
 <span class="na">PrivateTmp</span><span class="o">=</span><span class="s">true</span>
 <span class="na">NoNewPrivileges</span><span class="o">=</span><span class="s">true</span>
@@ -2237,29 +2295,83 @@ from <code>last_ledger</code> instead of re-reading the seed file.</p>
 <p><code>serve</code> binds to <code>127.0.0.1</code> here. Put a reverse proxy in front of it to
 publish the API. Every flag can be moved into an <code>Environment=</code> line using
 its <code>SEP47IDX_</code> variable instead.</p>
+<h3 id="read-only-database-access">Read-only database access<a class="headerlink" href="#read-only-database-access" title="Permanent link">&para;</a></h3>
+<p><code>serve</code> opens the database with SQLite's <code>mode=ro</code> and needs no write access
+to the database file, its <code>-wal</code> and <code>-shm</code> files, or their directory. This
+holds for the read-only volume in <code>compose.yaml</code> and for <code>ReadOnlyPaths=</code> in
+the unit above.</p>
+<p>SQLite readers in WAL mode normally write the <code>-shm</code> index. A reader that
+cannot (SQLite 3.22 or later, which the <code>modernc.org/sqlite</code> driver bundles)
+opens <code>-shm</code> read-only and rebuilds a private index from the <code>-wal</code> file on
+each read. It still sees every batch sync commits, before and after a
+checkpoint copies them into the database file.</p>
+<p>There is one condition: the <code>-wal</code> and <code>-shm</code> files must exist. They exist
+while sync has the database open. When the last writer closes cleanly,
+SQLite checkpoints and deletes them. A reader opened after that, with no way
+to create them, fails with <code>ErrReadOnlyNoWAL</code> until sync opens the database
+again. An already running <code>serve</code> is not affected, because its open
+connection keeps the writer from deleting the files. With <code>--wait-for-db</code>,
+<code>serve</code> retries this error for the given duration rather than exiting. So
+run sync continuously (<code>--follow</code>) next to a read-only <code>serve</code>, as both
+<code>compose.yaml</code> and the units above do. Alternatively, give <code>serve</code> write
+access to the directory so it can create the files itself.</p>
+<p><code>internal/store/readonly_mount_test.go</code> and
+<code>internal/store/readonly_mount_unix_test.go</code> reproduce both cases as a
+non-root user against a read-only directory:</p>
+<div class="highlight"><pre><span></span><code>$ go test ./internal/store -run 'TestReadOnlyOpen' -count=1 -v
+</code></pre></div>
 <h2 id="request-logs-and-metrics">Request logs and metrics<a class="headerlink" href="#request-logs-and-metrics" title="Permanent link">&para;</a></h2>
 <p><code>serve</code> gives every request an <code>X-Request-ID</code> response header (a random value;
 a client-supplied header is ignored) and writes one JSON access line to stderr
-with the request ID, method, route pattern, status and duration. The line never
-contains the query string (cursors can appear there) or a request body. Requests
-rejected before routing (unknown network, rate limit, wrong method) log the route
-<code>unmatched</code>.</p>
-<p><code>--metrics</code> (off by default) serves request counts by route and status, and a
-latency histogram per route with fixed buckets (5 ms to 10 s), at <code>/metrics</code> in
-Prometheus text format. Routes are patterns such as <code>GET /v1/contracts/{id}</code>, so
-the label set stays bounded. <code>/metrics</code> is not rate limited and has no
-authentication: bind it to a private address or keep it behind your proxy.</p>
-<p>Captured from the fixture server in the test suite, not from a testnet run:</p>
-<div class="highlight"><pre><span></span><code>{"level":"INFO","msg":"request","request_id":"8a6083e7092426c5","method":"GET","route":"GET /v1/stats","status":200,"duration_ms":1.411}
+with the request ID, method, route pattern, network, status and duration. The
+line never contains the query string (cursors can appear there) or a request
+body. Requests rejected before routing (unknown network, rate limit, wrong
+method) log the route <code>unmatched</code>. Requests answered before a network was
+chosen (a missing or unknown <code>network</code>, a preflight, a wrong method) log the
+network <code>none</code>.</p>
+<p><code>--metrics</code> (off by default) serves request counts by route, network and
+status, and a latency histogram per route and network with fixed buckets
+(5 ms to 10 s), at <code>/metrics</code> in Prometheus text format. Routes are patterns
+such as <code>GET /v1/contracts/{id}</code>, and <code>network</code> is a served network's name or
+<code>none</code>, never text a client sent, so the label set stays bounded. With
+multi-network serve, one dashboard per network is a <code>network="mainnet"</code>
+selector. <code>/metrics</code> is not rate limited and has no authentication: bind it
+to a private address or keep it behind your proxy.</p>
+<h3 id="rate-limits-per-network">Rate limits per network<a class="headerlink" href="#rate-limits-per-network" title="Permanent link">&para;</a></h3>
+<p><code>--rate-limit</code> sets requests per minute per peer IP for every network a
+<code>serve</code> process answers. <code>--network-rate-limit mainnet=60,testnet=600</code>
+overrides it for the networks it names; a served network it does not name
+keeps <code>--rate-limit</code>, and <code>0</code> turns limiting off for that network. Each
+network keeps its own per-IP window, so a client using its testnet budget
+does not spend its mainnet one. The <code>RateLimit-*</code> headers report the limit of
+the network that answered. Like every flag it can come from the environment
+(<code>SEP47IDX_NETWORK_RATE_LIMIT</code>) or the <code>--config</code> file:</p>
+<div class="highlight"><pre><span></span><code><span class="p">{</span>
+<span class="w">  </span><span class="nt">"rate-limit"</span><span class="p">:</span><span class="w"> </span><span class="mi">600</span><span class="p">,</span>
+<span class="w">  </span><span class="nt">"network-rate-limit"</span><span class="p">:</span><span class="w"> </span><span class="s2">"mainnet=60"</span>
+<span class="p">}</span>
+</code></pre></div>
+<p>A network named there that the process does not serve, or a negative limit,
+stops <code>serve</code> at startup.</p>
+<p>Captured from the fixture server in the test suite on 22 December 2026, not
+from a testnet run: two networks served, <code>--network-rate-limit mainnet=1</code>, one
+request each to testnet and mainnet, a second mainnet request, and one without
+<code>network</code>. The <code>le</code> buckets between 0.005 and +Inf are trimmed:</p>
+<div class="highlight"><pre><span></span><code>{"level":"INFO","msg":"request","request_id":"e88569073c8a6eb1","method":"GET","route":"GET /v1/stats","network":"testnet","status":200,"duration_ms":2.037}
+{"level":"INFO","msg":"request","request_id":"167c2f5f1174ecd6","method":"GET","route":"unmatched","network":"mainnet","status":429,"duration_ms":0}
+{"level":"INFO","msg":"request","request_id":"f31e461e2847c0ed","method":"GET","route":"unmatched","network":"none","status":400,"duration_ms":0}
 # TYPE soroindex_http_requests_total counter
-soroindex_http_requests_total{route="GET /v1/stats",code="200"} 1
-soroindex_http_requests_total{route="GET /v1/stats",code="400"} 1
+soroindex_http_requests_total{route="GET /v1/stats",network="mainnet",code="200"} 1
+soroindex_http_requests_total{route="GET /v1/stats",network="testnet",code="200"} 1
+soroindex_http_requests_total{route="unmatched",network="mainnet",code="429"} 1
+soroindex_http_requests_total{route="unmatched",network="none",code="400"} 1
 # TYPE soroindex_http_request_duration_seconds histogram
-soroindex_http_request_duration_seconds_bucket{route="GET /v1/stats",le="0.005"} 2
+soroindex_http_request_duration_seconds_bucket{route="GET /v1/stats",network="mainnet",le="0.005"} 1
 ...
-soroindex_http_request_duration_seconds_bucket{route="GET /v1/stats",le="+Inf"} 2
-soroindex_http_request_duration_seconds_sum{route="GET /v1/stats"} 0.00163385
-soroindex_http_request_duration_seconds_count{route="GET /v1/stats"} 2
+soroindex_http_request_duration_seconds_bucket{route="GET /v1/stats",network="mainnet",le="+Inf"} 1
+soroindex_http_request_duration_seconds_sum{route="GET /v1/stats",network="mainnet"} 0.0020204
+soroindex_http_request_duration_seconds_count{route="GET /v1/stats",network="mainnet"} 1
+...
 </code></pre></div>
 <h2 id="docker-validation">Docker validation<a class="headerlink" href="#docker-validation" title="Permanent link">&para;</a></h2>
 <p>The local image <code>soroindex:stage-gh</code> was built on 9 October 2026. In this cloud
@@ -2384,7 +2496,7 @@ intended. Visibility does not grant the workflow write permission. See
 <h3 id="security-and-architecture">Security and Architecture<a class="headerlink" href="#security-and-architecture" title="Permanent link">&para;</a></h3>
 <ul>
 <li><strong>Shared Volume:</strong> Both containers coordinate over the <code>soroindex-data</code> volume mounted at <code>/app/data</code>.</li>
-<li><strong>Read-Only API Mount:</strong> The <code>serve</code> API container mounts the data volume as read-only (<code>/app/data:ro</code>), preventing any state modification by the API process.</li>
+<li><strong>Read-Only API Mount:</strong> The <code>serve</code> API container mounts the data volume as read-only (<code>/app/data:ro</code>), preventing any state modification by the API process. It reads the <code>-wal</code> and <code>-shm</code> files the running <code>sync</code> container keeps beside the database; see <a href="#read-only-database-access">Read-only database access</a> for why this needs <code>sync</code> running and how <code>--wait-for-db 30s</code> covers its start.</li>
 <li><strong>Read-Only Root Filesystems:</strong> Both containers run with <code>read_only: true</code> on their root filesystems and drop privileges to UID <code>65532:65532</code>.</li>
 <li><strong>Health Checks &amp; Startup Order:</strong> </li>
 <li><code>sync</code> performs periodic health checks using <code>sep47idx stats</code>.</li>

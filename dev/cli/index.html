@@ -2559,7 +2559,9 @@ Anomalies: map[]
 <h2 id="serve">serve<a class="headerlink" href="#serve" title="Permanent link">&para;</a></h2>
 <p>Requires an existing index and opens it read-only. RPC network validation runs
 at startup; mainnet needs <code>--rpc-url</code>. <code>--addr</code> defaults to <code>:8080</code> and
-<code>--rate-limit</code> defaults to 0 (off). <code>--metrics</code> (off by default) serves
+<code>--rate-limit</code> defaults to 0 (off). <code>--network-rate-limit mainnet=60,testnet=600</code>
+overrides it per network, with a separate per-IP window for each; see
+<a href="../self-hosting/#rate-limits-per-network">self-hosting</a>. <code>--metrics</code> (off by default) serves
 Prometheus-text request metrics at <code>/metrics</code>; see <a href="../self-hosting/">self-hosting</a>.
 GET requests have deadlines and CORS.
 <code>--cors-allowed-origins</code> takes a comma-separated allow-list of exact origins;

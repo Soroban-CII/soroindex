@@ -1455,6 +1455,12 @@ success, 1 on error, and 2 when the requested object does not exist.</p>
 <td>The database has no schema yet; run sync or seed it first.</td>
 </tr>
 <tr>
+<td><code>wal_unavailable</code></td>
+<td style="text-align: right;">1</td>
+<td><code>store.ErrReadOnlyNoWAL</code></td>
+<td>A read-only open found no -wal or -shm file and cannot create them; start sync, or let serve write the data directory.</td>
+</tr>
+<tr>
 <td><code>schema_too_new</code></td>
 <td style="text-align: right;">1</td>
 <td><code>store.ErrSchemaTooNew</code></td>

@@ -1022,6 +1022,17 @@
 </li>
         
           <li class="md-nav__item">
+  <a href="#get-v1rules" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        GET /v1/rules
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
   <a href="#get-v1health" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -1353,6 +1364,28 @@
 </li>
         
           <li class="md-nav__item">
+  <a href="#rules" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Rules
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#rulesetinfo" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        RulesetInfo
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
   <a href="#health" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -1627,6 +1660,17 @@
     <span class="md-ellipsis">
       
         Toolchain statistics
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#loaded-rule-files" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Loaded rule files
       
     </span>
   </a>
@@ -2268,6 +2312,17 @@
 </li>
         
           <li class="md-nav__item">
+  <a href="#get-v1rules" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        GET /v1/rules
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
   <a href="#get-v1health" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -2599,6 +2654,28 @@
 </li>
         
           <li class="md-nav__item">
+  <a href="#rules" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Rules
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#rulesetinfo" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        RulesetInfo
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
   <a href="#health" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -2879,6 +2956,17 @@
   
 </li>
         
+          <li class="md-nav__item">
+  <a href="#loaded-rule-files" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Loaded rule files
+      
+    </span>
+  </a>
+  
+</li>
+        
       </ul>
     </nav>
   
@@ -3107,6 +3195,10 @@ excluding the contract from live lists and counts.</p>
 <tr>
 <td><code>GET /v1/stats/toolchains</code></td>
 <td>Toolchain versions of the measured code, with declaration and SEP-41 match rates</td>
+</tr>
+<tr>
+<td><code>GET /v1/rules</code></td>
+<td>The rule files this server loaded and matches against</td>
 </tr>
 <tr>
 <td><code>GET /v1/health</code></td>
@@ -3778,6 +3870,64 @@ unique Wasm hashes and live contracts side by side. Takes only <code>network</co
 </tr>
 </tbody>
 </table>
+<h3 id="get-v1rules"><code>GET /v1/rules</code><a class="headerlink" href="#get-v1rules" title="Permanent link">&para;</a></h3>
+<p>The rule files this server loaded and matches against.</p>
+<p>One entry per rule file in SEP order: the <code>ruleset_version</code> that inferred results
+name, where the rules came from, the SHA-256 of the file's bytes (the value sync
+stores with every match), how many required and optional functions it lists, and
+the older versions of the SEP shipped with it, newest first. The list is fixed
+when the server starts. Takes only <code>network</code>.</p>
+<table>
+<thead>
+<tr>
+<th>Parameter</th>
+<th>In</th>
+<th>Type</th>
+<th>Required</th>
+<th>Description</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>network</code></td>
+<td>query</td>
+<td>string: <code>mainnet</code>, <code>testnet</code></td>
+<td>no</td>
+<td><code>mainnet</code> or <code>testnet</code>. Required, exactly once, when the server was started with more than one database; a single-network server also accepts its own name.</td>
+</tr>
+</tbody>
+</table>
+<table>
+<thead>
+<tr>
+<th>Status</th>
+<th>Meaning</th>
+<th>Body</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>200</td>
+<td>Loaded rule files</td>
+<td><code>Rules</code></td>
+</tr>
+<tr>
+<td>400</td>
+<td>Invalid parameter or cursor</td>
+<td><code>Error</code></td>
+</tr>
+<tr>
+<td>429</td>
+<td><code>serve --rate-limit</code> is set and this client IP used its per-minute budget</td>
+<td><code>Error</code>; header <code>Retry-After</code></td>
+</tr>
+<tr>
+<td>500</td>
+<td>Internal server error</td>
+<td><code>Error</code></td>
+</tr>
+</tbody>
+</table>
 <h3 id="get-v1health"><code>GET /v1/health</code><a class="headerlink" href="#get-v1health" title="Permanent link">&para;</a></h3>
 <p>Network, last indexed ledger, fresh RPC tip, and sync lag.</p>
 <p>Reads the stored last ledger and asks the RPC for its tip on every request.
@@ -3843,6 +3993,10 @@ Takes only <code>network</code>.</p>
 <p>Server-Sent Events stream of contract version upgrades.</p>
 <p>Each event has <code>id</code> set to its ledger and <code>data</code> set to a <code>VersionChange</code> as JSON.
 Resume with <code>since</code> or the <code>Last-Event-ID</code> header; the header takes precedence.
+<code>contract</code> and <code>sep</code> narrow the stream and combine with AND. They are validated
+before the stream starts, like every other query parameter, and apply to a
+resumed stream exactly as to a new one. Events of one ledger are never split
+across reads, so resuming after the last <code>id</code> received loses nothing.
 Connection limits and idle timeouts follow the server's settings.</p>
 <table>
 <thead>
@@ -3861,6 +4015,20 @@ Connection limits and idle timeouts follow the server's settings.</p>
 <td>integer; 0 to 4294967295</td>
 <td>no</td>
 <td>Replay upgrades from after this ledger</td>
+</tr>
+<tr>
+<td><code>contract</code></td>
+<td>query</td>
+<td>string</td>
+<td>no</td>
+<td>Comma-separated contract IDs (full C… strkeys), at most 100; only upgrades of these contracts.</td>
+</tr>
+<tr>
+<td><code>sep</code></td>
+<td>query</td>
+<td>string; example <code>41</code></td>
+<td>no</td>
+<td>Comma-separated SEP numbers; only upgrades that change, for at least one of them, whether the code declares the SEP or the code's inferred status under the server's loaded ruleset. A contract's first version counts as a change from no code.</td>
 </tr>
 <tr>
 <td><code>Last-Event-ID</code></td>
@@ -5225,6 +5393,80 @@ Connection limits and idle timeouts follow the server's settings.</p>
 <td>number</td>
 <td>yes</td>
 <td></td>
+</tr>
+</tbody>
+</table>
+<h4 id="rules"><code>Rules</code><a class="headerlink" href="#rules" title="Permanent link">&para;</a></h4>
+<table>
+<thead>
+<tr>
+<th>Field</th>
+<th>Type</th>
+<th>Required</th>
+<th>Description</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>rules</code></td>
+<td>array of <code>RulesetInfo</code></td>
+<td>yes</td>
+<td></td>
+</tr>
+</tbody>
+</table>
+<h4 id="rulesetinfo"><code>RulesetInfo</code><a class="headerlink" href="#rulesetinfo" title="Permanent link">&para;</a></h4>
+<table>
+<thead>
+<tr>
+<th>Field</th>
+<th>Type</th>
+<th>Required</th>
+<th>Description</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>sep</code></td>
+<td>integer</td>
+<td>yes</td>
+<td></td>
+</tr>
+<tr>
+<td><code>ruleset_version</code></td>
+<td>string</td>
+<td>yes</td>
+<td>The version inferred results report for this SEP</td>
+</tr>
+<tr>
+<td><code>source</code></td>
+<td>string</td>
+<td>yes</td>
+<td>Where the rules came from, as the rule file states it</td>
+</tr>
+<tr>
+<td><code>sha256</code></td>
+<td>string</td>
+<td>yes</td>
+<td>Lowercase hex SHA-256 of the rule file as loaded</td>
+</tr>
+<tr>
+<td><code>required_functions</code></td>
+<td>integer</td>
+<td>yes</td>
+<td></td>
+</tr>
+<tr>
+<td><code>optional_functions</code></td>
+<td>integer</td>
+<td>yes</td>
+<td></td>
+</tr>
+<tr>
+<td><code>history_versions</code></td>
+<td>array of string</td>
+<td>yes</td>
+<td>Older versions of this SEP shipped in rules/history, newest first; never the current version</td>
 </tr>
 </tbody>
 </table>
@@ -7087,6 +7329,53 @@ if they differ. They show fixture data, not the live network.</p>
 <span class="w">  </span><span class="nt">"sep41_ruleset_version"</span><span class="p">:</span><span class="w"> </span><span class="s2">"sep41-v0.5.2"</span><span class="p">,</span>
 <span class="w">  </span><span class="nt">"parser_version"</span><span class="p">:</span><span class="w"> </span><span class="s2">"1"</span><span class="p">,</span>
 <span class="w">  </span><span class="nt">"as_of_ledger"</span><span class="p">:</span><span class="w"> </span><span class="mi">5062910</span>
+<span class="p">}</span>
+</code></pre></div>
+<h3 id="loaded-rule-files">Loaded rule files<a class="headerlink" href="#loaded-rule-files" title="Permanent link">&para;</a></h3>
+<div class="highlight"><pre><span></span><code>GET /v1/rules
+</code></pre></div>
+<div class="highlight"><pre><span></span><code><span class="p">{</span>
+<span class="w">  </span><span class="nt">"rules"</span><span class="p">:</span><span class="w"> </span><span class="p">[</span>
+<span class="w">    </span><span class="p">{</span>
+<span class="w">      </span><span class="nt">"sep"</span><span class="p">:</span><span class="w"> </span><span class="mi">40</span><span class="p">,</span>
+<span class="w">      </span><span class="nt">"ruleset_version"</span><span class="p">:</span><span class="w"> </span><span class="s2">"sep40-v0.1.0"</span><span class="p">,</span>
+<span class="w">      </span><span class="nt">"source"</span><span class="p">:</span><span class="w"> </span><span class="s2">"stellar/stellar-protocol ecosystem/sep-0040.md, Draft v0.1.0; diffed against live text on 2026-11-21"</span><span class="p">,</span>
+<span class="w">      </span><span class="nt">"sha256"</span><span class="p">:</span><span class="w"> </span><span class="s2">"f326d0ab501981b419506d54bfb27719633803190b2d8a919790469e52c6ac72"</span><span class="p">,</span>
+<span class="w">      </span><span class="nt">"required_functions"</span><span class="p">:</span><span class="w"> </span><span class="mi">7</span><span class="p">,</span>
+<span class="w">      </span><span class="nt">"optional_functions"</span><span class="p">:</span><span class="w"> </span><span class="mi">0</span><span class="p">,</span>
+<span class="w">      </span><span class="nt">"history_versions"</span><span class="p">:</span><span class="w"> </span><span class="p">[]</span>
+<span class="w">    </span><span class="p">},</span>
+<span class="w">    </span><span class="p">{</span>
+<span class="w">      </span><span class="nt">"sep"</span><span class="p">:</span><span class="w"> </span><span class="mi">41</span><span class="p">,</span>
+<span class="w">      </span><span class="nt">"ruleset_version"</span><span class="p">:</span><span class="w"> </span><span class="s2">"sep41-v0.5.2"</span><span class="p">,</span>
+<span class="w">      </span><span class="nt">"source"</span><span class="p">:</span><span class="w"> </span><span class="s2">"stellar/stellar-protocol ecosystem/sep-0041.md, Version 0.5.2, Updated 2026-08-24; diffed against live text (commit 4db3e802b2) on 2026-10-07"</span><span class="p">,</span>
+<span class="w">      </span><span class="nt">"sha256"</span><span class="p">:</span><span class="w"> </span><span class="s2">"9f42f15ea2e03e6f6e872dd62f719491f5a0abbb089f48dc2a1774eaeeb06305"</span><span class="p">,</span>
+<span class="w">      </span><span class="nt">"required_functions"</span><span class="p">:</span><span class="w"> </span><span class="mi">10</span><span class="p">,</span>
+<span class="w">      </span><span class="nt">"optional_functions"</span><span class="p">:</span><span class="w"> </span><span class="mi">0</span><span class="p">,</span>
+<span class="w">      </span><span class="nt">"history_versions"</span><span class="p">:</span><span class="w"> </span><span class="p">[</span>
+<span class="w">        </span><span class="s2">"sep41-v0.3.0"</span><span class="p">,</span>
+<span class="w">        </span><span class="s2">"sep41-v0.1.0"</span>
+<span class="w">      </span><span class="p">]</span>
+<span class="w">    </span><span class="p">},</span>
+<span class="w">    </span><span class="p">{</span>
+<span class="w">      </span><span class="nt">"sep"</span><span class="p">:</span><span class="w"> </span><span class="mi">50</span><span class="p">,</span>
+<span class="w">      </span><span class="nt">"ruleset_version"</span><span class="p">:</span><span class="w"> </span><span class="s2">"sep50-v0.2.0"</span><span class="p">,</span>
+<span class="w">      </span><span class="nt">"source"</span><span class="p">:</span><span class="w"> </span><span class="s2">"stellar/stellar-protocol ecosystem/sep-0050.md, Version 0.2.0, Updated 2026-12-11, commit 347763fe47; events quoted from its Events section, functions unchanged since Version 0.1.0; diffed against live text on 2026-12-20"</span><span class="p">,</span>
+<span class="w">      </span><span class="nt">"sha256"</span><span class="p">:</span><span class="w"> </span><span class="s2">"149cf9c49010f40341deb5e81573cc412e83e9ff422fd2262546e7d4e06d6e25"</span><span class="p">,</span>
+<span class="w">      </span><span class="nt">"required_functions"</span><span class="p">:</span><span class="w"> </span><span class="mi">11</span><span class="p">,</span>
+<span class="w">      </span><span class="nt">"optional_functions"</span><span class="p">:</span><span class="w"> </span><span class="mi">0</span><span class="p">,</span>
+<span class="w">      </span><span class="nt">"history_versions"</span><span class="p">:</span><span class="w"> </span><span class="p">[]</span>
+<span class="w">    </span><span class="p">},</span>
+<span class="w">    </span><span class="p">{</span>
+<span class="w">      </span><span class="nt">"sep"</span><span class="p">:</span><span class="w"> </span><span class="mi">56</span><span class="p">,</span>
+<span class="w">      </span><span class="nt">"ruleset_version"</span><span class="p">:</span><span class="w"> </span><span class="s2">"sep56-v0.1.2-r1"</span><span class="p">,</span>
+<span class="w">      </span><span class="nt">"source"</span><span class="p">:</span><span class="w"> </span><span class="s2">"stellar/stellar-protocol ecosystem/sep-0056.md, Version 0.1.2, Updated 2026-11-16, commit 23d0cd3daa; events quoted from its Events section (r1 adds them); diffed against live text on 2026-12-20"</span><span class="p">,</span>
+<span class="w">      </span><span class="nt">"sha256"</span><span class="p">:</span><span class="w"> </span><span class="s2">"b7198e5f74971e5f74dd8a459027c3948554658cfc44a63e1882e60e9717bdca"</span><span class="p">,</span>
+<span class="w">      </span><span class="nt">"required_functions"</span><span class="p">:</span><span class="w"> </span><span class="mi">27</span><span class="p">,</span>
+<span class="w">      </span><span class="nt">"optional_functions"</span><span class="p">:</span><span class="w"> </span><span class="mi">0</span><span class="p">,</span>
+<span class="w">      </span><span class="nt">"history_versions"</span><span class="p">:</span><span class="w"> </span><span class="p">[]</span>
+<span class="w">    </span><span class="p">}</span>
+<span class="w">  </span><span class="p">]</span>
 <span class="p">}</span>
 </code></pre></div>
 <!-- END fixture snapshots -->
