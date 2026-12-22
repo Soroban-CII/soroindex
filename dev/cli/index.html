@@ -840,6 +840,17 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#completion" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        completion
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#phase0" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -931,6 +942,23 @@
     </span>
   </a>
   
+    <nav class="md-nav" aria-label="inspect">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#many-files" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Many files
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
 </li>
       
         <li class="md-nav__item">
@@ -1015,6 +1043,50 @@
     <span class="md-ellipsis">
       
         export
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#backup" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        backup
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#health" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        health
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#migrate" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        migrate
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#seed" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        seed
       
     </span>
   </a>
@@ -1566,6 +1638,17 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#completion" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        completion
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#phase0" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -1656,6 +1739,23 @@
       
     </span>
   </a>
+  
+    <nav class="md-nav" aria-label="inspect">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#many-files" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Many files
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
   
 </li>
       
@@ -1748,6 +1848,50 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#backup" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        backup
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#health" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        health
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#migrate" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        migrate
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#seed" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        seed
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#verify" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -1779,24 +1923,26 @@
 
 
 <h1 id="cli-reference">CLI reference<a class="headerlink" href="#cli-reference" title="Permanent link">&para;</a></h1>
-<p>The binary is <code>sep47idx</code>. Historical outputs below were captured on 7 October 2026. Command captures were refreshed from a Linux build on 9 October 2026 (Go 1.27.2). The <code>maintenance</code> captures come from a darwin/arm64 build on 20 November 2026 (Go 1.27.4). The <code>inspect</code> captures come from a darwin/arm64 build on 21 November 2026 (Go 1.27.4). The <code>doctor</code> and <code>export</code> captures come from a linux/amd64 build on 24 November 2026 (Go 1.27.3). The <code>diff</code> captures come from a linux/amd64 build on 25 November 2026 (Go 1.27.4). The help output was captured from a linux/amd64 build on 29 November 2026 (Go 1.27.4).</p>
+<p>The binary is <code>sep47idx</code>. Historical outputs below were captured on 7 October 2026. Command captures were refreshed from a Linux build on 9 October 2026 (Go 1.27.2). The <code>maintenance</code> captures come from a darwin/arm64 build on 20 November 2026 (Go 1.27.4). The <code>inspect</code> captures come from a darwin/arm64 build on 21 November 2026 (Go 1.27.4). The <code>doctor</code> and <code>export</code> captures come from a linux/amd64 build on 24 November 2026 (Go 1.27.3). The <code>diff</code> captures come from a linux/amd64 build on 25 November 2026 (Go 1.27.4). The help listing and every flag table are generated from the binary's own flag definitions by <code>make cli-docs</code>; <code>TestCLIDocsMatchTheBinary</code> fails when one drifts.</p>
 <p>Section-1 man pages for every command are generated from the same built-in
 flag definitions with <code>make man</code>. Release archives include them under
 <code>man/man1/</code>.</p>
 <p>Every flag also has an environment variable: <code>SEP47IDX_</code> plus the flag name in capitals, dashes as underscores (<code>--rpc-url</code> is <code>SEP47IDX_RPC_URL</code>). A flag on the command line overrides the variable. Exit codes: <code>0</code> ok, <code>1</code> error, <code>2</code> not found.</p>
-<div class="highlight"><pre><span></span><code>$ ./sep47idx help
+<!-- BEGIN cli help: generated by `make cli-docs`; do not edit by hand -->
+<div class="highlight"><pre><span></span><code>$ sep47idx help
 usage: sep47idx &lt;command&gt; [flags]
 
 commands:
   backup       create a consistent online snapshot of the database (safe while sync runs)
   check        compare a seeded sample of stored contracts with live RPC entries
+  completion   print a bash, zsh or fish completion script for these commands and flags
   contract     show a contract's claims and optional full history
   diff         compare two stored Wasm: metadata, declarations, functions and inferred verdicts
   doctor       check the database, RPC, lag, disk and rules, and suggest fixes
   export       write a checksummed CSV bundle of the index and a manifest
   gap          list contracts that match a SEP's interface but declare nothing (inferred)
   health       check HTTP health of a running sep47idx instance
-  inspect      analyze a local Wasm file offline, as the indexer would
+  inspect      analyze local Wasm files or directories offline, as the indexer would
   maintenance  check integrity, refresh query statistics and vacuum while no sync is writing
   migrate      show migration status or preview pending migrations without applying them
   phase0       measure SEP-47 adoption and write the adoption report
@@ -1808,7 +1954,10 @@ commands:
   version      print the binary version
   wasm         show parsed Wasm metadata and interface evidence
 </code></pre></div>
+<!-- END cli help -->
+
 <h2 id="common-flags">Common flags<a class="headerlink" href="#common-flags" title="Permanent link">&para;</a></h2>
+<!-- BEGIN cli flags common: generated by `make cli-docs`; do not edit by hand -->
 <table>
 <thead>
 <tr>
@@ -1819,37 +1968,56 @@ commands:
 </thead>
 <tbody>
 <tr>
-<td><code>--network</code></td>
-<td><code>testnet</code></td>
-<td><code>mainnet</code> or <code>testnet</code>. The RPC's passphrase must match it.</td>
-</tr>
-<tr>
-<td><code>--rpc-url</code></td>
-<td>testnet: <code>https://soroban-testnet.stellar.org</code>; mainnet: none</td>
-<td>Stellar RPC endpoint. Mainnet has no default: SDF runs no public mainnet RPC.</td>
+<td><code>--config</code></td>
+<td>none</td>
+<td>path to a JSON config file (env SEP47IDX_CONFIG); flags &gt; env &gt; file &gt; defaults; secrets are not accepted from the file</td>
 </tr>
 <tr>
 <td><code>--db</code></td>
-<td><code>./data/&lt;network&gt;.db</code></td>
-<td>SQLite database. One file per network.</td>
+<td>none</td>
+<td>SQLite database path (env SEP47IDX_DB; default ./data/&lt;network&gt;.db)</td>
 </tr>
 <tr>
 <td><code>--json</code></td>
 <td>off</td>
-<td>JSON output.</td>
+<td>print JSON (env SEP47IDX_JSON)</td>
 </tr>
 <tr>
-<td><code>--rpc-timeout</code></td>
-<td><code>30s</code></td>
-<td>Timeout per RPC attempt.</td>
+<td><code>--network</code></td>
+<td><code>testnet</code></td>
+<td>network: mainnet, testnet, or futurenet (env SEP47IDX_NETWORK)</td>
 </tr>
 <tr>
 <td><code>--rpc-concurrency</code></td>
 <td><code>4</code></td>
-<td>RPC requests in flight.</td>
+<td>RPC requests in flight (env SEP47IDX_RPC_CONCURRENCY)</td>
+</tr>
+<tr>
+<td><code>--rpc-header-name</code></td>
+<td>none</td>
+<td>HTTP header name to send on every RPC request, e.g. Authorization (env SEP47IDX_RPC_HEADER_NAME)</td>
+</tr>
+<tr>
+<td><code>--rpc-header-value</code></td>
+<td>none</td>
+<td>value for --rpc-header-name; never logged or stored (env SEP47IDX_RPC_HEADER_VALUE)</td>
+</tr>
+<tr>
+<td><code>--rpc-timeout</code></td>
+<td><code>30s</code></td>
+<td>timeout per RPC attempt (env SEP47IDX_RPC_TIMEOUT)</td>
+</tr>
+<tr>
+<td><code>--rpc-url</code></td>
+<td>none</td>
+<td>Stellar RPC URL (env SEP47IDX_RPC_URL; testnet default https://soroban-testnet.stellar.org, futurenet default https://rpc-futurenet.stellar.org)</td>
 </tr>
 </tbody>
 </table>
+<!-- END cli flags common -->
+
+<p><code>--rpc-url</code> has no mainnet default because SDF runs no public mainnet RPC. The RPC's
+passphrase must match <code>--network</code>, and each database file holds one network.</p>
 <h2 id="parser-and-xdr-limits">Parser and XDR limits<a class="headerlink" href="#parser-and-xdr-limits" title="Permanent link">&para;</a></h2>
 <p><code>sync</code>, <code>phase0</code>, <code>inspect</code> and <code>check</code> are the commands that parse untrusted
 Wasm or XDR, so they accept the five limits that bound it. Sizes take a plain
@@ -1857,48 +2025,45 @@ byte count or a suffix (<code>4MiB</code>, <code>512KiB</code>, <code>2MB</code>
 variable, and a flag overrides it. A zero, a negative number, an unparseable
 size, or anything above a hard cap is refused at startup, before a database is
 opened or a byte is read.</p>
+<!-- BEGIN cli flags limits: generated by `make cli-docs`; do not edit by hand -->
 <table>
 <thead>
 <tr>
 <th>Flag</th>
-<th>Env var</th>
 <th>Default</th>
-<th>Hard cap</th>
+<th>Meaning</th>
 </tr>
 </thead>
 <tbody>
 <tr>
-<td><code>--max-wasm-bytes</code></td>
-<td><code>SEP47IDX_MAX_WASM_BYTES</code></td>
-<td><code>1MiB</code></td>
-<td><code>64MiB</code></td>
-</tr>
-<tr>
 <td><code>--max-section-bytes</code></td>
-<td><code>SEP47IDX_MAX_SECTION_BYTES</code></td>
 <td><code>256KiB</code></td>
-<td><code>--max-wasm-bytes</code></td>
+<td>largest custom section parsed, after joining repeats (env SEP47IDX_MAX_SECTION_BYTES; must not exceed --max-wasm-bytes)</td>
 </tr>
 <tr>
 <td><code>--max-sections</code></td>
-<td><code>SEP47IDX_MAX_SECTIONS</code></td>
 <td><code>10000</code></td>
-<td><code>--max-wasm-bytes</code>/2</td>
+<td>most Wasm sections walked in one module (env SEP47IDX_MAX_SECTIONS; must not exceed --max-wasm-bytes/2)</td>
 </tr>
 <tr>
-<td><code>--max-xdr-depth</code></td>
-<td><code>SEP47IDX_MAX_XDR_DEPTH</code></td>
-<td><code>500</code></td>
-<td><code>1500</code></td>
+<td><code>--max-wasm-bytes</code></td>
+<td><code>1MiB</code></td>
+<td>largest Wasm module parsed, bytes or a size such as 4MiB (env SEP47IDX_MAX_WASM_BYTES; hard cap 64MiB)</td>
 </tr>
 <tr>
 <td><code>--max-xdr-base64-bytes</code></td>
-<td><code>SEP47IDX_MAX_XDR_BASE64_BYTES</code></td>
 <td><code>64MiB</code></td>
-<td><code>256MiB</code></td>
+<td>largest base64 XDR string decoded, which bounds ledger metadata (env SEP47IDX_MAX_XDR_BASE64_BYTES; hard cap 256MiB)</td>
+</tr>
+<tr>
+<td><code>--max-xdr-depth</code></td>
+<td><code>500</code></td>
+<td>XDR nesting depth accepted (env SEP47IDX_MAX_XDR_DEPTH; hard cap 1500)</td>
 </tr>
 </tbody>
 </table>
+<!-- END cli flags limits -->
+
 <p>Raising <code>--max-wasm-bytes</code> raises the base64 cap on the <code>CONTRACT_CODE</code> entry
 with it, so one flag is enough to index a larger module. The limits a <code>sync</code>
 ran with are recorded in <code>sync_state</code> and printed by <code>stats</code>. Each cap and the
@@ -1927,8 +2092,148 @@ not exist. The full list of codes, the sentinel each maps from, and the exit
 status is the <a href="../errors/">CLI error catalog</a>. It is generated from
 <code>internal/clierr</code> by <code>scripts/gen-error-catalog.sh</code>, and a test fails when the
 committed page is stale.</p>
+<h2 id="completion">completion<a class="headerlink" href="#completion" title="Permanent link">&para;</a></h2>
+<p>Prints a completion script for bash, zsh or fish. The script is built from
+the binary's own command table and each command's flag definitions, so it
+completes every command, every flag, and the values of <code>--network</code>
+(<code>mainnet</code>, <code>testnet</code>, <code>futurenet</code>), <code>--tier</code> (<code>declared</code>, <code>inferred</code>,
+<code>verified</code>, <code>protocol</code>) and <code>--kind</code> (<code>wasm</code>, <code>wasm_ref</code>, <code>sac</code>) exactly as
+this build accepts them. <code>inspect</code> arguments complete as file names.
+Regenerate the script after upgrading <code>sep47idx</code>.</p>
+<!-- BEGIN cli flags completion: generated by `make cli-docs`; do not edit by hand -->
+<table>
+<thead>
+<tr>
+<th>Flag</th>
+<th>Default</th>
+<th>Meaning</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>--json</code></td>
+<td>off</td>
+<td>print errors as JSON (env SEP47IDX_JSON); the script itself is plain text</td>
+</tr>
+</tbody>
+</table>
+<!-- END cli flags completion -->
+
+<p><strong>bash</strong> (3.2 or later; the bash-completion package is optional). Add to
+<code>~/.bashrc</code>:</p>
+<div class="highlight"><pre><span></span><code><span class="nb">eval</span><span class="w"> </span><span class="s2">"</span><span class="k">$(</span>sep47idx<span class="w"> </span>completion<span class="w"> </span>bash<span class="k">)</span><span class="s2">"</span>
+</code></pre></div>
+<p>With bash-completion 2 installed you can instead save the script where it
+loads on demand:</p>
+<div class="highlight"><pre><span></span><code>mkdir<span class="w"> </span>-p<span class="w"> </span>~/.local/share/bash-completion/completions
+sep47idx<span class="w"> </span>completion<span class="w"> </span>bash<span class="w"> </span>&gt;<span class="w"> </span>~/.local/share/bash-completion/completions/sep47idx
+</code></pre></div>
+<p><strong>zsh</strong>. Save the script as <code>_sep47idx</code> in a directory on <code>$fpath</code>, before
+<code>compinit</code> runs in <code>~/.zshrc</code>:</p>
+<div class="highlight"><pre><span></span><code>mkdir<span class="w"> </span>-p<span class="w"> </span>~/.zsh/completions
+sep47idx<span class="w"> </span>completion<span class="w"> </span>zsh<span class="w"> </span>&gt;<span class="w"> </span>~/.zsh/completions/_sep47idx
+<span class="c1"># in ~/.zshrc:</span>
+<span class="nv">fpath</span><span class="o">=(</span>~/.zsh/completions<span class="w"> </span><span class="nv">$fpath</span><span class="o">)</span>
+autoload<span class="w"> </span>-U<span class="w"> </span>compinit<span class="w"> </span><span class="o">&amp;&amp;</span><span class="w"> </span>compinit
+</code></pre></div>
+<p>Or, after <code>compinit</code> has run, load it for the current shell with
+<code>source &lt;(sep47idx completion zsh)</code>.</p>
+<p><strong>fish</strong>:</p>
+<div class="highlight"><pre><span></span><code>sep47idx<span class="w"> </span>completion<span class="w"> </span>fish<span class="w"> </span>&gt;<span class="w"> </span>~/.config/fish/completions/sep47idx.fish
+</code></pre></div>
+<p>Each method above was checked on 22 December 2026 with bash 3.2.57 and
+5.3, zsh 5.9 and fish 4.9.3. <code>TestBashCompletionOffersEveryCommandFlagAndValue</code>
+and <code>TestFishCompletionOffersFlagsAndValues</code> source the generated scripts and
+complete every command's flags and enumerated values, and
+<code>TestZshCompletionParses</code> checks the zsh script with <code>zsh -n</code>; each is
+skipped where its shell is not installed.</p>
 <h2 id="phase0">phase0<a class="headerlink" href="#phase0" title="Permanent link">&para;</a></h2>
 <p>Measures adoption across a network and writes <code>report/ADOPTION.md</code>, <code>&lt;network&gt;-summary.json</code>, <code>&lt;network&gt;-raw.csv</code> and <code>&lt;network&gt;-contracts.csv</code>.</p>
+<!-- BEGIN cli flags phase0: generated by `make cli-docs`; do not edit by hand -->
+<table>
+<thead>
+<tr>
+<th>Flag</th>
+<th>Default</th>
+<th>Meaning</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>--exec-refs</code></td>
+<td>none</td>
+<td>mainnet: optional Hubble CAP-85 reference CSV (Q3)</td>
+</tr>
+<tr>
+<td><code>--hashes</code></td>
+<td>none</td>
+<td>mainnet: Hubble code-hash CSV (Q1 of scripts/hubble-export.sql)</td>
+</tr>
+<tr>
+<td><code>--instances</code></td>
+<td>none</td>
+<td>mainnet: Hubble instance CSV (Q2)</td>
+</tr>
+<tr>
+<td><code>--out</code></td>
+<td><code>report/</code></td>
+<td>output directory</td>
+</tr>
+<tr>
+<td><code>--page-size</code></td>
+<td><code>10</code></td>
+<td>testnet: ledgers per getLedgers call (1-200)</td>
+</tr>
+<tr>
+<td><code>--partial-threshold</code></td>
+<td><code>0.5</code></td>
+<td>match.partial_threshold: share of required functions for "partial"</td>
+</tr>
+<tr>
+<td><code>--record-instance-archival</code></td>
+<td>none</td>
+<td>record instance archival measured in a database seeded from &lt;network&gt;-contracts.csv into the summary, then rebuild ADOPTION.md</td>
+</tr>
+<tr>
+<td><code>--record-toolchains</code></td>
+<td>none</td>
+<td>record the rsver/rssdkver/cliver census from a database seeded from &lt;network&gt;-contracts.csv into the summary, then rebuild ADOPTION.md</td>
+</tr>
+<tr>
+<td><code>--render-only</code></td>
+<td>off</td>
+<td>only rebuild &lt;out&gt;/ADOPTION.md from the *-summary.json files already there</td>
+</tr>
+<tr>
+<td><code>--rules</code></td>
+<td>none</td>
+<td>load rule files from this directory instead of the embedded set</td>
+</tr>
+<tr>
+<td><code>--sample</code></td>
+<td><code>2000</code></td>
+<td>testnet: contracts to sample</td>
+</tr>
+<tr>
+<td><code>--strata</code></td>
+<td><code>20</code></td>
+<td>testnet: equal ledger windows across the retention window</td>
+</tr>
+<tr>
+<td><code>--top-hashes</code></td>
+<td><code>10</code></td>
+<td>rank this many Wasm hashes by contract count in ADOPTION.md, 1..100</td>
+</tr>
+<tr>
+<td><code>--verify-db</code></td>
+<td>none</td>
+<td>compare &lt;out&gt;/&lt;network&gt;-summary.json with a database seeded from &lt;network&gt;-contracts.csv; exit 1 on any difference</td>
+</tr>
+</tbody>
+</table>
+<p>Also takes the <a href="#common-flags">common flags</a> and the <a href="#parser-and-xdr-limits">parser and XDR limits</a>.</p>
+<!-- END cli flags phase0 -->
+
 <div class="highlight"><pre><span></span><code>$ sep47idx phase0 --network mainnet --rpc-url https://soroban-rpc.mainnet.stellar.gateway.fm \
     --hashes report/mainnet_hashes.csv --instances report/mainnet_instances.csv --out report/
 mainnet: 156173 contracts (4042 SAC, 152131 wasm, 0 wasm_ref); 2178 hashes fetched, 3083 archived; declares any SEP: 13/2178 hashes (0.60%), 16/141977 contracts (0.01%); SEP-41 match 120 hashes; undeclared gap 109 hashes
@@ -1948,7 +2253,6 @@ hashes run by a measured contract           479        479  ok
 SEP-41 match, contracts                     100        100  ok
 ...
 </code></pre></div>
-<p>Other flags: <code>--sample</code>, <code>--strata</code>, <code>--page-size</code> (testnet); <code>--exec-refs</code> (mainnet, CAP-85 references); <code>--partial-threshold</code>; <code>--top-hashes &lt;n&gt;</code> (1..100, default 10); <code>--rules &lt;dir&gt;</code>; <code>--render-only</code>; <code>--record-instance-archival &lt;db&gt;</code>; <code>--record-toolchains &lt;db&gt;</code>.</p>
 <p><code>--record-toolchains</code> adds the <code>rsver</code>, <code>rssdkver</code> and <code>cliver</code> distribution to <code>ADOPTION.md</code> from the stored metadata of a database seeded from the same <code>&lt;network&gt;-contracts.csv</code>. Each version is weighted by unique hash and by contract, and a missing or ambiguous value is its own <code>unknown</code> or <code>multiple</code> bucket. With no database in the repository, the committed 7 October 2026 report records that this section was not measured rather than estimating it.</p>
 <p><code>ADOPTION.md</code> ranks the <code>--top-hashes</code> Wasm hashes that the most live measured contracts run, with their declared SEPs, SEP-41 interface status and share of measured contracts. One factory hash carried 125,628 of mainnet's 141,977 measured contracts (88.48%) on 7 October 2026, which is the gap between the by-hash and by-contract declaration rates. Rows name code by hash only; the index stores no off-chain project name. For a summary written before the ranking was stored, <code>--render-only</code> derives it from the committed <code>&lt;network&gt;-raw.csv</code>.</p>
 <p>If testnet retention advances during sampling, the command confirms the new
@@ -1960,36 +2264,75 @@ report. An expired stratum can therefore contribute fewer contracts than its
 quota. Other RPC failures and exhausted retries still fail the command.</p>
 <h2 id="sync">sync<a class="headerlink" href="#sync" title="Permanent link">&para;</a></h2>
 <p>Seeds an index, recomputes interface matches, or applies consecutive ledger batches. With no seed or recompute option, it resumes from the database’s <code>last_ledger</code>. A new index requires a seed or <code>--start-ledger</code>.</p>
+<!-- BEGIN cli flags sync: generated by `make cli-docs`; do not edit by hand -->
 <table>
 <thead>
 <tr>
 <th>Flag</th>
+<th>Default</th>
 <th>Meaning</th>
 </tr>
 </thead>
 <tbody>
 <tr>
-<td><code>--start-ledger</code></td>
-<td>First ledger to index when the database has no resume point. An existing resume point takes precedence.</td>
-</tr>
-<tr>
-<td><code>--stop-ledger</code></td>
-<td>Stop and exit cleanly after committing this ledger sequence number. Must not be less than <code>--start-ledger</code> when both are set. <code>0</code> means no limit (default). Useful for bounded back-fills or reproducible test runs.</td>
-</tr>
-<tr>
-<td><code>--verify-url</code></td>
-<td>Secondary Stellar RPC URL whose <code>getLedgers</code> responses are cross-checked against the primary. The two endpoints must serve the same network passphrase. If a ledger hash in any batch does not match, the loop halts without committing that batch.</td>
+<td><code>--allow-invocation</code></td>
+<td>off</td>
+<td>run claim sources that simulate contract calls (none ship by default)</td>
 </tr>
 <tr>
 <td><code>--follow</code></td>
-<td>Keep polling after catching up. Combine with a seed to seed and then follow.</td>
+<td>off</td>
+<td>poll for new ledgers after catching up</td>
 </tr>
 <tr>
 <td><code>--interval</code></td>
-<td>Positive polling duration, default <code>5s</code>.</td>
+<td><code>5s</code></td>
+<td>poll interval when following</td>
+</tr>
+<tr>
+<td><code>--partial-threshold</code></td>
+<td><code>0.5</code></td>
+<td>match.partial_threshold</td>
+</tr>
+<tr>
+<td><code>--recompute</code></td>
+<td>off</td>
+<td>re-run the matcher for Wasm whose stored ruleset_version differs from the loaded rules (no network)</td>
+</tr>
+<tr>
+<td><code>--seed</code></td>
+<td>none</td>
+<td>CSV of contract_id[,wasm_hash] to seed from (e.g. the Hubble Q2 export)</td>
+</tr>
+<tr>
+<td><code>--start-ledger</code></td>
+<td><code>0</code></td>
+<td>first ledger to index on an unseeded database</td>
+</tr>
+<tr>
+<td><code>--stop-ledger</code></td>
+<td><code>0</code></td>
+<td>stop after committing this ledger; 0 means no limit (must be &gt;= start-ledger when both are set)</td>
+</tr>
+<tr>
+<td><code>--verify-url</code></td>
+<td>none</td>
+<td>secondary RPC URL to cross-check ledger hashes against the primary (must serve the same network)</td>
 </tr>
 </tbody>
 </table>
+<p>Also takes the <a href="#common-flags">common flags</a> and the <a href="#parser-and-xdr-limits">parser and XDR limits</a>.</p>
+<!-- END cli flags sync -->
+
+<ul>
+<li>An existing resume point takes precedence over <code>--start-ledger</code>.</li>
+<li><code>--stop-ledger</code> exits cleanly after committing that ledger, for bounded
+  back-fills or reproducible test runs.</li>
+<li><code>--verify-url</code> cross-checks every batch's <code>getLedgers</code> responses against a
+  second RPC serving the same network passphrase. If a ledger hash in a batch
+  does not match, the loop halts without committing that batch.</li>
+<li><code>--follow</code> can be combined with a seed to seed and then follow.</li>
+</ul>
 <p>Each batch and its resume point commit in one transaction. A retention gap exits with an error and tells the operator to seed or backfill. Progress is JSON on stderr, including <code>last_ledger</code>, <code>latest_ledger</code>, <code>lag</code> and <code>caught_up</code>. The 30-minute testnet follow check passed on 9 October 2026 with a final lag of one ledger. The operator waived the deployed-fixture upgrade check. Offline tests exercise resume, rollback, upgrades and reference changes.</p>
 <div class="highlight"><pre><span></span><code>$ sep47idx sync --network testnet --db s20.db --seed report/testnet-contracts.csv
 seeded 2000 of 2000 contracts (0 not found, 37 archived, 0 hash hints differed); fetched 514 wasm; last_ledger 5066294
@@ -2005,6 +2348,41 @@ recompute: 0 recomputed, 0 no_spec, 0 need a re-fetch (analyzed before migration
 <p>The seed file needs a <code>contract_id</code> column (other columns are ignored), or no header and one contract ID per line. <code>--allow-invocation</code> exists for claim sources that simulate contract calls; none ships enabled.</p>
 <h2 id="gap">gap<a class="headerlink" href="#gap" title="Permanent link">&para;</a></h2>
 <p>Lists contracts whose Wasm matches a SEP's interface and that declare nothing. The output is always labelled inferred.</p>
+<!-- BEGIN cli flags gap: generated by `make cli-docs`; do not edit by hand -->
+<table>
+<thead>
+<tr>
+<th>Flag</th>
+<th>Default</th>
+<th>Meaning</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>--cursor</code></td>
+<td>none</td>
+<td>opaque continuation cursor</td>
+</tr>
+<tr>
+<td><code>--limit</code></td>
+<td><code>50</code></td>
+<td>page size, 1..500 (with --outreach: maximum Wasm hashes)</td>
+</tr>
+<tr>
+<td><code>--outreach</code></td>
+<td>off</td>
+<td>group the gap by Wasm hash with a contractmeta! line and pull-request body</td>
+</tr>
+<tr>
+<td><code>--sep</code></td>
+<td><code>41</code></td>
+<td>SEP number</td>
+</tr>
+</tbody>
+</table>
+<p>Also takes the <a href="#common-flags">common flags</a>.</p>
+<!-- END cli flags gap -->
+
 <p>Each invocation returns one bounded page: <code>--limit</code> is 1..500 (default 50),
 and <code>--cursor</code> resumes after the last returned contract. The existing human
 header and JSON evidence fields are retained; their count is the number of
@@ -2055,6 +2433,25 @@ contractmeta!(key = "sep", val = "41");
 <div class="highlight"><pre><span></span><code>$ sep47idx version
 sep47idx dev (go1.27.1, darwin/arm64)
 </code></pre></div>
+<!-- BEGIN cli flags version: generated by `make cli-docs`; do not edit by hand -->
+<table>
+<thead>
+<tr>
+<th>Flag</th>
+<th>Default</th>
+<th>Meaning</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>--json</code></td>
+<td>off</td>
+<td>print version as JSON</td>
+</tr>
+</tbody>
+</table>
+<!-- END cli flags version -->
+
 <h2 id="query">query<a class="headerlink" href="#query" title="Permanent link">&para;</a></h2>
 <p>Read-only current contract queries share the API's AND/OR and tier semantics.
 <code>--implements</code> is AND; <code>--implements-any</code> is OR. <code>--tier</code> defaults to declared.
@@ -2068,6 +2465,61 @@ given, for example <code>--implements 41 --matched-version sep41-v0.5.2</code> f
 <code>MuxedAddress</code> (see <a href="../api/#matched-versions">Matched versions</a>). It must be a version this
 binary has a rule file for. It narrows the inferred tier, which it selects when <code>--tier</code> is not
 set; another tier, from the flag, the environment or a config file, is an error.</p>
+<!-- BEGIN cli flags query: generated by `make cli-docs`; do not edit by hand -->
+<table>
+<thead>
+<tr>
+<th>Flag</th>
+<th>Default</th>
+<th>Meaning</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>--all</code></td>
+<td>off</td>
+<td>export all remaining pages (requires --csv)</td>
+</tr>
+<tr>
+<td><code>--csv</code></td>
+<td>off</td>
+<td>write CSV</td>
+</tr>
+<tr>
+<td><code>--cursor</code></td>
+<td>none</td>
+<td>opaque continuation cursor</td>
+</tr>
+<tr>
+<td><code>--implements</code></td>
+<td>none</td>
+<td>comma-separated SEPs required together (AND)</td>
+</tr>
+<tr>
+<td><code>--implements-any</code></td>
+<td>none</td>
+<td>comma-separated alternative SEPs (OR)</td>
+</tr>
+<tr>
+<td><code>--kind</code></td>
+<td>none</td>
+<td>wasm, wasm_ref or sac</td>
+</tr>
+<tr>
+<td><code>--limit</code></td>
+<td><code>50</code></td>
+<td>page size, 1..500</td>
+</tr>
+<tr>
+<td><code>--tier</code></td>
+<td><code>declared</code></td>
+<td>declared, inferred, verified or protocol</td>
+</tr>
+</tbody>
+</table>
+<p>Also takes the <a href="#common-flags">common flags</a>.</p>
+<!-- END cli flags query -->
+
 <div class="highlight"><pre><span></span><code>$ /workspace/scratch/stage-g/sep47idx query --db /workspace/scratch/stage-g/testnet.db --implements 41 --tier inferred --limit 1 --json
 {
   "contracts": [
@@ -2118,6 +2570,26 @@ versions; the ordinary detail includes version ranges and current claims.
 Unresolved references and never-run verification results remain null.
 A verified pass means the suite's checks passed; it is not a security audit.
 Missing contracts exit 2; malformed IDs exit 1.</p>
+<!-- BEGIN cli flags contract: generated by `make cli-docs`; do not edit by hand -->
+<table>
+<thead>
+<tr>
+<th>Flag</th>
+<th>Default</th>
+<th>Meaning</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>--history</code></td>
+<td>off</td>
+<td>include claims for every code version</td>
+</tr>
+</tbody>
+</table>
+<p>Also takes the <a href="#common-flags">common flags</a>.</p>
+<!-- END cli flags contract -->
+
 <div class="highlight"><pre><span></span><code>$ /workspace/scratch/stage-g/sep47idx contract CAEWTQQW3RGKV67IK2K64BNXRFUYTPNIDKSTGZULV3E3JQMQQECTBRCR --db /workspace/scratch/stage-g/testnet.db --json
 {
   "contract_id": "CAEWTQQW3RGKV67IK2K64BNXRFUYTPNIDKSTGZULV3E3JQMQQECTBRCR",
@@ -2188,10 +2660,16 @@ Missing contracts exit 2; malformed IDs exit 1.</p>
 }
 </code></pre></div>
 <h2 id="inspect">inspect<a class="headerlink" href="#inspect" title="Permanent link">&para;</a></h2>
-<p>Runs the indexer's own analysis on a local Wasm file and prints the declaration,
+<p>Runs the indexer's own analysis on local Wasm files and prints the declaration,
 anomalies and inferred interface verdict, with the missing and mismatched
 functions. It opens no database and makes no RPC call, so it works offline,
-before a contract is deployed. The file is parsed, never executed.</p>
+before a contract is deployed. Files are parsed, never executed.</p>
+<p><code>inspect</code> takes one or more paths. A file is inspected as named, whatever its
+extension; a directory contributes every regular <code>.wasm</code> file below it, in
+lexical order, at most <code>--max-depth</code> directory levels down (default 8, at
+most 64; <code>0</code> reads only the directory itself). Symbolic links are not
+followed, and a path named twice is inspected once. Paths may come before,
+between or after the flags.</p>
 <p>It calls the same code <code>sync</code> uses to analyze and store a Wasm, with the same
 limits (by default 1 MiB per module, 256 KiB per section, 10,000 sections; see
 <a href="#parser-and-xdr-limits">Parser and XDR limits</a>). A file over the module limit
@@ -2206,6 +2684,7 @@ the live contracts and the indexed ledger, which a local file does not have.
 <code>parse_error</code> and <code>parser_version</code>. <code>TestInspectOutputMatchesIndexedWasm</code>
 indexes every golden fixture through the ledger path and requires both outputs
 to agree.</p>
+<!-- BEGIN cli flags inspect: generated by `make cli-docs`; do not edit by hand -->
 <table>
 <thead>
 <tr>
@@ -2218,21 +2697,69 @@ to agree.</p>
 <tr>
 <td><code>--json</code></td>
 <td>off</td>
-<td>JSON output.</td>
+<td>print JSON (env SEP47IDX_JSON); with several files or a directory, one object per line</td>
 </tr>
 <tr>
-<td><code>--require-match</code></td>
-<td>none</td>
-<td>Exit 1 unless the inferred status for this SEP is <code>match</code>. A SEP with no rule file is an error.</td>
+<td><code>--max-depth</code></td>
+<td><code>8</code></td>
+<td>directory levels searched below a directory argument for .wasm files, 0..64; 0 reads only the directory itself (env SEP47IDX_MAX_DEPTH)</td>
+</tr>
+<tr>
+<td><code>--ndjson</code></td>
+<td>off</td>
+<td>print one JSON object per file, one per line, even for a single file (env SEP47IDX_NDJSON)</td>
 </tr>
 <tr>
 <td><code>--partial-threshold</code></td>
 <td><code>0.5</code></td>
-<td><code>match.partial_threshold</code>, as for <code>sync</code>.</td>
+<td>match.partial_threshold, as for sync</td>
+</tr>
+<tr>
+<td><code>--require-match</code></td>
+<td><code>0</code></td>
+<td>exit 1 unless the inferred status for this SEP is match, for every file (env SEP47IDX_REQUIRE_MATCH)</td>
 </tr>
 </tbody>
 </table>
+<p>Also takes the <a href="#parser-and-xdr-limits">parser and XDR limits</a>.</p>
+<!-- END cli flags inspect -->
+
 <p>Exit codes: <code>0</code> analyzed, <code>1</code> error or a failed <code>--require-match</code>.</p>
+<h3 id="many-files">Many files<a class="headerlink" href="#many-files" title="Permanent link">&para;</a></h3>
+<p>With more than one path, a directory, or <code>--ndjson</code>, <code>inspect</code> reports every
+file before it decides the exit status. In text mode each file gets its own
+block, a blank line apart. With <code>--json</code> or <code>--ndjson</code> it writes one JSON
+object per line (NDJSON) to stdout:</p>
+<ul>
+<li><code>path</code>: the file, as given or as found under a directory.</li>
+<li><code>evidence</code>: the same object single-file <code>--json</code> prints, when the file was
+  analysed.</li>
+<li><code>required_match</code>: with <code>--require-match</code>, <code>{"sep", "status", "ok"}</code>. A SEP
+  the analysis did not evaluate is <code>not_evaluated</code> and not ok.</li>
+<li><code>error</code>: <code>{"code", "message"}</code> from the <a href="../errors/">error catalog</a> when the
+  file could not be analysed (missing, unreadable, over <code>--max-wasm-bytes</code>), or
+  a directory held no <code>.wasm</code> file within <code>--max-depth</code>.</li>
+</ul>
+<p>If any file failed, the run then fails once, listing every failing path. The
+code is <code>not_matched</code> when every failure is a <code>--require-match</code> miss, and
+otherwise the first other failure's code, with that code's exit status.
+<code>--ndjson</code> also makes that final error JSON. A single file argument without
+<code>--ndjson</code> keeps the output shown above, so existing scripts are unaffected.</p>
+<p>Captured on 22 December 2026 from a darwin/arm64 build (Go 1.27.5), in the
+repository root:</p>
+<div class="highlight"><pre><span></span><code>$ sep47idx inspect testdata/wasm/token_full_sep.wasm testdata/wasm/token_partial.wasm testdata/wasm/truncated.wasm --require-match 41 --json 2&gt;err.json | jq -c '{path, parse: .evidence.parse_status, sep41: .required_match.status, ok: .required_match.ok}'
+{"path":"testdata/wasm/token_full_sep.wasm","parse":"ok","sep41":"match","ok":true}
+{"path":"testdata/wasm/token_partial.wasm","parse":"ok","sep41":"partial","ok":false}
+{"path":"testdata/wasm/truncated.wasm","parse":"error","sep41":"no_spec","ok":false}
+$ grep '"error"' err.json
+{"error":{"code":"not_matched","message":"2 of 3 files failed: testdata/wasm/token_partial.wasm (not_matched: SEP-41 is partial); testdata/wasm/truncated.wasm (not_matched: SEP-41 is no_spec)"}}
+$ sep47idx inspect testdata/wasm --max-depth 0 --ndjson | wc -l
+      17
+</code></pre></div>
+<p>Cargo writes a second copy of each contract under <code>release/deps/</code>; point
+<code>inspect</code> at the <code>release</code> directory with <code>--max-depth 0</code> to check each
+contract once. The <a href="../contract-authors/">GitHub Action</a> runs this mode when
+its <code>wasm</code> input is a directory or several paths.</p>
 <p>Captured on 21 November 2026 from the committed fixtures in <code>testdata/wasm</code>:</p>
 <div class="highlight"><pre><span></span><code>$ sep47idx inspect token_partial.wasm
 2cf19ac29ba8a9f53eda71c1b15a322d7704db28ed8d98d9e77ea8ce22fa5880: ok (parser 1), local file token_partial.wasm, not indexed
@@ -2260,6 +2787,31 @@ $ echo $?
 <p>Shows parsed metadata, declaration tokens, anomalies and interface matches.
 <code>--limit</code> and <code>--cursor</code> paginate current live contracts using the code. Missing
 hashes exit 2; hashes that are not 64 lowercase hex characters exit 1.</p>
+<!-- BEGIN cli flags wasm: generated by `make cli-docs`; do not edit by hand -->
+<table>
+<thead>
+<tr>
+<th>Flag</th>
+<th>Default</th>
+<th>Meaning</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>--cursor</code></td>
+<td>none</td>
+<td>opaque continuation cursor</td>
+</tr>
+<tr>
+<td><code>--limit</code></td>
+<td><code>50</code></td>
+<td>page size of live users, 1..500</td>
+</tr>
+</tbody>
+</table>
+<p>Also takes the <a href="#common-flags">common flags</a>.</p>
+<!-- END cli flags wasm -->
+
 <p>Text output lists what kept an inferred match from being complete. Under each
 <code>Inferred SEP-N</code> line it prints <code>Missing: f, g</code> for absent functions and
 <code>Mismatched f: expected (A, B) -&gt; C, found (A) -&gt; C</code> for a function with the
@@ -2343,6 +2895,11 @@ anomaly code.</p>
 <p>Compares two stored Wasm. <code>contract &lt;id&gt; --history</code> says <em>that</em> a contract's
 code changed; <code>diff</code> says <em>how</em>. It reads only what the index already holds: no
 Wasm is fetched, parsed or executed.</p>
+<!-- BEGIN cli flags diff: generated by `make cli-docs`; do not edit by hand -->
+<p>No flags of its own.</p>
+<p>Also takes the <a href="#common-flags">common flags</a>.</p>
+<!-- END cli flags diff -->
+
 <div class="highlight"><pre><span></span><code>sep47idx diff &lt;hashA&gt; &lt;hashB&gt; [--json]
 </code></pre></div>
 <p>Both arguments must be 64 lowercase hex characters, or the command exits 1. A
@@ -2508,6 +3065,26 @@ Verdicts (inferred tier; not a claim and not a verification)
 <p>Reads adoption, the inferred undeclared gap, anomaly tokens and the last indexed
 ledger from one database snapshot. By default it makes no network request, and
 a stored sync point does not imply freshness.</p>
+<!-- BEGIN cli flags stats: generated by `make cli-docs`; do not edit by hand -->
+<table>
+<thead>
+<tr>
+<th>Flag</th>
+<th>Default</th>
+<th>Meaning</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>--lag</code></td>
+<td>off</td>
+<td>also read the RPC's latest ledger and report sync lag (network call)</td>
+</tr>
+</tbody>
+</table>
+<p>Also takes the <a href="#common-flags">common flags</a>.</p>
+<!-- END cli flags stats -->
+
 <p><code>--lag</code> adds a fresh sync check. It asks the configured RPC (<code>--rpc-url</code> or
 <code>SEP47IDX_RPC_URL</code>; testnet has a default) for its network and latest ledger.
 It refuses a provider on another network. It reports <code>latest_ledger</code> and
@@ -2584,6 +3161,71 @@ GET requests have deadlines and CORS.
 it defaults to <code>*</code> when unset. <code>SEP47IDX_CORS_ALLOWED_ORIGINS</code> provides the
 same setting.
 SIGINT and SIGTERM shut down gracefully. The server does not sync the index.</p>
+<!-- BEGIN cli flags serve: generated by `make cli-docs`; do not edit by hand -->
+<table>
+<thead>
+<tr>
+<th>Flag</th>
+<th>Default</th>
+<th>Meaning</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>--addr</code></td>
+<td><code>:8080</code></td>
+<td>HTTP listen address</td>
+</tr>
+<tr>
+<td><code>--cors-allowed-origins</code></td>
+<td>none</td>
+<td>comma-separated allowed browser origins; empty allows all (env SEP47IDX_CORS_ALLOWED_ORIGINS)</td>
+</tr>
+<tr>
+<td><code>--idle-timeout</code></td>
+<td><code>1m0s</code></td>
+<td>maximum time to wait for next request on keep-alive connection</td>
+</tr>
+<tr>
+<td><code>--max-header-bytes</code></td>
+<td><code>16384</code></td>
+<td>maximum size of request headers in bytes</td>
+</tr>
+<tr>
+<td><code>--metrics</code></td>
+<td>off</td>
+<td>serve Prometheus-text request counts and latency histograms at /metrics</td>
+</tr>
+<tr>
+<td><code>--rate-limit</code></td>
+<td><code>0</code></td>
+<td>requests per minute per peer IP; 0 disables limiting</td>
+</tr>
+<tr>
+<td><code>--read-header-timeout</code></td>
+<td><code>5s</code></td>
+<td>maximum time to read request headers</td>
+</tr>
+<tr>
+<td><code>--read-timeout</code></td>
+<td><code>20s</code></td>
+<td>maximum time to read request body</td>
+</tr>
+<tr>
+<td><code>--wait-for-db</code></td>
+<td><code>0s</code></td>
+<td>duration to wait for the database to be initialized by sync</td>
+</tr>
+<tr>
+<td><code>--write-timeout</code></td>
+<td><code>20s</code></td>
+<td>maximum time to write response</td>
+</tr>
+</tbody>
+</table>
+<p>Also takes the <a href="#common-flags">common flags</a>.</p>
+<!-- END cli flags serve -->
+
 <p>Captured local start on 9 October 2026:</p>
 <div class="highlight"><pre><span></span><code>$ /workspace/scratch/stage-g/sep47idx serve --network testnet --db /workspace/scratch/stage-g/testnet.db --addr 127.0.0.1:8080
 serving testnet read-only on 127.0.0.1:8080
@@ -2608,6 +3250,7 @@ index drift: a contract whose kind, Wasm hash, CAP-85 reference or SAC asset no
 longer matches the network.</p>
 <div class="highlight"><pre><span></span><code>sep47idx<span class="w"> </span>check<span class="w"> </span>--network<span class="w"> </span>testnet<span class="w"> </span>--db<span class="w"> </span>./data/testnet.db<span class="w"> </span>--sample<span class="w"> </span><span class="m">100</span><span class="w"> </span>--seed<span class="w"> </span><span class="m">1</span>
 </code></pre></div>
+<!-- BEGIN cli flags check: generated by `make cli-docs`; do not edit by hand -->
 <table>
 <thead>
 <tr>
@@ -2620,20 +3263,18 @@ longer matches the network.</p>
 <tr>
 <td><code>--sample</code></td>
 <td><code>100</code></td>
-<td>Contracts to compare, 1..100000.</td>
+<td>number of contracts to compare (1..100000)</td>
 </tr>
 <tr>
 <td><code>--seed</code></td>
 <td><code>1</code></td>
-<td>Sampling seed. The same database and seed always pick the same contracts.</td>
-</tr>
-<tr>
-<td><code>--json</code></td>
-<td>off</td>
-<td>Print the full result as JSON.</td>
+<td>sampling seed; the same seed and database pick the same contracts</td>
 </tr>
 </tbody>
 </table>
+<p>Also takes the <a href="#common-flags">common flags</a> and the <a href="#parser-and-xdr-limits">parser and XDR limits</a>.</p>
+<!-- END cli flags check -->
+
 <p>Entries whose <code>lastModifiedLedgerSeq</code> is after the index's <code>last_ledger</code> are
 counted as <code>changed_after_index</code> and skipped, because the index cannot know
 about a change it has not synced yet. Entries the index already records as
@@ -2646,6 +3287,7 @@ database write lock (<code>BEGIN IMMEDIATE</code>), then runs <code>PRAGMA integ
 <code>ANALYZE</code> and, when the file's <code>auto_vacuum</code> mode is incremental,
 <code>PRAGMA incremental_vacuum</code>, commits, and checkpoints the WAL. It reports each
 step's result and duration, the size before and after, and the total time.</p>
+<!-- BEGIN cli flags maintenance: generated by `make cli-docs`; do not edit by hand -->
 <table>
 <thead>
 <tr>
@@ -2658,15 +3300,21 @@ step's result and duration, the size before and after, and the total time.</p>
 <tr>
 <td><code>--enable-incremental-vacuum</code></td>
 <td>off</td>
-<td>Switch <code>auto_vacuum</code> to <code>INCREMENTAL</code>. SQLite applies this only through one full <code>VACUUM</code>, which rewrites the file and needs free disk about the size of the database. Later runs then vacuum incrementally.</td>
+<td>switch auto_vacuum to INCREMENTAL with a one-time full VACUUM (needs free disk about the database size)</td>
 </tr>
 <tr>
 <td><code>--timeout</code></td>
-<td><code>1h</code></td>
-<td>Give up after this long. An unfinished run rolls back.</td>
+<td><code>1h0m0s</code></td>
+<td>give up after this long; nothing is left half-done (env SEP47IDX_TIMEOUT)</td>
 </tr>
 </tbody>
 </table>
+<p>Also takes the <a href="#common-flags">common flags</a>.</p>
+<!-- END cli flags maintenance -->
+
+<p>SQLite applies <code>--enable-incremental-vacuum</code> only through one full <code>VACUUM</code>, which
+rewrites the file; later runs then vacuum incrementally. A run that reaches
+<code>--timeout</code> rolls back.</p>
 <p>Rules:</p>
 <ul>
 <li><strong>It refuses, without waiting, if another process holds the write lock</strong>,
@@ -2764,6 +3412,7 @@ means at least one check failed or the command could not run; exit 2 is not
 used.</p>
 <div class="highlight"><pre><span></span><code>sep47idx<span class="w"> </span>doctor<span class="w"> </span>--network<span class="w"> </span>testnet<span class="w"> </span>--db<span class="w"> </span>./data/testnet.db<span class="w"> </span>--rpc-url<span class="w"> </span>https://soroban-testnet.stellar.org
 </code></pre></div>
+<!-- BEGIN cli flags doctor: generated by `make cli-docs`; do not edit by hand -->
 <table>
 <thead>
 <tr>
@@ -2776,15 +3425,18 @@ used.</p>
 <tr>
 <td><code>--max-lag</code></td>
 <td><code>0</code></td>
-<td>Fail when the index is more than this many ledgers behind the RPC tip. <code>0</code> reports the lag without failing.</td>
+<td>fail when the index is more than this many ledgers behind; 0 reports lag without failing</td>
 </tr>
 <tr>
 <td><code>--min-free-mb</code></td>
 <td><code>100</code></td>
-<td>Fail when the database filesystem has less free space than this.</td>
+<td>fail when the database filesystem has less free space than this</td>
 </tr>
 </tbody>
 </table>
+<p>Also takes the <a href="#common-flags">common flags</a>.</p>
+<!-- END cli flags doctor -->
+
 <p>Checks, in order: <code>rules</code> (embedded rule files load and validate), <code>database</code>
 (file opens read-only and carries this network's passphrase), <code>integrity</code>
 (<code>PRAGMA quick_check</code>), <code>sync_state</code> (<code>last_ledger</code> exists and parses), <code>rpc</code>
@@ -2857,6 +3509,7 @@ committing while it runs. Each table is streamed row by row, so memory does
 not grow with the table.</p>
 <div class="highlight"><pre><span></span><code>sep47idx<span class="w"> </span><span class="nb">export</span><span class="w"> </span>--network<span class="w"> </span>testnet<span class="w"> </span>--db<span class="w"> </span>./data/testnet.db<span class="w"> </span>--out<span class="w"> </span>bundle/
 </code></pre></div>
+<!-- BEGIN cli flags export: generated by `make cli-docs`; do not edit by hand -->
 <table>
 <thead>
 <tr>
@@ -2868,11 +3521,15 @@ not grow with the table.</p>
 <tbody>
 <tr>
 <td><code>--out</code></td>
-<td>none (required)</td>
-<td>Directory for the bundle. Created if missing; existing files with the same names are overwritten.</td>
+<td>none</td>
+<td>directory to write the CSV bundle into (created if missing)</td>
 </tr>
 </tbody>
 </table>
+<p>Also takes the <a href="#common-flags">common flags</a>.</p>
+<!-- END cli flags export -->
+
+<p>Existing files with the same names in <code>--out</code> are overwritten.</p>
 <p>Six tables are written in this order: <code>contracts.csv</code>, <code>versions.csv</code>,
 <code>wasm.csv</code>, <code>claims.csv</code>, <code>anomalies.csv</code>, <code>matches.csv</code>. Column order is
 stable; new columns are appended, never inserted. A NULL value is an empty
@@ -2983,6 +3640,119 @@ CDLZFC3SYJYDZT7K67VZ75HPJVIEUVNIXF47ZG2FB2RMQQVU2HHGCYSC,sac,,,,native,,4609662,
 <div class="highlight"><pre><span></span><code>$ ./sep47idx export --network testnet --db testnet.db --out bundle2 &gt;/dev/null &amp;&amp; cmp bundle/manifest.json bundle2/manifest.json &amp;&amp; echo "manifest identical"
 manifest identical
 </code></pre></div>
+<h2 id="backup">backup<a class="headerlink" href="#backup" title="Permanent link">&para;</a></h2>
+<p>Writes a consistent snapshot of the database with SQLite's <code>VACUUM INTO</code>,
+then opens the copy read-only and checks its network passphrase, schema
+version and committed ledger. It is safe to run while <code>sync</code> is writing.
+<code>--out</code> must not exist; SQLite refuses to overwrite a file.</p>
+<!-- BEGIN cli flags backup: generated by `make cli-docs`; do not edit by hand -->
+<table>
+<thead>
+<tr>
+<th>Flag</th>
+<th>Default</th>
+<th>Meaning</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>--out</code></td>
+<td>none</td>
+<td>destination database path (must not already exist)</td>
+</tr>
+</tbody>
+</table>
+<p>Also takes the <a href="#common-flags">common flags</a>.</p>
+<!-- END cli flags backup -->
+
+<h2 id="health">health<a class="headerlink" href="#health" title="Permanent link">&para;</a></h2>
+<p>Probes a running <code>sep47idx serve</code> and prints <code>ok</code> when <code>--url</code> answers 200
+within <code>--timeout</code>. A probe that cannot connect, times out or gets another
+status exits 1 with the <code>unhealthy</code> code, which is what a container health
+check needs; a malformed <code>--url</code> is <code>bad_request</code>.</p>
+<!-- BEGIN cli flags health: generated by `make cli-docs`; do not edit by hand -->
+<table>
+<thead>
+<tr>
+<th>Flag</th>
+<th>Default</th>
+<th>Meaning</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>--json</code></td>
+<td>off</td>
+<td>print errors as JSON (env SEP47IDX_JSON); success still prints ok</td>
+</tr>
+<tr>
+<td><code>--timeout</code></td>
+<td><code>5s</code></td>
+<td>HTTP probe timeout</td>
+</tr>
+<tr>
+<td><code>--url</code></td>
+<td><code>http://127.0.0.1:8080/v1/health</code></td>
+<td>health check URL to probe</td>
+</tr>
+</tbody>
+</table>
+<!-- END cli flags health -->
+
+<h2 id="migrate">migrate<a class="headerlink" href="#migrate" title="Permanent link">&para;</a></h2>
+<p>Shows which schema migrations a database has applied, with each file's
+checksum (<code>--status</code>), or which ones <code>sync</code> would apply (<code>--dry-run</code>).
+Neither changes the database; <code>sync</code> is the command that migrates.</p>
+<!-- BEGIN cli flags migrate: generated by `make cli-docs`; do not edit by hand -->
+<table>
+<thead>
+<tr>
+<th>Flag</th>
+<th>Default</th>
+<th>Meaning</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>--dry-run</code></td>
+<td>off</td>
+<td>list pending migrations that would be applied, without changing the database</td>
+</tr>
+<tr>
+<td><code>--status</code></td>
+<td>off</td>
+<td>list all migrations with applied/pending state and checksums</td>
+</tr>
+</tbody>
+</table>
+<p>Also takes the <a href="#common-flags">common flags</a>.</p>
+<!-- END cli flags migrate -->
+
+<h2 id="seed">seed<a class="headerlink" href="#seed" title="Permanent link">&para;</a></h2>
+<p>Dry-runs a seed CSV: reads every instance entry from the RPC in the same
+batches <code>sync --seed</code> uses and reports the totals without touching the
+database. Exits 1 if any row is invalid. See
+<a href="../self-hosting/">Self-hosting</a> for a worked example.</p>
+<!-- BEGIN cli flags seed: generated by `make cli-docs`; do not edit by hand -->
+<table>
+<thead>
+<tr>
+<th>Flag</th>
+<th>Default</th>
+<th>Meaning</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>--check</code></td>
+<td>none</td>
+<td>CSV file to validate against the RPC (required)</td>
+</tr>
+</tbody>
+</table>
+<p>Also takes the <a href="#common-flags">common flags</a>.</p>
+<!-- END cli flags seed -->
+
 <h2 id="verify">verify<a class="headerlink" href="#verify" title="Permanent link">&para;</a></h2>
 <p>Deferred by the recorded Phase 0 adoption decision. No verifier command or
 transaction submission ships in this build.</p>

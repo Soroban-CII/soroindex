@@ -1624,6 +1624,11 @@ make<span class="w"> </span><span class="nb">test</span>
 <td><code>docs</code> workflow (<code>tutorial</code>)</td>
 </tr>
 <tr>
+<td><code>make cli-docs</code></td>
+<td>Regenerates the help listing and every flag table in <code>docs/cli.md</code> from the binary's own flag definitions; <code>TestCLIDocsMatchTheBinary</code> fails when a command or flag is missing, extra or described differently</td>
+<td><code>test</code></td>
+</tr>
+<tr>
 <td><code>make api-reference</code></td>
 <td>Regenerates the reference section of <code>docs/api.md</code> from <code>docs/openapi.yaml</code>; <code>TestReferenceIsCurrent</code> fails when it is stale</td>
 <td><code>test</code></td>

@@ -945,6 +945,23 @@
     </span>
   </a>
   
+    <nav class="md-nav" aria-label="Add to CI with the GitHub Action">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#many-contracts-in-one-step" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Many contracts in one step
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
 </li>
       
         <li class="md-nav__item">
@@ -1392,6 +1409,23 @@
     </span>
   </a>
   
+    <nav class="md-nav" aria-label="Add to CI with the GitHub Action">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#many-contracts-in-one-step" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Many contracts in one step
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
 </li>
       
         <li class="md-nav__item">
@@ -1493,22 +1527,56 @@ shows the same evidence for the stored code. See the <a href="../cli/#inspect">C
 <span class="w">          </span><span class="nt">wasm</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">target/wasm32-unknown-unknown/release/my_contract.wasm</span>
 <span class="w">          </span><span class="nt">require-sep</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">41</span><span class="w">          </span><span class="c1"># fail if SEP-41 interface does not match</span>
 </code></pre></div>
-<p>The action exposes two outputs you can use in later steps:</p>
+<h3 id="many-contracts-in-one-step">Many contracts in one step<a class="headerlink" href="#many-contracts-in-one-step" title="Permanent link">&para;</a></h3>
+<p>Give <code>wasm</code> a directory, or several paths one per line, and the action
+inspects every <code>.wasm</code> file it finds in one <code>sep47idx inspect --ndjson</code> call.
+Every file must match; the job summary gets a table of files, hashes and
+verdicts, and each failing file gets an error annotation:</p>
+<div class="highlight"><pre><span></span><code><span class="w">      </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="nt">uses</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">Soroban-CII/soroindex/.github/actions/inspect-sep@main</span>
+<span class="w">        </span><span class="nt">with</span><span class="p">:</span>
+<span class="w">          </span><span class="nt">wasm</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">|</span>
+<span class="w">            </span><span class="no">target/wasm32v1-none/release</span>
+<span class="w">            </span><span class="no">contracts/legacy/token.wasm</span>
+<span class="w">          </span><span class="nt">max-depth</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">0</span><span class="w">             </span><span class="c1"># skip Cargo's release/deps/ copies</span>
+<span class="w">          </span><span class="nt">require-sep</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">41</span>
+</code></pre></div>
+<p>Multi-file mode needs a <code>sep47idx</code> build with <code>inspect --ndjson</code>. v0.1.0
+predates it, so until the next release, build <code>sep47idx</code> from <code>main</code> and pass
+it as <code>bin-path</code>. It also needs <code>jq</code>, which GitHub-hosted runners include.</p>
+<p><strong>Outputs</strong></p>
 <table>
 <thead>
 <tr>
 <th>Output</th>
+<th>Mode</th>
 <th>Description</th>
 </tr>
 </thead>
 <tbody>
 <tr>
 <td><code>hash</code></td>
+<td>single file</td>
 <td>SHA-256 hash of the Wasm, as the network will record it</td>
 </tr>
 <tr>
 <td><code>parse-status</code></td>
+<td>single file</td>
 <td><code>ok</code>, <code>partial</code>, or <code>error</code></td>
+</tr>
+<tr>
+<td><code>results</code></td>
+<td>multi-file</td>
+<td>Path of the NDJSON file, one <a href="../cli/#many-files"><code>inspect</code> result</a> per line</td>
+</tr>
+<tr>
+<td><code>files</code></td>
+<td>multi-file</td>
+<td>Number of results</td>
+</tr>
+<tr>
+<td><code>failed</code></td>
+<td>multi-file</td>
+<td>Number of results that could not be analysed or did not match</td>
 </tr>
 </tbody>
 </table>
@@ -1525,7 +1593,12 @@ shows the same evidence for the stored code. See the <a href="../cli/#inspect">C
 <tr>
 <td><code>wasm</code></td>
 <td><em>(required)</em></td>
-<td>Path to the compiled <code>.wasm</code> file</td>
+<td>Path to the compiled <code>.wasm</code> file; or a directory, or several paths one per line, for multi-file mode</td>
+</tr>
+<tr>
+<td><code>max-depth</code></td>
+<td><code>8</code></td>
+<td>Multi-file mode: directory levels searched below a directory, <code>0</code>..<code>64</code></td>
 </tr>
 <tr>
 <td><code>require-sep</code></td>
@@ -1549,7 +1622,7 @@ shows the same evidence for the stored code. See the <a href="../cli/#inspect">C
 </tr>
 </tbody>
 </table>
-<p>The action fails (exit 1) when the binary's inferred interface status is not <code>match</code>, so the CI job reports failure before the contract is deployed. It succeeds silently when the interface matches.</p>
+<p>The action fails (exit 1) when the binary's inferred interface status is not <code>match</code> for any file, so the CI job reports failure before the contract is deployed. It succeeds when every file matches.</p>
 <h2 id="if-the-index-lists-your-contract-as-an-undeclared-match">If the index lists your contract as an undeclared match<a class="headerlink" href="#if-the-index-lists-your-contract-as-an-undeclared-match" title="Permanent link">&para;</a></h2>
 <p>Some contracts match a SEP's function types but declare nothing. <code>sep47idx gap
 --sep 41 --outreach</code> groups those contracts by Wasm hash and writes the exact
