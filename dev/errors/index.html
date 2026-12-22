@@ -1425,6 +1425,18 @@ success, 1 on error, and 2 when the requested object does not exist.</p>
 <td>A data-lake seed source was given without a network passphrase.</td>
 </tr>
 <tr>
+<td><code>bad_request</code></td>
+<td style="text-align: right;">1</td>
+<td><code>ingest.ErrSeedRecordTooLong</code></td>
+<td>A seed CSV or data-lake export has a record longer than 1 MiB.</td>
+</tr>
+<tr>
+<td><code>bad_request</code></td>
+<td style="text-align: right;">1</td>
+<td><code>config.ErrConfigFileTooLarge</code></td>
+<td>The --config file is larger than 1 MiB.</td>
+</tr>
+<tr>
 <td><code>not_found</code></td>
 <td style="text-align: right;">2</td>
 <td><code>store.ErrNotFound</code></td>
