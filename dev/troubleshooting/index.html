@@ -13,6 +13,10 @@
         <link rel="canonical" href="https://soroban-cii.github.io/soroindex/dev/troubleshooting/">
       
       
+        <link rel="prev" href="../glossary/">
+      
+      
+        <link rel="next" href="../dependency-review/">
       
       
         
@@ -23,7 +27,7 @@
     
     
       
-        <title>Troubleshooting guide - soroindex</title>
+        <title>Troubleshooting - soroindex</title>
       
     
     
@@ -126,7 +130,7 @@
         <div class="md-header__topic" data-md-component="header-topic">
           <span class="md-ellipsis">
             
-              Troubleshooting guide
+              Troubleshooting
             
           </span>
         </div>
@@ -299,6 +303,33 @@
   
   
     <li class="md-nav__item">
+      <a href="../faq/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    FAQ
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
       <a href="../trust-tiers/" class="md-nav__link">
         
   
@@ -387,7 +418,7 @@
   <span class="md-ellipsis">
     
   
-    API reference
+    /v1 Compatibility and Deprecation Policy
   
 
     
@@ -501,10 +532,10 @@
       
         
         
-        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_9" >
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_10" >
         
           
-          <label class="md-nav__link" for="__nav_9" id="__nav_9_label" tabindex="">
+          <label class="md-nav__link" for="__nav_10" id="__nav_10_label" tabindex="">
             
   
   
@@ -522,8 +553,8 @@
             <span class="md-nav__icon md-icon"></span>
           </label>
         
-        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_9_label" aria-expanded="false">
-          <label class="md-nav__title" for="__nav_9">
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_10_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_10">
             <span class="md-nav__icon md-icon"></span>
             
   
@@ -1094,6 +1125,562 @@
   
   
     <li class="md-nav__item">
+      <a href="../glossary/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Glossary
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+    
+  
+  
+  
+    <li class="md-nav__item md-nav__item--active">
+      
+      <input class="md-nav__toggle md-toggle" type="checkbox" id="__toc">
+      
+      
+        
+      
+      
+        <label class="md-nav__link md-nav__link--active" for="__toc">
+          
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Troubleshooting
+  
+
+    
+  </span>
+  
+  
+
+          <span class="md-nav__icon md-icon"></span>
+        </label>
+      
+      <a href="./" class="md-nav__link md-nav__link--active">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Troubleshooting
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+      
+        
+
+<nav class="md-nav md-nav--secondary" aria-label="Table of contents">
+  
+  
+  
+    
+  
+  
+    <label class="md-nav__title" for="__toc">
+      <span class="md-nav__icon md-icon"></span>
+      Table of contents
+    </label>
+    <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
+      
+        <li class="md-nav__item">
+  <a href="#sentinel-errors" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Sentinel errors
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="Sentinel errors">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#errnotwasm-input-is-not-a-valid-wasm-v1-module" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        ErrNotWasm — input is not a valid Wasm v1 module
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#errtruncated-length-or-payload-ran-past-the-end-of-the-input" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        ErrTruncated — length or payload ran past the end of the input
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#errmalformed-bytes-are-structurally-invalid" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        ErrMalformed — bytes are structurally invalid
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#errlimit-input-exceeded-a-configured-limit-with-detail" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        ErrLimit — input exceeded a configured limit, with detail
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#errschematoonew-database-was-migrated-by-a-newer-binary" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        ErrSchemaTooNew — database was migrated by a newer binary
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#errschematooold-database-schema-is-older-than-this-binary" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        ErrSchemaTooOld — database schema is older than this binary
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#errnetworkmismatch-database-belongs-to-another-network" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        ErrNetworkMismatch — database belongs to another network
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#errnotfound-requested-row-does-not-exist" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        ErrNotFound — requested row does not exist
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#errreadonlyuninitialized-read-only-store-has-no-schema" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        ErrReadOnlyUninitialized — read-only store has no schema
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#errschematooold-duplicate-entry-see-errschematooold-above-for-completeness" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        ErrSchemaTooOld (duplicate entry — see ErrSchemaTooOld above) — for completeness
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#errbadquery-invalid-public-query-input" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        ErrBadQuery — invalid public query input
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#errbadcheckpoint-invalid-ledger-checkpoint" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        ErrBadCheckpoint — invalid ledger checkpoint
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#errunsupportedmeta-unsupported-meta-version" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        ErrUnsupportedMeta — unsupported meta version
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#errunknownxdr-ledger-metadata-uses-xdr-this-build-cannot-decode" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        ErrUnknownXDR — ledger metadata uses XDR this build cannot decode
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#errledgergap-ledgers-not-consecutive" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        ErrLedgerGap — ledgers not consecutive
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#errinvalidrules-invalid-rule-file" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        ErrInvalidRules — invalid rule file
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#errunknownnetwork-unknown-network-name" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        ErrUnknownNetwork — unknown network name
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#errnotimplemented-claim-source-not-implemented" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        ErrNotImplemented — claim source not implemented
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#common-failure-modes" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Common failure modes
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="Common failure modes">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#retention-gap" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Retention gap
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#network-mismatch" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Network mismatch
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#schema-version-mismatch" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Schema version mismatch
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#rpc-on-another-network" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        RPC on another network
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#rate-limiting" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Rate limiting
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#protocol-decode-errors" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Protocol decode errors
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#reproducing-sync-failures" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Reproducing sync failures
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#error-catalog" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Error catalog
+      
+    </span>
+  </a>
+  
+</li>
+      
+    </ul>
+  
+</nav>
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../dependency-review/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Dependency review
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../threshold-calibration/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Threshold calibration
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../sync-benchmark/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Sync benchmark
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../release-readiness/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Release readiness
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../stage-i-checkpoint/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Stage I checkpoint
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
       <a href="../contributing/" class="md-nav__link">
         
   
@@ -1102,6 +1689,33 @@
     
   
     Contributing
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../changelog/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Changelog
   
 
     
@@ -1134,10 +1748,10 @@
       
         
         
-        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_24" >
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_33" >
         
           
-          <label class="md-nav__link" for="__nav_24" id="__nav_24_label" tabindex="">
+          <label class="md-nav__link" for="__nav_33" id="__nav_33_label" tabindex="">
             
   
   
@@ -1155,8 +1769,8 @@
             <span class="md-nav__icon md-icon"></span>
           </label>
         
-        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_24_label" aria-expanded="false">
-          <label class="md-nav__title" for="__nav_24">
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_33_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_33">
             <span class="md-nav__icon md-icon"></span>
             
   

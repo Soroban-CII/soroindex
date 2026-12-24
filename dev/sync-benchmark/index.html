@@ -13,6 +13,10 @@
         <link rel="canonical" href="https://soroban-cii.github.io/soroindex/dev/sync-benchmark/">
       
       
+        <link rel="prev" href="../threshold-calibration/">
+      
+      
+        <link rel="next" href="../release-readiness/">
       
       
         
@@ -23,7 +27,7 @@
     
     
       
-        <title>Sync Throughput Benchmark - soroindex</title>
+        <title>Sync benchmark - soroindex</title>
       
     
     
@@ -126,7 +130,7 @@
         <div class="md-header__topic" data-md-component="header-topic">
           <span class="md-ellipsis">
             
-              Sync Throughput Benchmark
+              Sync benchmark
             
           </span>
         </div>
@@ -299,6 +303,33 @@
   
   
     <li class="md-nav__item">
+      <a href="../faq/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    FAQ
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
       <a href="../trust-tiers/" class="md-nav__link">
         
   
@@ -387,7 +418,7 @@
   <span class="md-ellipsis">
     
   
-    API reference
+    /v1 Compatibility and Deprecation Policy
   
 
     
@@ -501,10 +532,10 @@
       
         
         
-        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_9" >
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_10" >
         
           
-          <label class="md-nav__link" for="__nav_9" id="__nav_9_label" tabindex="">
+          <label class="md-nav__link" for="__nav_10" id="__nav_10_label" tabindex="">
             
   
   
@@ -522,8 +553,8 @@
             <span class="md-nav__icon md-icon"></span>
           </label>
         
-        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_9_label" aria-expanded="false">
-          <label class="md-nav__title" for="__nav_9">
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_10_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_10">
             <span class="md-nav__icon md-icon"></span>
             
   
@@ -1094,6 +1125,363 @@
   
   
     <li class="md-nav__item">
+      <a href="../glossary/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Glossary
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../troubleshooting/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Troubleshooting
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../dependency-review/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Dependency review
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../threshold-calibration/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Threshold calibration
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+    
+  
+  
+  
+    <li class="md-nav__item md-nav__item--active">
+      
+      <input class="md-nav__toggle md-toggle" type="checkbox" id="__toc">
+      
+      
+        
+      
+      
+        <label class="md-nav__link md-nav__link--active" for="__toc">
+          
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Sync benchmark
+  
+
+    
+  </span>
+  
+  
+
+          <span class="md-nav__icon md-icon"></span>
+        </label>
+      
+      <a href="./" class="md-nav__link md-nav__link--active">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Sync benchmark
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+      
+        
+
+<nav class="md-nav md-nav--secondary" aria-label="Table of contents">
+  
+  
+  
+    
+  
+  
+    <label class="md-nav__title" for="__toc">
+      <span class="md-nav__icon md-icon"></span>
+      Table of contents
+    </label>
+    <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
+      
+        <li class="md-nav__item">
+  <a href="#benchmark-configuration" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Benchmark Configuration
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#results" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Results
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#top-3-cpu-hotspots" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Top 3 CPU Hotspots
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#top-3-memory-allocation-hotspots" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Top 3 Memory Allocation Hotspots
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#observations" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Observations
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#comparison-with-production-requirements" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Comparison with Production Requirements
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#running-the-benchmark" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Running the Benchmark
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#seeding-with-rpc-latency-issue-81" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Seeding with RPC latency (issue #81)
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#seed-write-throughput-with-prepared-statements-issue-316" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Seed write throughput with prepared statements (issue #316)
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#sqlite-pragmas-issue-267" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        SQLite pragmas (issue #267)
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#overlapping-the-next-fetch-with-the-commit" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Overlapping the next fetch with the commit
+      
+    </span>
+  </a>
+  
+</li>
+      
+    </ul>
+  
+</nav>
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../release-readiness/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Release readiness
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../stage-i-checkpoint/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Stage I checkpoint
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
       <a href="../contributing/" class="md-nav__link">
         
   
@@ -1102,6 +1490,33 @@
     
   
     Contributing
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../changelog/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Changelog
   
 
     
@@ -1134,10 +1549,10 @@
       
         
         
-        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_24" >
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_33" >
         
           
-          <label class="md-nav__link" for="__nav_24" id="__nav_24_label" tabindex="">
+          <label class="md-nav__link" for="__nav_33" id="__nav_33_label" tabindex="">
             
   
   
@@ -1155,8 +1570,8 @@
             <span class="md-nav__icon md-icon"></span>
           </label>
         
-        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_24_label" aria-expanded="false">
-          <label class="md-nav__title" for="__nav_24">
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_33_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_33">
             <span class="md-nav__icon md-icon"></span>
             
   
@@ -1348,6 +1763,28 @@
     <span class="md-ellipsis">
       
         Seed write throughput with prepared statements (issue #316)
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#sqlite-pragmas-issue-267" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        SQLite pragmas (issue #267)
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#overlapping-the-next-fetch-with-the-commit" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Overlapping the next fetch with the commit
       
     </span>
   </a>
@@ -1583,6 +2020,86 @@ idempotent (<code>ON CONFLICT ... DO UPDATE</code>), and the fault-injection and
 tests still pass.</p>
 <div class="highlight"><pre><span></span><code>go<span class="w"> </span><span class="nb">test</span><span class="w"> </span>-run<span class="w"> </span><span class="s1">'^$'</span><span class="w"> </span>-bench<span class="w"> </span>BenchmarkSeedThroughput<span class="w"> </span>-benchtime<span class="o">=</span>3x<span class="w"> </span>./internal/ingest/
 </code></pre></div>
+<h2 id="sqlite-pragmas-issue-267">SQLite pragmas (issue #267)<a class="headerlink" href="#sqlite-pragmas-issue-267" title="Permanent link">&para;</a></h2>
+<p>The writer connection's <code>cache_size</code>, <code>mmap_size</code>, <code>busy_timeout</code> and
+<code>wal_autocheckpoint</code> are configurable (<code>--sqlite-cache-kib</code>,
+<code>--sqlite-mmap-mib</code>, <code>--sqlite-busy-timeout</code>, <code>--sqlite-wal-autocheckpoint</code>,
+or <code>SEP47IDX_SQLITE_*</code>). <code>BenchmarkSyncThroughput</code> reads the same variables, so
+any setting can be measured without code changes.</p>
+<p>Measured on 2026-12-23 on windows/amd64 (Intel i5-6300U, 4 logical CPUs,
+16 GiB), go1.27.5, <code>-benchtime=3s</code>. The machine was shared with other builds
+during the runs, so absolute numbers vary a lot between runs of the same
+setting. Two runs per setting:</p>
+<table>
+<thead>
+<tr>
+<th>Setting</th>
+<th>cache (KiB)</th>
+<th>mmap (MiB)</th>
+<th>ledgers/s, run 1</th>
+<th>ledgers/s, run 2</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>A (default)</td>
+<td>2000</td>
+<td>off</td>
+<td>150.1</td>
+<td>128.9</td>
+</tr>
+<tr>
+<td>B</td>
+<td>65536</td>
+<td>256</td>
+<td>11.2</td>
+<td>37.7</td>
+</tr>
+<tr>
+<td>C</td>
+<td>16384</td>
+<td>off</td>
+<td>32.7</td>
+<td>not completed</td>
+</tr>
+</tbody>
+</table>
+<p>The order A &gt; C &gt; B is not credible as an effect of the settings: the
+benchmark database is a few megabytes, so a larger cache or an mmap cannot cost
+a factor of ten. It is load noise from the shared machine. What the numbers do
+support is that <strong>no tested setting beat the SQLite defaults</strong>. The defaults
+therefore stay at <code>cache_size</code> 2000 KiB and mmap off. The knobs exist for
+operators with large indexes and RAM to spare; they should measure on their own
+hardware.</p>
+<div class="highlight"><pre><span></span><code><span class="nv">SEP47IDX_SQLITE_CACHE_KIB</span><span class="o">=</span><span class="m">65536</span><span class="w"> </span><span class="nv">SEP47IDX_SQLITE_MMAP_MIB</span><span class="o">=</span><span class="m">256</span><span class="w"> </span><span class="se">\</span>
+<span class="w">  </span>go<span class="w"> </span><span class="nb">test</span><span class="w"> </span>-run<span class="w"> </span><span class="s1">'^$'</span><span class="w"> </span>-bench<span class="w"> </span>BenchmarkSyncThroughput<span class="w"> </span>-benchtime<span class="o">=</span>3s<span class="w"> </span>./internal/ingest/
+</code></pre></div>
+<h2 id="overlapping-the-next-fetch-with-the-commit">Overlapping the next fetch with the commit<a class="headerlink" href="#overlapping-the-next-fetch-with-the-commit" title="Permanent link">&para;</a></h2>
+<p><code>sync.Loop</code> starts fetching batch N+1 before it commits batch N, with exactly one batch in flight ahead (<code>Loop.NoOverlap</code> turns it off). The corpus benchmark above measures ledger decoding in <code>internal/ingest</code> and never runs the loop, so it cannot show this. <code>BenchmarkLoopOverlap</code> in <code>internal/sync</code> runs the real loop and a real SQLite commit over 2,000 ledgers in 200-ledger batches, with a fixed 20 ms sleep standing in for the RPC round trip. It is a model of the overlap, not a measurement against a live RPC node.</p>
+<p>Command: <code>go test ./internal/sync -run '^$' -bench BenchmarkLoopOverlap -benchtime 5x -count=1</code></p>
+<p>Run on 2026-12-23, go1.27.5, windows/amd64, Intel Core i5-6300U (4 threads):</p>
+<table>
+<thead>
+<tr>
+<th>Mode</th>
+<th>Time per 2,000 ledgers</th>
+<th>Ledgers/second</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>sequential</code> (before: fetch, commit, fetch, ...)</td>
+<td>274.97 ms</td>
+<td>7,273</td>
+</tr>
+<tr>
+<td><code>overlap</code> (after)</td>
+<td>217.43 ms</td>
+<td>9,198</td>
+</tr>
+</tbody>
+</table>
+<p>The gain is bounded by the shorter of the two steps per batch, so it grows with RPC latency and with commit time. Crash-resume is unchanged: <code>last_ledger</code> still moves only in the commit transaction, and a fetch that is still running or has finished when the run stops is discarded and never written.</p>
 
 
 

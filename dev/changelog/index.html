@@ -1,0 +1,2033 @@
+
+<!doctype html>
+<html lang="en" class="no-js">
+  <head>
+    
+      <meta charset="utf-8">
+      <meta name="viewport" content="width=device-width,initial-scale=1">
+      
+        <meta name="description" content="A public index of Soroban smart contracts by the SEPs they declare and the interfaces they match.">
+      
+      
+      
+        <link rel="canonical" href="https://soroban-cii.github.io/soroindex/dev/changelog/">
+      
+      
+        <link rel="prev" href="../contributing/">
+      
+      
+        <link rel="next" href="../wave/APPLICATION/">
+      
+      
+        
+      
+      
+      <link rel="icon" href="../assets/images/favicon.png">
+      <meta name="generator" content="mkdocs-1.6.1, mkdocs-material-9.7.7">
+    
+    
+      
+        <title>Changelog - soroindex</title>
+      
+    
+    
+      <link rel="stylesheet" href="../assets/stylesheets/main.ec1eaa64.min.css">
+      
+        
+        <link rel="stylesheet" href="../assets/stylesheets/palette.ab4e12ef.min.css">
+      
+      
+
+
+    
+    
+      
+    
+    
+      
+        
+        
+        <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+        <link rel="stylesheet" href="https://fonts.googleapis.com/css?family=Roboto:300,300i,400,400i,700,700i%7CRoboto+Mono:400,400i,700,700i&display=fallback">
+        <style>:root{--md-text-font:"Roboto";--md-code-font:"Roboto Mono"}</style>
+      
+    
+    
+    <script>__md_scope=new URL("..",location),__md_hash=e=>[...e].reduce(((e,_)=>(e<<5)-e+_.charCodeAt(0)),0),__md_get=(e,_=localStorage,t=__md_scope)=>JSON.parse(_.getItem(t.pathname+"."+e)),__md_set=(e,_,t=localStorage,a=__md_scope)=>{try{t.setItem(a.pathname+"."+e,JSON.stringify(_))}catch(e){}}</script>
+    
+      
+
+    
+    
+  </head>
+  
+  
+    
+    
+      
+    
+    
+    
+    
+    <body dir="ltr" data-md-color-scheme="default" data-md-color-primary="indigo" data-md-color-accent="indigo">
+  
+    
+    <input class="md-toggle" data-md-toggle="drawer" type="checkbox" id="__drawer" autocomplete="off">
+    <input class="md-toggle" data-md-toggle="search" type="checkbox" id="__search" autocomplete="off">
+    <label class="md-overlay" for="__drawer"></label>
+    <div data-md-component="skip">
+      
+        
+        <a href="#changelog" class="md-skip">
+          Skip to content
+        </a>
+      
+    </div>
+    <div data-md-component="announce">
+      
+    </div>
+    
+      <div data-md-color-scheme="default" data-md-component="outdated" hidden>
+        
+          <aside class="md-banner md-banner--warning">
+            <div class="md-banner__inner md-grid md-typeset">
+              
+  This is not the documentation of the latest release. It is either
+  <strong>dev</strong>, built from <code>main</code>, which can describe flags
+  and endpoints that no release has yet, or an older release.
+  <a href="../.."><strong>Read the latest release's docs.</strong></a>
+
+            </div>
+            <script>var el=document.querySelector("[data-md-component=outdated]"),base=new URL(".."),outdated=__md_get("__outdated",sessionStorage,base);!0===outdated&&el&&(el.hidden=!1)</script>
+          </aside>
+        
+      </div>
+    
+    
+      
+
+  
+
+<header class="md-header md-header--shadow" data-md-component="header">
+  <nav class="md-header__inner md-grid" aria-label="Header">
+    <a href=".." title="soroindex" class="md-header__button md-logo" aria-label="soroindex" data-md-component="logo">
+      
+  
+  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M12 8a3 3 0 0 0 3-3 3 3 0 0 0-3-3 3 3 0 0 0-3 3 3 3 0 0 0 3 3m0 3.54C9.64 9.35 6.5 8 3 8v11c3.5 0 6.64 1.35 9 3.54 2.36-2.19 5.5-3.54 9-3.54V8c-3.5 0-6.64 1.35-9 3.54"/></svg>
+
+    </a>
+    <label class="md-header__button md-icon" for="__drawer">
+      
+      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M3 6h18v2H3zm0 5h18v2H3zm0 5h18v2H3z"/></svg>
+    </label>
+    <div class="md-header__title" data-md-component="header-title">
+      <div class="md-header__ellipsis">
+        <div class="md-header__topic">
+          <span class="md-ellipsis">
+            soroindex
+          </span>
+        </div>
+        <div class="md-header__topic" data-md-component="header-topic">
+          <span class="md-ellipsis">
+            
+              Changelog
+            
+          </span>
+        </div>
+      </div>
+    </div>
+    
+      
+        <form class="md-header__option" data-md-component="palette">
+  
+    
+    
+    
+    <input class="md-option" data-md-color-media="(prefers-color-scheme: light)" data-md-color-scheme="default" data-md-color-primary="indigo" data-md-color-accent="indigo"  aria-label="Dark mode"  type="radio" name="__palette" id="__palette_0">
+    
+      <label class="md-header__button md-icon" title="Dark mode" for="__palette_1" hidden>
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M12 8a4 4 0 0 0-4 4 4 4 0 0 0 4 4 4 4 0 0 0 4-4 4 4 0 0 0-4-4m0 10a6 6 0 0 1-6-6 6 6 0 0 1 6-6 6 6 0 0 1 6 6 6 6 0 0 1-6 6m8-9.31V4h-4.69L12 .69 8.69 4H4v4.69L.69 12 4 15.31V20h4.69L12 23.31 15.31 20H20v-4.69L23.31 12z"/></svg>
+      </label>
+    
+  
+    
+    
+    
+    <input class="md-option" data-md-color-media="(prefers-color-scheme: dark)" data-md-color-scheme="slate" data-md-color-primary="indigo" data-md-color-accent="indigo"  aria-label="Light mode"  type="radio" name="__palette" id="__palette_1">
+    
+      <label class="md-header__button md-icon" title="Light mode" for="__palette_0" hidden>
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M12 18c-.89 0-1.74-.2-2.5-.55C11.56 16.5 13 14.42 13 12s-1.44-4.5-3.5-5.45C10.26 6.2 11.11 6 12 6a6 6 0 0 1 6 6 6 6 0 0 1-6 6m8-9.31V4h-4.69L12 .69 8.69 4H4v4.69L.69 12 4 15.31V20h4.69L12 23.31 15.31 20H20v-4.69L23.31 12z"/></svg>
+      </label>
+    
+  
+</form>
+      
+    
+    
+      <script>var palette=__md_get("__palette");if(palette&&palette.color){if("(prefers-color-scheme)"===palette.color.media){var media=matchMedia("(prefers-color-scheme: light)"),input=document.querySelector(media.matches?"[data-md-color-media='(prefers-color-scheme: light)']":"[data-md-color-media='(prefers-color-scheme: dark)']");palette.color.media=input.getAttribute("data-md-color-media"),palette.color.scheme=input.getAttribute("data-md-color-scheme"),palette.color.primary=input.getAttribute("data-md-color-primary"),palette.color.accent=input.getAttribute("data-md-color-accent")}for(var[key,value]of Object.entries(palette.color))document.body.setAttribute("data-md-color-"+key,value)}</script>
+    
+    
+    
+      
+      
+        <label class="md-header__button md-icon" for="__search">
+          
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M9.5 3A6.5 6.5 0 0 1 16 9.5c0 1.61-.59 3.09-1.56 4.23l.27.27h.79l5 5-1.5 1.5-5-5v-.79l-.27-.27A6.52 6.52 0 0 1 9.5 16 6.5 6.5 0 0 1 3 9.5 6.5 6.5 0 0 1 9.5 3m0 2C7 5 5 7 5 9.5S7 14 9.5 14 14 12 14 9.5 12 5 9.5 5"/></svg>
+        </label>
+        <div class="md-search" data-md-component="search" role="dialog">
+  <label class="md-search__overlay" for="__search"></label>
+  <div class="md-search__inner" role="search">
+    <form class="md-search__form" name="search">
+      <input type="text" class="md-search__input" name="query" aria-label="Search" placeholder="Search" autocapitalize="off" autocorrect="off" autocomplete="off" spellcheck="false" data-md-component="search-query" required>
+      <label class="md-search__icon md-icon" for="__search">
+        
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M9.5 3A6.5 6.5 0 0 1 16 9.5c0 1.61-.59 3.09-1.56 4.23l.27.27h.79l5 5-1.5 1.5-5-5v-.79l-.27-.27A6.52 6.52 0 0 1 9.5 16 6.5 6.5 0 0 1 3 9.5 6.5 6.5 0 0 1 9.5 3m0 2C7 5 5 7 5 9.5S7 14 9.5 14 14 12 14 9.5 12 5 9.5 5"/></svg>
+        
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M20 11v2H8l5.5 5.5-1.42 1.42L4.16 12l7.92-7.92L13.5 5.5 8 11z"/></svg>
+      </label>
+      <nav class="md-search__options" aria-label="Search">
+        
+        <button type="reset" class="md-search__icon md-icon" title="Clear" aria-label="Clear" tabindex="-1">
+          
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M19 6.41 17.59 5 12 10.59 6.41 5 5 6.41 10.59 12 5 17.59 6.41 19 12 13.41 17.59 19 19 17.59 13.41 12z"/></svg>
+        </button>
+      </nav>
+      
+    </form>
+    <div class="md-search__output">
+      <div class="md-search__scrollwrap" tabindex="0" data-md-scrollfix>
+        <div class="md-search-result" data-md-component="search-result">
+          <div class="md-search-result__meta">
+            Initializing search
+          </div>
+          <ol class="md-search-result__list" role="presentation"></ol>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+      
+    
+    
+      <div class="md-header__source">
+        <a href="https://github.com/Soroban-CII/soroindex" title="Go to repository" class="md-source" data-md-component="source">
+  <div class="md-source__icon md-icon">
+    
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 448 512"><!--! Font Awesome Free 7.1.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2025 Fonticons, Inc.--><path d="M439.6 236.1 244 40.5c-5.4-5.5-12.8-8.5-20.4-8.5s-15 3-20.4 8.4L162.5 81l51.5 51.5c27.1-9.1 52.7 16.8 43.4 43.7l49.7 49.7c34.2-11.8 61.2 31 35.5 56.7-26.5 26.5-70.2-2.9-56-37.3L240.3 199v121.9c25.3 12.5 22.3 41.8 9.1 55-6.4 6.4-15.2 10.1-24.3 10.1s-17.8-3.6-24.3-10.1c-17.6-17.6-11.1-46.9 11.2-56v-123c-20.8-8.5-24.6-30.7-18.6-45L142.6 101 8.5 235.1C3 240.6 0 247.9 0 255.5s3 15 8.5 20.4l195.6 195.7c5.4 5.4 12.7 8.4 20.4 8.4s15-3 20.4-8.4l194.7-194.7c5.4-5.4 8.4-12.8 8.4-20.4s-3-15-8.4-20.4"/></svg>
+  </div>
+  <div class="md-source__repository">
+    Soroban-CII/soroindex
+  </div>
+</a>
+      </div>
+    
+  </nav>
+  
+</header>
+    
+    <div class="md-container" data-md-component="container">
+      
+      
+        
+          
+        
+      
+      <main class="md-main" data-md-component="main">
+        <div class="md-main__inner md-grid">
+          
+            
+              
+              <div class="md-sidebar md-sidebar--primary" data-md-component="sidebar" data-md-type="navigation" >
+                <div class="md-sidebar__scrollwrap">
+                  <div class="md-sidebar__inner">
+                    
+
+
+
+<nav class="md-nav md-nav--primary" aria-label="Navigation" data-md-level="0">
+  <label class="md-nav__title" for="__drawer">
+    <a href=".." title="soroindex" class="md-nav__button md-logo" aria-label="soroindex" data-md-component="logo">
+      
+  
+  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M12 8a3 3 0 0 0 3-3 3 3 0 0 0-3-3 3 3 0 0 0-3 3 3 3 0 0 0 3 3m0 3.54C9.64 9.35 6.5 8 3 8v11c3.5 0 6.64 1.35 9 3.54 2.36-2.19 5.5-3.54 9-3.54V8c-3.5 0-6.64 1.35-9 3.54"/></svg>
+
+    </a>
+    soroindex
+  </label>
+  
+    <div class="md-nav__source">
+      <a href="https://github.com/Soroban-CII/soroindex" title="Go to repository" class="md-source" data-md-component="source">
+  <div class="md-source__icon md-icon">
+    
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 448 512"><!--! Font Awesome Free 7.1.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2025 Fonticons, Inc.--><path d="M439.6 236.1 244 40.5c-5.4-5.5-12.8-8.5-20.4-8.5s-15 3-20.4 8.4L162.5 81l51.5 51.5c27.1-9.1 52.7 16.8 43.4 43.7l49.7 49.7c34.2-11.8 61.2 31 35.5 56.7-26.5 26.5-70.2-2.9-56-37.3L240.3 199v121.9c25.3 12.5 22.3 41.8 9.1 55-6.4 6.4-15.2 10.1-24.3 10.1s-17.8-3.6-24.3-10.1c-17.6-17.6-11.1-46.9 11.2-56v-123c-20.8-8.5-24.6-30.7-18.6-45L142.6 101 8.5 235.1C3 240.6 0 247.9 0 255.5s3 15 8.5 20.4l195.6 195.7c5.4 5.4 12.7 8.4 20.4 8.4s15-3 20.4-8.4l194.7-194.7c5.4-5.4 8.4-12.8 8.4-20.4s-3-15-8.4-20.4"/></svg>
+  </div>
+  <div class="md-source__repository">
+    Soroban-CII/soroindex
+  </div>
+</a>
+    </div>
+  
+  <ul class="md-nav__list" data-md-scrollfix>
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href=".." class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Introduction
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../faq/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    FAQ
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../trust-tiers/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Trust tiers
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../tutorial_sep41/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Tutorial
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../cookbook/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Cookbook
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../api_deprecation/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    /v1 Compatibility and Deprecation Policy
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../how-it-works/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    How it works
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../threat-model/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Threat model
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../architecture/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Architecture
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+    
+    
+      
+        
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--section md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_10" >
+        
+          
+          <label class="md-nav__link" for="__nav_10" id="__nav_10_label" tabindex="">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Design decisions
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_10_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_10">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Design decisions
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../decisions/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Overview
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../decisions/trust-tiers/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Keep trust tiers separate
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../decisions/sep47-parsing/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Parse declarations leniently
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../decisions/interface-matching/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Match function types
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../decisions/sqlite-per-network/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Use one SQLite file per network
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../decisions/no-wasm-execution/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Never execute Wasm
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../decisions/cap-85-references/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Track CAP-85 references
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../cli/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    CLI reference
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../errors/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    CLI error catalog
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../api/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    HTTP API
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../schemas/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Response schemas
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../contract-authors/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    For contract authors
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../rule-files/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Writing a rule file
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../self-hosting/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Self-hosting
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../operating-at-scale/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Operating at scale
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../data-dictionary/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Data dictionary
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../query-benchmark/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Query benchmark
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../query-plans/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Query plans
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../adoption/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Adoption report
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../prior-art/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Prior art
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../glossary/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Glossary
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../troubleshooting/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Troubleshooting
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../dependency-review/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Dependency review
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../threshold-calibration/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Threshold calibration
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../sync-benchmark/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Sync benchmark
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../release-readiness/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Release readiness
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../stage-i-checkpoint/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Stage I checkpoint
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../contributing/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Contributing
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+    
+  
+  
+  
+    <li class="md-nav__item md-nav__item--active">
+      
+      <input class="md-nav__toggle md-toggle" type="checkbox" id="__toc">
+      
+      
+        
+      
+      
+        <label class="md-nav__link md-nav__link--active" for="__toc">
+          
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Changelog
+  
+
+    
+  </span>
+  
+  
+
+          <span class="md-nav__icon md-icon"></span>
+        </label>
+      
+      <a href="./" class="md-nav__link md-nav__link--active">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Changelog
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+      
+        
+
+<nav class="md-nav md-nav--secondary" aria-label="Table of contents">
+  
+  
+  
+    
+  
+  
+    <label class="md-nav__title" for="__toc">
+      <span class="md-nav__icon md-icon"></span>
+      Table of contents
+    </label>
+    <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
+      
+        <li class="md-nav__item">
+  <a href="#unreleased" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Unreleased
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#v010-9-november-2026" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        v0.1.0 — 9 November 2026
+      
+    </span>
+  </a>
+  
+</li>
+      
+    </ul>
+  
+</nav>
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+    
+    
+      
+        
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--section md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_33" >
+        
+          
+          <label class="md-nav__link" for="__nav_33" id="__nav_33_label" tabindex="">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Stellar Wave
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_33_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_33">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Stellar Wave
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../wave/APPLICATION/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Application
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../wave/DEMO/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Demo script
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+  </ul>
+</nav>
+                  </div>
+                </div>
+              </div>
+            
+            
+              
+              <div class="md-sidebar md-sidebar--secondary" data-md-component="sidebar" data-md-type="toc" >
+                <div class="md-sidebar__scrollwrap">
+                  <div class="md-sidebar__inner">
+                    
+
+<nav class="md-nav md-nav--secondary" aria-label="Table of contents">
+  
+  
+  
+    
+  
+  
+    <label class="md-nav__title" for="__toc">
+      <span class="md-nav__icon md-icon"></span>
+      Table of contents
+    </label>
+    <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
+      
+        <li class="md-nav__item">
+  <a href="#unreleased" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Unreleased
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#v010-9-november-2026" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        v0.1.0 — 9 November 2026
+      
+    </span>
+  </a>
+  
+</li>
+      
+    </ul>
+  
+</nav>
+                  </div>
+                </div>
+              </div>
+            
+          
+          
+            <div class="md-content" data-md-component="content">
+              
+              <article class="md-content__inner md-typeset">
+                
+                  
+
+
+  
+  
+
+
+<h1 id="changelog">Changelog<a class="headerlink" href="#changelog" title="Permanent link">&para;</a></h1>
+<h2 id="unreleased">Unreleased<a class="headerlink" href="#unreleased" title="Permanent link">&para;</a></h2>
+<ul>
+<li>Add the merge gate (<code>.github/workflows/merge-gate.yml</code>, <code>scripts/mergegate</code>).
+  It posts an <code>auto-merge</code> status on open pull requests and merges one with a
+  merge commit once every check passed and an approver in
+  <code>.github/merge-gate.json</code> approved: a review on the head commit, or a bare
+  <code>/approve</code> written after the head commit and its first check run. Changes to
+  <code>.github/</code> or the gate are never merged automatically. No
+  <code>pull_request_target</code>. CI gains <code>merge-gate-self-test</code>, and <code>security</code> gains
+  <code>malware-scan</code> (ClamAV, with a retrying install and signature download).
+  <code>test-macos</code> still runs on every pull request but never blocks the gate.
+  See MAINTAINING.md, "Merge gate".</li>
+<li><code>sync</code> no longer stops when a load-balanced RPC routes <code>getLedgers</code> to a
+  node a ledger or two behind the one that answered <code>getLatestLedger</code>. The
+  node's <code>-32600</code> answer is marked <code>ingest.ErrLedgerOutOfRange</code>; the loop
+  logs <code>rpc node behind the tip</code>, waits a second and rechecks the window, up
+  to five times in a row, and writes nothing meanwhile. A real retention gap
+  is still <code>ErrRetentionGap</code>, and other RPC errors are not retried. This was
+  the nightly <code>follow-testnet</code> failure of 17 and 23 December 2026.</li>
+<li>Add <code>sep47idx watch</code>: follows <code>GET /v1/events/upgrades</code> of a running server and
+  prints each upgrade with what its claims did (declared SEPs added or removed,
+  inferred status changes), reconnecting with <code>Last-Event-ID</code> so a dropped
+  connection resumes after the last ledger seen. <code>--contract</code>, <code>--sep</code>,
+  <code>--since</code>, <code>--max-events</code> and <code>--json</code>; Ctrl-C and SIGTERM exit 0. The client's
+  SSE parser now handles an event split across reads (#284).</li>
+<li>Add the SEP-44 rule file (<code>rules/sep-0044.json</code>, sep44-v0.2.1): the
+  <code>transfer_memo(Address, Address, i128, u64)</code> function, requiring SEP-41. Its
+  <code>source</code> records the SEP text version, the commit it was diffed against and
+  the date. No golden Wasm fixture is committed for it: see <code>docs/rule-files.md</code> (#241, partly).</li>
+<li>Add <code>sep47idx rules list | check FILE | try FILE WASM</code>: list the loaded rule files
+  with their SHA-256, validate a file the way the loader does with the line,
+  column and field path of the first defect, and run the matcher with a candidate
+  file against a local Wasm, offline (#244). <code>match.CheckRuleFile</code> returns the
+  position; <code>ParseRuleFile</code> errors are unchanged.</li>
+<li>Add <code>scripts/loadtest</code>, a standard-library load generator that replays a request
+  mix against <code>sep47idx serve</code> and prints p50, p95 and p99 per route, and
+  <code>make loadtest</code>, which builds the 1M-claim fixture and runs it. The recorded
+  run is in <code>docs/query-benchmark.md</code> (#278).</li>
+<li>Fix the build of <code>main</code>: a merge left <code>internal/api/server.go</code> without a closing
+  brace and <code>snapshot_test.go</code> with a duplicated line.</li>
+<li>Add <code>sep47idx completion bash|zsh|fish</code>. The script is built from the
+  command table and each command's own flag set, completes every command and
+  flag plus the values of <code>--network</code>, <code>--tier</code> and <code>--kind</code>, and is tested by
+  sourcing it in bash and fish. Installation for each shell is in
+  <code>docs/cli.md</code> (#280).</li>
+<li>Every failure path honours <code>--json</code>: the remaining <code>errorf</code> paths and flag
+  syntax errors now go through the JSON error writer with a catalogued code.
+  <code>health</code> gains <code>--json</code> and the <code>unhealthy</code> code; invalid config values are
+  <code>bad_request</code> (<code>config.ErrInvalidValue</code>) instead of <code>internal</code>. A test
+  drives every command into an error with <code>--json</code> (#281).</li>
+<li><code>docs/cli.md</code>'s help listing and flag tables are generated from the binary
+  by <code>make cli-docs</code>, and <code>TestCLIDocsMatchTheBinary</code> fails on a missing,
+  extra or changed command or flag. The drift it found is fixed, including
+  sections for <code>backup</code>, <code>health</code>, <code>migrate</code> and <code>seed</code> (#282).</li>
+<li><code>inspect</code> takes several files and directories (walked for <code>.wasm</code> files up
+  to <code>--max-depth</code>, default 8) and writes one JSON object per file with
+  <code>--json</code> or <code>--ndjson</code>. <code>--require-match</code> checks every file and the failure
+  lists each failing path. The <code>inspect-sep</code> action gains a multi-file mode
+  with a job-summary table and per-file annotations (#283).</li>
+<li>Add <code>GET /v1/stats/history</code>: the adoption trend that <code>phase0</code> recorded for the
+  network, from the report committed with the build (<code>report/&lt;network&gt;-trend.json</code>,
+  or the summary as a single run). Each run keeps its method, parser version and
+  ruleset versions, and runs with different methods are in separate series. A
+  SEP's <code>inferred</code> is null when the run loaded no rule file for it. The response
+  has no <code>ETag</code>, and takes no parameter but <code>network</code> (#274).</li>
+<li>Add <code>matched_version</code> to <code>GET /v1/contracts</code> and <code>--matched-version</code> to
+  <code>query</code>: on the inferred tier, keep contracts whose newest implemented version of
+  a SEP is the one given, so <code>implements=41&amp;matched_version=sep41-v0.5.2</code> finds the
+  tokens that accept <code>MuxedAddress</code>. The value must be a version a loaded rule file
+  has. Migration 0010 stores the version with each verdict
+  (<code>interface_matches.matched_version</code>), written by <code>sync</code> and filled in or corrected
+  by <code>sync --recompute</code>, which now reports how many it refreshed. Verdicts written
+  before 0010 match no version until <code>--recompute</code> runs. Cursors issued before the
+  upgrade are stale, as after any migration (#276).</li>
+<li>Add <code>sac_asset</code> to <code>GET /v1/contracts</code>: <code>native</code> or <code>CODE:ISSUER</code> lists the
+  Stellar Asset Contracts for one asset. The value is validated (code of 1 to 12
+  ASCII letters and digits, issuer a G... account strkey) before any query. An
+  omitted <code>tier</code> becomes <code>protocol</code>, and any other tier is a 400. <code>GET /v1/stats</code>
+  gains <code>sac</code>: live SACs split into <code>native</code>, <code>issued</code> and <code>unknown</code>, which add up
+  to <code>adoption.LiveSAC</code>, and the ten issuers with the most live SACs (#275).</li>
+<li>Serve contract listings as CSV. <code>GET /v1/contracts</code> (and <code>/contracts</code>) and the
+  contract listing of <code>GET /v1/wasm/{hash}</code> answer an <code>Accept</code> header that
+  prefers <code>text/csv</code> with RFC 4180 CSV (CRLF line ends, a header row) in the
+  columns of <code>query --csv</code>, which both now take from <code>store.ContractCSVHeader</code>.
+  The next page is in a <code>Link: &lt;...&gt;; rel="next"</code> header. JSON stays the
+  default: no <code>Accept</code>, <code>*/*</code> or a tie gets JSON, and bulk lookups and errors are
+  always JSON. Listings carry <code>Vary: Accept</code>, and a CSV response has its own
+  <code>ETag</code> (#277).</li>
+<li>Per-network metrics and rate limits for multi-network <code>serve</code>. Both HTTP
+  metrics and the access log carry a <code>network</code> label: a served network's
+  name, or <code>none</code> for requests answered before one was chosen.
+  <code>--network-rate-limit mainnet=60,testnet=600</code> (also
+  <code>SEP47IDX_NETWORK_RATE_LIMIT</code> and the <code>network-rate-limit</code> config-file key)
+  overrides <code>--rate-limit</code> per network. Each network keeps its own per-IP
+  window, and the <code>RateLimit-*</code> headers report the answering network's limit
+  (#270).</li>
+<li>Add <code>GET /v1/rules</code>: every rule file the server loaded, with its SEP,
+  <code>ruleset_version</code>, source, the SHA-256 of the file (the value stored in
+  <code>interface_matches.rule_file_sha256</code>), required and optional function
+  counts, and the history versions shipped with it. Published as
+  <code>docs/schemas/rules.schema.json</code>, in OpenAPI and <code>docs/api.md</code>, and in
+  <code>pkg/client</code> as <code>GetRules</code> (#271).</li>
+<li>Filter <code>GET /v1/events/upgrades</code> with <code>contract</code> (up to 100 contract IDs)
+  and <code>sep</code> (SEP numbers whose declared or inferred status the upgrade
+  changes). Filters are validated before the stream starts and apply to a
+  stream resumed with <code>Last-Event-ID</code>. A page of events no longer ends partway
+  through a ledger, so resuming after the last <code>id</code> never skips the rest of
+  that ledger. <code>pkg/client</code> gains <code>UpgradesStreamFiltered</code> (#273).</li>
+<li><code>serve</code> from a read-only data directory is now tested: with sync running, a
+  reader with no write access follows every batch. With no writer and no
+  <code>-wal</code> file it fails with <code>wal_unavailable</code> (<code>store.ErrReadOnlyNoWAL</code>),
+  which <code>--wait-for-db</code> retries. The systemd serve unit uses <code>ReadOnlyPaths=</code>
+  (#272).</li>
+<li>Add <code>GET /v1/networks</code>, which lists every network a server serves with its
+  passphrase, last synced ledger and parser version. It takes no parameters,
+  works without <code>network</code> on a multi-network server, and reads only the stores
+  (#332).</li>
+<li>Add <code>--csv</code> and <code>--markdown</code> to <code>sep47idx gap</code>. Both carry the inferred
+  label and the ruleset version in every row (#333).</li>
+<li>Show <code>live_until_ledger</code> and the current version's creating transaction and
+  source account in <code>sep47idx contract</code>, in human and <code>--json</code> output; unknown
+  values are <code>unknown</code> or <code>null</code> (#334).</li>
+<li>Add a 95% Wilson interval for the testnet by-hash declaration rate
+  (<code>wilson95_by_hash</code>) beside the by-contract one in the summary JSON and
+  <code>ADOPTION.md</code> (#335).</li>
+<li>Add <code>sync --until-ledger N</code>: stop after committing ledger N and exit 0. The
+  last batch is trimmed so nothing past N is written. It cannot be combined with
+  <code>--follow</code> or <code>--stop-ledger</code>, and N must not be below <code>last_ledger</code> (#337).</li>
+<li><code>sync</code>, <code>backup</code> and <code>phase0</code> now handle SIGTERM as well as SIGINT. A signalled
+  <code>sync</code> stops with its index consistent and exits 0 (#338).</li>
+<li>Migration 0011 indexes <code>contract_versions (from_ledger, contract_id)</code>, which
+  the upgrade stream reads by range (#336).</li>
+<li>Raise the <code>pkg/client</code> coverage threshold to 85% (#339).</li>
+<li>Send <code>Cache-Control</code> on responses: <code>public, max-age</code> on index reads
+  (<code>serve --cache-max-age</code>, default 10s) and <code>no-store</code> on health, the upgrade
+  stream, metrics and errors. Cacheable responses name their network in
+  <code>X-Index-Network</code> (#345).</li>
+<li>Add <code>sep47idx config check FILE</code>, which validates a config file as <code>serve</code> or
+  <code>sync</code> would and prints the effective settings with secrets redacted, without
+  opening a database or the network. Config file errors now give the line and
+  column (#346).</li>
+<li>Verify the systemd units in the self-hosting guide in CI, and test that the
+  binary accepts their flags (#344).</li>
+<li>Fix multi-network <code>serve</code> rejecting its own <code>--rpc-url
+  mainnet=&lt;url&gt;,testnet=&lt;url&gt;</code> form as an invalid URL at startup.</li>
+<li>Rename the deprecation policy's documentation nav entry to its page title (#347).</li>
+<li>Add <code>TestSyncSurvivesSIGKILL</code> (build tag <code>killresume</code>, <code>make kill-resume</code>),
+  run nightly by the <code>integration</code> workflow. It builds <code>sep47idx</code> and
+  <code>scripts/fakerpc</code>, kills <code>sync</code> with SIGKILL at 50 or more random moments
+  chosen from a logged seed, restarts it until it finishes, and checks every
+  table equals an uninterrupted run. <code>scripts/fakerpc</code> gains an <code>activity</code>
+  scenario field that puts Wasm uploads, contract creations, upgrades, Stellar
+  Asset Contracts and executable references in its ledgers, and logs the
+  address it bound, so <code>-addr 127.0.0.1:0</code> works (#321).</li>
+<li>Add events to the SEP-50 and SEP-56 rule files, quoted from each SEP's
+  Events section. SEP-50 moves to v0.2.0 (<code>sep50-v0.2.0</code>): <code>transfer</code>, <code>mint</code>
+  and the new <code>metadata</code> carry a single value, <code>approve</code>, <code>approve_for_all</code> and
+  the new <code>batch_metadata</code> a map. SEP-56 gains <code>deposit</code> and <code>withdraw</code>
+  (<code>sep56-v0.1.2-r1</code>). Event rules take an optional <code>data_format</code>; an event with
+  the right types in another layout is mismatched with reason <code>data_format</code>.
+  New fixtures <code>nft_sep50_v2</code> (match) and <code>vault_sep56_bad_events</code> (mismatch).
+  <code>--recompute</code> now recomputes a Wasm for every rule file whose version moved:
+  it used to skip a Wasm for every SEP after the first one it was stale for
+  (#320).</li>
+<li>Build the golden Wasm fixtures in a container image:
+  <code>testdata/contracts/Dockerfile</code> pins <code>rust:1.98.1-slim-bookworm</code> by digest
+  and checks stellar-cli 28.0.0 and Go 1.27.5 against their published SHA-256
+  sums. <code>scripts/build-fixtures.sh</code> builds the image and runs in it (<code>--host</code>
+  keeps the old local-tools path), and the <code>fixtures</code> workflow does the same,
+  fails unless every rebuilt file is byte-identical, and uploads what it built
+  (#322).</li>
+<li>Weight the testnet sample's strata in the by-contract declare rate and its
+  95% Wilson interval. Every stratum gives the same quota whatever its size, so
+  the pooled rate over-represented quiet strata. A simulation
+  (<code>TestSampleIntervalCoverage</code>) showed the old interval covering the true rate
+  in only 57.8% of runs when the rate differed between strata of unequal size.
+  Each sampled contract is now weighted by the contracts its stratum is
+  estimated to hold, and the interval is taken at Kish's effective sample
+  size; across nine simulated populations it covers the true rate in 94.0% to
+  100.0% of runs. The summary gains <code>declares_any.by_contract_weighted</code> and
+  per-stratum ledger and contract counts under <code>sample</code>. The committed
+  2026-10-07 testnet report is unchanged until the next run (#323).</li>
+<li>Add <code>sep47idx diff &lt;hashA&gt; &lt;hashB&gt;</code>, which compares two stored Wasm: metadata
+  keys, declared SEPs and anomalies, functions added, removed or changed, and the
+  inferred verdict for each SEP. It reads only stored data, and <code>--json</code> sorts
+  every list so two runs print identical bytes. A hash the index does not hold
+  exits 2. A Wasm with a spec section but no stored signatures is reported as
+  needing a re-fetch, not as having lost its functions (#118).</li>
+<li>Make the parser and XDR limits configurable: <code>--max-wasm-bytes</code> (1MiB,
+  hard cap 64MiB), <code>--max-section-bytes</code> (256KiB, capped by the module size),
+  <code>--max-sections</code> (10000, capped by what a module of that size can hold),
+  <code>--max-xdr-depth</code> (500, hard cap 1500, the pinned decoder's own maximum) and
+  <code>--max-xdr-base64-bytes</code> (64MiB, hard cap 256MiB, the largest RPC response
+  body the client reads), each with a <code>SEP47IDX_*</code> variable and a size suffix
+  such as <code>4MiB</code>. Values are validated at startup, before any network call or
+  untrusted byte, and a zero is rejected rather than treated as a default. The
+  limits each sync ran with are stored in <code>sync_state</code> and reported by
+  <code>sep47idx stats</code>; <code>/v1/stats</code> is unchanged. Defaults are unchanged, so
+  shipped behaviour is the same (#139).</li>
+<li>
+<p>Add a 24-hour testnet soak (<code>soak.yml</code>), weekly and on dispatch, as five
+  chained 4h48m segments because a GitHub-hosted job is cancelled at 6 hours.
+  Each segment resumes the previous segment's index, records lag and RSS as
+  JSONL, and uploads its samples, report and log even when it fails. Lag is
+  judged across the whole chain; memory growth only within a segment, since
+  each segment is a fresh process. <code>TestFollowTestnet30Minutes</code> now takes its
+  duration and thresholds from <code>SEP47IDX_SOAK_*</code>, so there is one follow test
+  and not two: with nothing set it keeps the nightly 30-minute run and its
+  original pass/fail conditions, and only <code>SEP47IDX_SOAK_ENFORCE</code> turns a
+  threshold verdict into a failure. No 24-hour run has been dispatched yet
+  (#138).</p>
+</li>
+<li>
+<p>Add a conformance suite against stellar-cli 30.0.1 and the Python
+  stellar-sdk 17.0.1. <code>scripts/record-conformance.sh</code> records both tools'
+  output for every fixture and vector under <code>testdata/conformance/</code>, and
+  <code>TestConformanceWithStellarCLIAndPythonSDK</code> checks <code>pkg/sepmeta</code> against
+  it. The eight intentional differences are listed in <code>docs/how-it-works.md</code> (#63).</p>
+</li>
+<li>Add structure-aware fuzz targets <code>FuzzDecodeSpecStructured</code> and
+  <code>FuzzDecodeMetaStructured</code>, which build valid spec and meta streams from
+  fuzzer choices and check decode, re-encode, <code>Functions</code> and truncation
+  invariants. <code>DecodeMeta</code> and <code>DecodeSpec</code> now report nesting past
+  <code>MaxXDRDepth</code> as <code>ErrLimit</code> rather than <code>ErrMalformed</code>, and no longer
+  misreport a cut entry as malformed under a small <code>MaxXDRDepth</code>, a bug the
+  new spec target found (#64).</li>
+<li>Add <code>sepmeta.ReadCustomSectionsAt</code>, which reads custom sections from an
+  <code>io.ReaderAt</code> without loading the module. It returns exactly what
+  <code>ReadCustomSections</code> returns for the same bytes, checked by a differential
+  test over every fixture and inside <code>FuzzReadCustomSections</code>. On a 1 MiB
+  module it allocates the requested payloads plus under 16 KiB (#62).</li>
+<li>Publish the container image as a linux/amd64 and linux/arm64 index, smoke-tested
+  per platform before push, with the index digest recorded (#50).</li>
+<li>Version contract cursors and stamp them with the schema version, a ruleset
+  digest and a checksum. A cursor from another version returns a 400 telling the
+  client to restart paging; a tampered one returns <code>invalid cursor</code> (#107).</li>
+<li>Add a strong <code>ETag</code> to every successful <code>/v1</code> GET and answer a matching
+  <code>If-None-Match</code> with 304 (#104).</li>
+<li>Assign each API request an <code>X-Request-ID</code>, write one structured access log line
+  per request, and add <code>serve --metrics</code> for a Prometheus-text <code>/metrics</code> (#105).</li>
+<li>Give every CLI failure a stable code, an exit status and a JSON form
+  (<code>{"error":{"code":...,"message":...}}</code> on stderr) matching the API. The
+  generated error catalog (<code>docs/errors.md</code>) lists every code and sentinel, and a
+  test fails when a new sentinel has no mapping (#121).</li>
+<li>Add <code>sep47idx gap --outreach</code>, which groups the inferred undeclared gap by
+  Wasm hash and prints the contracts, the exact <code>contractmeta!</code> line and a
+  reviewed pull-request body as Markdown or JSON (#122).</li>
+<li>Rank the Wasm hashes that the most contracts run in <code>ADOPTION.md</code>, with their
+  declared SEPs, SEP-41 interface status and share of measured contracts. This
+  explains the gap between the by-hash and by-contract rates: one mainnet hash
+  runs 125,628 of 141,977 measured contracts (#125).</li>
+<li>
+<p>Record the <code>rsver</code>, <code>rssdkver</code> and <code>cliver</code> distribution in <code>ADOPTION.md</code> from
+  stored metadata, weighted by unique hash and by contract, through the new
+  <code>phase0 --record-toolchains &lt;db&gt;</code> step (#124).</p>
+</li>
+<li>
+<p>Report which SEP-41 version a Wasm's interface implements. <code>rules/history/</code> adds
+  SEP-41 v0.1.0 and v0.3.0, each citing its stellar-protocol commit. Matches carry
+  <code>matched_version</code> in the API and in the <code>wasm</code>, <code>contract</code> and <code>inspect</code> output.
+  Stored statuses are unchanged (#78).</p>
+</li>
+<li>Refuse to sync after a testnet reset with <code>ErrNetworkReset</code>, before writing
+  anything. Each batch stores a <code>ledger_checkpoint</code> hash, and sync compares it
+  with the RPC. A stored ledger more than 17,280 ledgers ahead of the RPC tip
+  also counts as a reset (#79).</li>
+<li>Store the protocol version of the last indexed ledger (<code>last_protocol</code>), log
+  protocol changes, and report the protocol in <code>stats</code>, <code>/v1/stats</code> and
+  <code>/v1/health</code>. Metadata the pinned SDK cannot decode now stops sync with
+  <code>ErrUnknownXDR</code>, naming the ledger, the protocol and the SDK version (#80).</li>
+<li>Fetch and parse Wasm on a bounded pool sized by <code>--rpc-concurrency</code>, and prepare
+  seed batches in parallel. Commits stay in order, one transaction per batch.
+  Seeding 2,000 contracts through a fake RPC with 100 ms per call went from
+  1.55 s to 0.46 s (#81).</li>
+<li><code>stats --lag</code> reads the RPC's network and latest ledger, refuses a provider
+  on another network, and reports latest_ledger and lag in JSON plus a "Sync:"
+  line in text. An RPC behind the index is an error, not a negative or wrapped
+  lag. (#153)</li>
+<li>Under each "Inferred SEP-N" line, <code>sep47idx wasm</code> now prints function names
+  and signatures for missing and mismatched functions, so a contract author
+  can see what to fix without rerunning with --json. (#153)</li>
+<li><code>.github/workflows/release.yml</code> adds a tag-triggered release workflow that
+  builds static archives, verifies checksums, builds a GHCR image and creates a
+  draft release for maintainer review. (#153)</li>
+<li>
+<p>New CLI and API tests cover sync retention-gap detection, wasm human output
+  fix lines, contract history across several upgrades, and snapshot every API
+  endpoint against fixture data. (#153)</p>
+</li>
+<li>
+<p>Add <code>GET /v1/contracts?ids=...</code>, a bulk lookup of up to 100 contract IDs that
+  reports unknown IDs in <code>not_found</code> and charges the rate limit per 10 IDs (#114).</p>
+</li>
+<li>Add <code>sep47idx inspect &lt;file.wasm&gt;</code>, which runs the indexer's analysis on a local
+  file with no database or RPC, with <code>--json</code> and <code>--require-match</code> (#115).</li>
+<li>Add <code>GET /v1/stats/toolchains</code>, the <code>rsver</code>, <code>rssdkver</code> and <code>cliver</code>
+  distribution with declaration and SEP-41 match rates by hash and by contract (#113).</li>
+<li>Snapshot every API endpoint over a fixture index built from recorded ledgers
+  and the golden Wasm, and generate the docs/api.md fixture examples from them (#112).</li>
+<li>
+<p>Fix <code>sep47idx wasm</code> printing a memory address instead of the anomaly code on
+  declaration lines.</p>
+</li>
+<li>
+<p>Build with Go 1.27.4 for GO-2026-6859 (net/http <code>MaxBytesReader</code> header race in
+  the HTTP/1 server), reported by the security workflow on 16 November 2026.</p>
+</li>
+<li>
+<p><code>sync</code>, <code>serve</code> and <code>phase0</code> accept <code>--rpc-url</code> several times, or a comma
+  separated <code>SEP47IDX_RPC_URL</code>, and fail over between providers in the order
+  given. A provider on the wrong network is dropped with a logged reason;
+  <code>phase0</code> uses the pool too, and <code>doctor</code> reports each provider's health as
+  <code>rpc[1]</code>, <code>rpc[2]</code> ... followed by an <code>rpc</code> summary (#252).</p>
+</li>
+<li><code>live_until_ledger</code> now follows TTL extensions that arrive without an
+  instance change in the same ledger, in the same batch transaction, so
+  <code>expiring_before</code> no longer reports contracts that were already extended
+  (#249).</li>
+<li>The analysis cross-checks the contract spec against the Wasm export
+  section. A spec function the module does not export is not counted by the
+  inferred tier; both difference lists are recorded on the analysis result.
+  <code>pkg/sepmeta.ReadExports</code> reads only the export section, under the same
+  limits as custom sections, with a fuzz target (#235).</li>
+<li>SQLite cache size, mmap size, busy timeout and WAL autocheckpoint are
+  configurable on <code>sync</code> and <code>serve</code> by flag and <code>SEP47IDX_SQLITE_*</code>
+  variable, validated at startup. Read-only connections never receive the
+  checkpoint setting. Defaults and measurements are in
+  <code>docs/sync-benchmark.md</code> and <code>docs/query-benchmark.md</code> (#267).</li>
+</ul>
+<h2 id="v010-9-november-2026">v0.1.0 — 9 November 2026<a class="headerlink" href="#v010-9-november-2026" title="Permanent link">&para;</a></h2>
+<p>Released from commit <code>3abe5a3</code>. The release candidate was first cut on 9 October 2026.</p>
+<ul>
+<li>Decode Protocol 30 ledgers. Testnet moved to Protocol 30 (CAP-0088
+  millisecond close times), and from ledger 5,620,968 incremental sync stopped
+  on <code>'3' is not a valid StellarValueType</code>. go-stellar-sdk is now v0.8.0, which
+  adds the <code>SIGNED_MS</code> and <code>EMPTY_TX_SET_MS</code> header arms. A regression test
+  decodes recorded testnet ledgers carrying both arms.</li>
+<li>Update the transitive <code>klauspost/compress</code> dependency to v1.20.3 for
+  GO-2026-6865. No 1.18 release has the fix.</li>
+<li>Parse SEP-47 metadata and SEP-48 interface specifications without executing Wasm.</li>
+<li>Infer SEP-41 interfaces using reviewed versioned rules; keep declared, inferred,
+  protocol and deferred verified evidence separate.</li>
+<li>Seed and synchronize SQLite indexes with atomic resume, retention-gap detection,
+  archival, upgrades and CAP-85 reference fan-out.</li>
+<li>Query the index through the read-only HTTP API and CLI, with keyset pagination,
+  JSON/CSV output and optional per-IP request limiting.</li>
+<li>Page through the inferred undeclared gap with bounded reads and resumable
+  cursors, preserving ruleset and parser provenance.</li>
+<li>Recover testnet sampling when RPC retention advances, with bounded retries
+  and explicit reporting of expired planned ledger ranges.</li>
+<li>Provide static linux/darwin amd64/arm64 builds and a non-root distroless Dockerfile.</li>
+<li>Record the dated mainnet adoption census and real testnet validation evidence.</li>
+<li>Use Go 1.27.3 and the patched compression dependency; enable security and nightly
+  testnet integration workflows. The compiler patch was refreshed on 26 October
+  2026 to address GO-2026-6809 before publication.</li>
+</ul>
+<p>The GitHub release carries the four static archives, <code>SHA256SUMS</code> and
+<code>BUILD.json</code>. No container image, hosted API or verifier run is published. The
+deployed-fixture live upgrade check was waived; offline tests cover upgrade
+behavior.</p>
+
+
+
+
+
+
+
+
+
+
+
+
+                
+              </article>
+            </div>
+          
+          
+<script>var target=document.getElementById(location.hash.slice(1));target&&target.name&&(target.checked=target.name.startsWith("__tabbed_"))</script>
+        </div>
+        
+      </main>
+      
+        <footer class="md-footer">
+  
+  <div class="md-footer-meta md-typeset">
+    <div class="md-footer-meta__inner md-grid">
+      <div class="md-copyright">
+  
+  
+    Made with
+    <a href="https://squidfunk.github.io/mkdocs-material/" target="_blank" rel="noopener">
+      Material for MkDocs
+    </a>
+  
+</div>
+      
+    </div>
+  </div>
+</footer>
+      
+    </div>
+    <div class="md-dialog" data-md-component="dialog">
+      <div class="md-dialog__inner md-typeset"></div>
+    </div>
+    
+    
+    
+      
+      
+      <script id="__config" type="application/json">{"annotate": null, "base": "..", "features": ["navigation.sections", "content.code.copy"], "search": "../assets/javascripts/workers/search.2c215733.min.js", "tags": null, "translations": {"clipboard.copied": "Copied to clipboard", "clipboard.copy": "Copy to clipboard", "search.result.more.one": "1 more on this page", "search.result.more.other": "# more on this page", "search.result.none": "No matching documents", "search.result.one": "1 matching document", "search.result.other": "# matching documents", "search.result.placeholder": "Type to start searching", "search.result.term.missing": "Missing", "select.version": "Select version"}, "version": {"alias": true, "default": "latest", "provider": "mike"}}</script>
+    
+    
+      <script src="../assets/javascripts/bundle.d7400e89.min.js"></script>
+      
+    
+  </body>
+</html>

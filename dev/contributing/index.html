@@ -13,10 +13,10 @@
         <link rel="canonical" href="https://soroban-cii.github.io/soroindex/dev/contributing/">
       
       
-        <link rel="prev" href="../prior-art/">
+        <link rel="prev" href="../stage-i-checkpoint/">
       
       
-        <link rel="next" href="../wave/APPLICATION/">
+        <link rel="next" href="../changelog/">
       
       
         
@@ -303,6 +303,33 @@
   
   
     <li class="md-nav__item">
+      <a href="../faq/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    FAQ
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
       <a href="../trust-tiers/" class="md-nav__link">
         
   
@@ -391,7 +418,7 @@
   <span class="md-ellipsis">
     
   
-    API reference
+    /v1 Compatibility and Deprecation Policy
   
 
     
@@ -505,10 +532,10 @@
       
         
         
-        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_9" >
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_10" >
         
           
-          <label class="md-nav__link" for="__nav_9" id="__nav_9_label" tabindex="">
+          <label class="md-nav__link" for="__nav_10" id="__nav_10_label" tabindex="">
             
   
   
@@ -526,8 +553,8 @@
             <span class="md-nav__icon md-icon"></span>
           </label>
         
-        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_9_label" aria-expanded="false">
-          <label class="md-nav__title" for="__nav_9">
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_10_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_10">
             <span class="md-nav__icon md-icon"></span>
             
   
@@ -1095,6 +1122,195 @@
       
   
   
+  
+  
+    <li class="md-nav__item">
+      <a href="../glossary/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Glossary
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../troubleshooting/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Troubleshooting
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../dependency-review/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Dependency review
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../threshold-calibration/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Threshold calibration
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../sync-benchmark/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Sync benchmark
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../release-readiness/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Release readiness
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../stage-i-checkpoint/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Stage I checkpoint
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
     
   
   
@@ -1166,6 +1382,23 @@
     </span>
   </a>
   
+    <nav class="md-nav" aria-label="Setup">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#devcontainer" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Devcontainer
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
 </li>
       
         <li class="md-nav__item">
@@ -1224,6 +1457,78 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#fuzz-crash-triage" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Fuzz crash triage
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="Fuzz crash triage">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#1-reproduce-the-crash" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        1. Reproduce the crash
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#2-minimize-the-input" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        2. Minimize the input
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#3-understand-and-fix-the-bug" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        3. Understand and fix the bug
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#4-commit-the-regression-case-with-the-fix" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        4. Commit the regression case with the fix
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#5-verify-ci-passes" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        5. Verify CI passes
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#rule-file-pull-requests" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -1270,6 +1575,33 @@
   
   
   
+    <li class="md-nav__item">
+      <a href="../changelog/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Changelog
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
     
     
     
@@ -1284,10 +1616,10 @@
       
         
         
-        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_24" >
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_33" >
         
           
-          <label class="md-nav__link" for="__nav_24" id="__nav_24_label" tabindex="">
+          <label class="md-nav__link" for="__nav_33" id="__nav_33_label" tabindex="">
             
   
   
@@ -1305,8 +1637,8 @@
             <span class="md-nav__icon md-icon"></span>
           </label>
         
-        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_24_label" aria-expanded="false">
-          <label class="md-nav__title" for="__nav_24">
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_33_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_33">
             <span class="md-nav__icon md-icon"></span>
             
   
@@ -1414,6 +1746,23 @@
     </span>
   </a>
   
+    <nav class="md-nav" aria-label="Setup">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#devcontainer" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Devcontainer
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
 </li>
       
         <li class="md-nav__item">
@@ -1468,6 +1817,78 @@
       
     </span>
   </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#fuzz-crash-triage" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Fuzz crash triage
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="Fuzz crash triage">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#1-reproduce-the-crash" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        1. Reproduce the crash
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#2-minimize-the-input" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        2. Minimize the input
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#3-understand-and-fix-the-bug" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        3. Understand and fix the bug
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#4-commit-the-regression-case-with-the-fix" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        4. Commit the regression case with the fix
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#5-verify-ci-passes" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        5. Verify CI passes
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
   
 </li>
       
@@ -1535,6 +1956,13 @@ executable-reference fan-out.</p>
 <span class="nb">cd</span><span class="w"> </span>soroindex
 make<span class="w"> </span><span class="nb">test</span>
 </code></pre></div>
+<h3 id="devcontainer">Devcontainer<a class="headerlink" href="#devcontainer" title="Permanent link">&para;</a></h3>
+<p><code>.devcontainer/</code> describes a ready environment with the pinned Go toolchain, golangci-lint, <code>make</code>, Python 3 and the docs requirements (<code>mkdocs</code>, <code>mkdocs-material</code>). Open the repository in VS Code and choose "Dev Containers: Reopen in Container", or in GitHub Codespaces choose "New codespace". Then run <code>make check</code>.</p>
+<p>Without an editor, build and run it with Docker from the repository root:</p>
+<div class="highlight"><pre><span></span><code>docker<span class="w"> </span>build<span class="w"> </span>-t<span class="w"> </span>soroindex-dev<span class="w"> </span>-f<span class="w"> </span>.devcontainer/Dockerfile<span class="w"> </span>.
+docker<span class="w"> </span>run<span class="w"> </span>--rm<span class="w"> </span>-v<span class="w"> </span><span class="s2">"</span><span class="nv">$PWD</span><span class="s2">"</span>:/workspaces/soroindex<span class="w"> </span>-w<span class="w"> </span>/workspaces/soroindex<span class="w"> </span>soroindex-dev<span class="w"> </span>make<span class="w"> </span>check
+</code></pre></div>
+<p>The image versions are the CI pins; the <code>devcontainer</code> job in <code>ci.yml</code> builds the image, fails if a pin drifts and runs <code>make check</code> inside it. When you bump Go, golangci-lint or the docs requirements, update <code>.devcontainer/Dockerfile</code> in the same commit.</p>
 <p>If <code>go</code> fails to download modules with "unknown revision" errors, your <code>GOPROXY</code> is probably <code>direct</code>. Some dependencies resolve only through the module proxy:</p>
 <div class="highlight"><pre><span></span><code><span class="nv">GOPROXY</span><span class="o">=</span>https://proxy.golang.org,direct<span class="w"> </span>make<span class="w"> </span><span class="nb">test</span>
 </code></pre></div>
@@ -1565,7 +1993,7 @@ make<span class="w"> </span><span class="nb">test</span>
 </tr>
 <tr>
 <td><code>make rules-check</code></td>
-<td>Validates <code>rules/sep-*.json</code> and <code>rules/history/*.json</code> against <code>rules/schema.json</code> with check-jsonschema (needs pipx). <code>go test ./internal/match</code> runs the same validation in Go (<code>TestRuleFilesMatchSchema</code>), so <code>make test</code> catches a broken rule file without Python</td>
+<td>Validates <code>rules/sep-*.json</code> and <code>rules/history/*.json</code> against <code>rules/schema.json</code> with <code>check-jsonschema</code> 0.38.2. Uses <code>pipx</code> if installed, otherwise a virtualenv in <code>build/rules-venv</code>, so <code>python3</code> (3.9 or newer, with the <code>venv</code> module) is the only requirement. A missing tool is named in the error. <code>go test ./internal/match</code> runs the same validation in Go (<code>TestRuleFilesMatchSchema</code>), so <code>make test</code> catches a broken rule file without Python</td>
 <td><code>lint</code></td>
 </tr>
 <tr>
@@ -1639,6 +2067,11 @@ make<span class="w"> </span><span class="nb">test</span>
 <td><code>test</code></td>
 </tr>
 <tr>
+<td><code>make docs-serve</code></td>
+<td>Live-preview at http://127.0.0.1:8000 (installs <code>docs/requirements.txt</code> via pip)</td>
+<td>—</td>
+</tr>
+<tr>
 <td><code>make bench</code></td>
 <td>p50/p95 for every API query and the materialized alternative, 1M-claim fixture</td>
 <td>—</td>
@@ -1657,6 +2090,11 @@ make<span class="w"> </span><span class="nb">test</span>
 <td><code>make bench-budget-update</code></td>
 <td>Rewrites the budgets from a fresh run; say why in the commit body</td>
 <td>—</td>
+</tr>
+<tr>
+<td><code>make vuln</code></td>
+<td>Installs and runs <code>govulncheck</code> at the version pinned in <code>.github/workflows/security.yml</code> (<code>v1.8.0</code>) against <code>./...</code></td>
+<td><code>security</code></td>
 </tr>
 </tbody>
 </table>
@@ -1716,6 +2154,48 @@ failure with <code>go test -tags killresume -run TestSyncSurvivesSIGKILL
 </ul>
 <p>Each issue body ends with its complexity and points, for example <strong>Complexity: High (200 points)</strong>.</p>
 <p>To take one, comment on the issue and wait for a maintainer to assign it to you; one assignee per issue. Each issue lists acceptance criteria as checkboxes; a pull request should tick all of them, link the issue, and pass CI. Maintainers review Wave pull requests within 48 hours.</p>
+<h2 id="fuzz-crash-triage">Fuzz crash triage<a class="headerlink" href="#fuzz-crash-triage" title="Permanent link">&para;</a></h2>
+<p>If CI reports a fuzz crash, or you find one locally, follow these steps.</p>
+<h3 id="1-reproduce-the-crash">1. Reproduce the crash<a class="headerlink" href="#1-reproduce-the-crash" title="Permanent link">&para;</a></h3>
+<p>Each fuzz target keeps its corpus and any failing inputs under <code>testdata/fuzz/&lt;FuzzTargetName&gt;/</code>. A failing input file is a plain text file beginning with <code>go test fuzz v1</code>.</p>
+<div class="highlight"><pre><span></span><code><span class="c1"># Run the exact failing input (replace FuzzDecodeMeta and the filename):</span>
+go<span class="w"> </span><span class="nb">test</span><span class="w"> </span>-run<span class="o">=</span>FuzzDecodeMeta/abc123<span class="w"> </span>./pkg/sepmeta/
+</code></pre></div>
+<p>If <code>go test -run</code> does not reproduce it, run the full fuzz target against the seed corpus:</p>
+<div class="highlight"><pre><span></span><code>go<span class="w"> </span><span class="nb">test</span><span class="w"> </span>-fuzz<span class="o">=</span>FuzzDecodeMeta<span class="w"> </span>-fuzztime<span class="o">=</span>30s<span class="w"> </span>./pkg/sepmeta/
+</code></pre></div>
+<h3 id="2-minimize-the-input">2. Minimize the input<a class="headerlink" href="#2-minimize-the-input" title="Permanent link">&para;</a></h3>
+<p>A smaller input is easier to understand and faster to replay. The <code>-fuzzminimize</code> flag does this automatically when Go finds a crash:</p>
+<div class="highlight"><pre><span></span><code>go<span class="w"> </span><span class="nb">test</span><span class="w"> </span>-fuzz<span class="o">=</span>FuzzDecodeMeta<span class="w"> </span>-fuzztime<span class="o">=</span>30s<span class="w"> </span>-fuzzminimize<span class="w"> </span>./pkg/sepmeta/
+</code></pre></div>
+<p>You can also minimize manually: open the failing file in <code>testdata/fuzz/&lt;Target&gt;/</code>, shorten the byte sequence, and re-run until the crash is gone — the last version that crashes is your minimized input.</p>
+<h3 id="3-understand-and-fix-the-bug">3. Understand and fix the bug<a class="headerlink" href="#3-understand-and-fix-the-bug" title="Permanent link">&para;</a></h3>
+<p>Read the panic or error output. Common causes:</p>
+<ul>
+<li>An unchecked length reading LEB128 or a fixed-size field (§5.1 in CLAUDE.md).</li>
+<li>A <code>nil</code> dereference after a partial decode.</li>
+<li>An index out of range when walking XDR entries.</li>
+</ul>
+<p>Write the fix in the smallest change that removes the crash. Keep the code path general: fix the class of bug, not just the one input.</p>
+<h3 id="4-commit-the-regression-case-with-the-fix">4. Commit the regression case with the fix<a class="headerlink" href="#4-commit-the-regression-case-with-the-fix" title="Permanent link">&para;</a></h3>
+<p>Commit both in the <strong>same commit</strong> so that <code>git bisect</code> finds the fix and the regression test together:</p>
+<div class="highlight"><pre><span></span><code><span class="c1"># After minimizing, the input is already in testdata/fuzz/&lt;Target&gt;/ — verify it:</span>
+go<span class="w"> </span><span class="nb">test</span><span class="w"> </span>-run<span class="o">=</span>FuzzDecodeMeta/abc123<span class="w"> </span>./pkg/sepmeta/
+<span class="c1"># Should now pass after your fix.</span>
+
+git<span class="w"> </span>add<span class="w"> </span>pkg/sepmeta/<span class="w">        </span><span class="c1"># the fix</span>
+git<span class="w"> </span>add<span class="w"> </span>testdata/fuzz/<span class="w">      </span><span class="c1"># the regression input</span>
+git<span class="w"> </span>commit<span class="w"> </span>-m<span class="w"> </span><span class="s2">"fix(sepmeta): prevent out-of-bounds read on truncated LEB128</span>
+
+<span class="s2">Fuzz corpus file testdata/fuzz/FuzzDecodeMeta/abc123 triggered a</span>
+<span class="s2">bounds panic when a LEB128 u32 field extended past the end of the</span>
+<span class="s2">input slice. Added a remaining-bytes check before each LEB128 read.</span>
+
+<span class="s2">Closes #&lt;issue&gt;"</span>
+</code></pre></div>
+<p>The commit subject uses <code>fix(&lt;scope&gt;):</code> and the body names the corpus file, the root cause, and the check that now prevents it.</p>
+<h3 id="5-verify-ci-passes">5. Verify CI passes<a class="headerlink" href="#5-verify-ci-passes" title="Permanent link">&para;</a></h3>
+<p>Push the branch. The <code>fuzz-smoke</code> CI job runs every fuzz target for 30 seconds, including all files now in <code>testdata/fuzz/</code>. If the regression file was committed correctly it will be picked up as a seed and must not crash.</p>
 <h2 id="rule-file-pull-requests">Rule-file pull requests<a class="headerlink" href="#rule-file-pull-requests" title="Permanent link">&para;</a></h2>
 <p>A new or changed <code>rules/sep-NNNN.json</code>:</p>
 <ul>
@@ -1748,7 +2228,7 @@ A bump is its own commit, with a test run.</p>
 <tr>
 <td>Go toolchain (build)</td>
 <td>go1.27.5 (GO-2026-7037/7038 and three more fixed; bumped 19 December 2026)</td>
-<td><code>go.mod</code> <code>toolchain</code>, <code>ci.yml</code>, <code>Dockerfile</code></td>
+<td><code>go.mod</code> <code>toolchain</code>, <code>ci.yml</code>, <code>Dockerfile</code>, <code>.devcontainer/Dockerfile</code></td>
 </tr>
 <tr>
 <td>Go language floor</td>
@@ -1778,7 +2258,7 @@ A bump is its own commit, with a test run.</p>
 <tr>
 <td>golangci-lint</td>
 <td>v2.14.0</td>
-<td><code>.github/workflows/ci.yml</code></td>
+<td><code>.github/workflows/ci.yml</code>, <code>.devcontainer/Dockerfile</code></td>
 </tr>
 <tr>
 <td>check-jsonschema</td>
