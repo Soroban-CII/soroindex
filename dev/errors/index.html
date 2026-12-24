@@ -1557,6 +1557,12 @@ success, 1 on error, and 2 when the requested object does not exist.</p>
 <td>Every RPC URL in the failover pool was tried and failed.</td>
 </tr>
 <tr>
+<td><code>rpc_unavailable</code></td>
+<td style="text-align: right;">1</td>
+<td><code>ingest.ErrLedgerOutOfRange</code></td>
+<td>The RPC node kept refusing the next ledger as outside its window after sync rechecked the window five times; usually a node behind a load balancer that is not catching up.</td>
+</tr>
+<tr>
 <td><code>network_mismatch</code></td>
 <td style="text-align: right;">1</td>
 <td><code>rpc.ErrPassphraseMismatch</code></td>
