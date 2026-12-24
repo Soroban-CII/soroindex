@@ -1496,6 +1496,17 @@
 </li>
         
           <li class="md-nav__item">
+  <a href="#trendcount" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        TrendCount
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
   <a href="#rules" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -1511,17 +1522,6 @@
     <span class="md-ellipsis">
       
         RulesetInfo
-      
-    </span>
-  </a>
-  
-</li>
-        
-          <li class="md-nav__item">
-  <a href="#trendcount" class="md-nav__link">
-    <span class="md-ellipsis">
-      
-        TrendCount
       
     </span>
   </a>
@@ -2929,6 +2929,17 @@
 </li>
         
           <li class="md-nav__item">
+  <a href="#trendcount" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        TrendCount
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
   <a href="#rules" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -2944,17 +2955,6 @@
     <span class="md-ellipsis">
       
         RulesetInfo
-      
-    </span>
-  </a>
-  
-</li>
-        
-          <li class="md-nav__item">
-  <a href="#trendcount" class="md-nav__link">
-    <span class="md-ellipsis">
-      
-        TrendCount
       
     </span>
   </a>
@@ -4305,6 +4305,57 @@ Phase 0 report committed with the server's build: <code>report/&lt;network&gt;-t
 <code>report/&lt;network&gt;-summary.json</code> as a single point when no run has written the trend file yet.
 <code>source</code> names the file. It does not read the index. The response has no <code>ETag</code>,
 because a new build can change it at the same index position. Takes only <code>network</code>.</p>
+<table>
+<thead>
+<tr>
+<th>Parameter</th>
+<th>In</th>
+<th>Type</th>
+<th>Required</th>
+<th>Description</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>network</code></td>
+<td>query</td>
+<td>string: <code>mainnet</code>, <code>testnet</code></td>
+<td>no</td>
+<td><code>mainnet</code> or <code>testnet</code>. Required, exactly once, when the server was started with more than one database; a single-network server also accepts its own name.</td>
+</tr>
+</tbody>
+</table>
+<table>
+<thead>
+<tr>
+<th>Status</th>
+<th>Meaning</th>
+<th>Body</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>200</td>
+<td>Adoption history; <code>series</code> is empty and <code>source</code> null when the report holds no run for the network</td>
+<td><code>StatsHistory</code></td>
+</tr>
+<tr>
+<td>400</td>
+<td>Invalid parameter or cursor</td>
+<td><code>Error</code></td>
+</tr>
+<tr>
+<td>429</td>
+<td><code>serve --rate-limit</code> is set and this client IP used its per-minute budget</td>
+<td><code>Error</code>; header <code>Retry-After</code></td>
+</tr>
+<tr>
+<td>500</td>
+<td>Internal server error</td>
+<td><code>Error</code></td>
+</tr>
+</tbody>
+</table>
 <h3 id="get-v1rules"><code>GET /v1/rules</code><a class="headerlink" href="#get-v1rules" title="Permanent link">&para;</a></h3>
 <p>The rule files this server loaded and matches against.</p>
 <p>One entry per rule file in SEP order: the <code>ruleset_version</code> that inferred results
@@ -4341,11 +4392,6 @@ when the server starts. Takes only <code>network</code>.</p>
 </tr>
 </thead>
 <tbody>
-<tr>
-<td>200</td>
-<td>Adoption history; <code>series</code> is empty and <code>source</code> null when the report holds no run for the network</td>
-<td><code>StatsHistory</code></td>
-</tr>
 <tr>
 <td>200</td>
 <td>Loaded rule files</td>
@@ -6059,26 +6105,6 @@ Connection limits and idle timeouts follow the server's settings.</p>
 </table>
 <h4 id="trendsep"><code>TrendSEP</code><a class="headerlink" href="#trendsep" title="Permanent link">&para;</a></h4>
 <p>One SEP's counts at one run</p>
-<h4 id="rules"><code>Rules</code><a class="headerlink" href="#rules" title="Permanent link">&para;</a></h4>
-<table>
-<thead>
-<tr>
-<th>Field</th>
-<th>Type</th>
-<th>Required</th>
-<th>Description</th>
-</tr>
-</thead>
-<tbody>
-<tr>
-<td><code>rules</code></td>
-<td>array of <code>RulesetInfo</code></td>
-<td>yes</td>
-<td></td>
-</tr>
-</tbody>
-</table>
-<h4 id="rulesetinfo"><code>RulesetInfo</code><a class="headerlink" href="#rulesetinfo" title="Permanent link">&para;</a></h4>
 <table>
 <thead>
 <tr>
@@ -6129,6 +6155,44 @@ Connection limits and idle timeouts follow the server's settings.</p>
 </tr>
 <tr>
 <td><code>contracts</code></td>
+<td>integer</td>
+<td>yes</td>
+<td></td>
+</tr>
+</tbody>
+</table>
+<h4 id="rules"><code>Rules</code><a class="headerlink" href="#rules" title="Permanent link">&para;</a></h4>
+<table>
+<thead>
+<tr>
+<th>Field</th>
+<th>Type</th>
+<th>Required</th>
+<th>Description</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>rules</code></td>
+<td>array of <code>RulesetInfo</code></td>
+<td>yes</td>
+<td></td>
+</tr>
+</tbody>
+</table>
+<h4 id="rulesetinfo"><code>RulesetInfo</code><a class="headerlink" href="#rulesetinfo" title="Permanent link">&para;</a></h4>
+<table>
+<thead>
+<tr>
+<th>Field</th>
+<th>Type</th>
+<th>Required</th>
+<th>Description</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>sep</code></td>
 <td>integer</td>
 <td>yes</td>
 <td></td>

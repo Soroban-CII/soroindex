@@ -2511,6 +2511,11 @@ set; another tier, from the flag, the environment or a config file, is an error.
 <td>page size, 1..500</td>
 </tr>
 <tr>
+<td><code>--matched-version</code></td>
+<td>none</td>
+<td>only contracts whose newest implemented version of a SEP is this ruleset version, e.g. sep41-v0.5.2; inferred tier, the default when --tier is not set</td>
+</tr>
+<tr>
 <td><code>--tier</code></td>
 <td><code>declared</code></td>
 <td>declared, inferred, verified or protocol</td>
@@ -3195,6 +3200,11 @@ SIGINT and SIGTERM shut down gracefully. The server does not sync the index.</p>
 <td><code>--metrics</code></td>
 <td>off</td>
 <td>serve Prometheus-text request counts and latency histograms at /metrics</td>
+</tr>
+<tr>
+<td><code>--network-rate-limit</code></td>
+<td>none</td>
+<td>per-network override of --rate-limit, e.g. mainnet=60,testnet=600; a served network not named uses --rate-limit</td>
 </tr>
 <tr>
 <td><code>--rate-limit</code></td>
