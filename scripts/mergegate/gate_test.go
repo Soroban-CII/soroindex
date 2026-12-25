@@ -1,6 +1,7 @@
 package main
 
 import (
+	"slices"
 	"strings"
 	"testing"
 	"time"
@@ -237,13 +238,43 @@ func TestCommittedPolicyIsValid(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if len(c.Approvers) != 1 || c.Approvers[0] != "ciscokwiz" {
-		t.Fatalf("approvers = %v, want only ciscokwiz", c.Approvers)
+	if !slices.Equal(c.Approvers, []string{"ciscokwiz", "CELIAu1"}) {
+		t.Fatalf("approvers = %v, want exactly ciscokwiz and CELIAu1", c.Approvers)
 	}
 	for _, p := range []string{".github/", "scripts/mergegate/"} {
 		if protectedFile(c, []string{p + "x"}) == "" {
 			t.Fatalf("%s is not protected", p)
 		}
+	}
+}
+
+// TestCommittedPolicyMergesOnEachApprover drives the committed policy with a
+// green pull request and a bare /approve from each approver, and from one
+// login that is not an approver, so a typo in merge-gate.json fails here
+// rather than leaving a maintainer's /approve silently ignored.
+func TestCommittedPolicyMergesOnEachApprover(t *testing.T) {
+	c, err := loadConfig("../../.github/merge-gate.json")
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, tc := range []struct {
+		user  string
+		merge bool
+	}{
+		{"ciscokwiz", true},
+		{"CELIAu1", true},
+		{"celiau1", true}, // GitHub logins ignore case
+		{"someone-else", false},
+	} {
+		t.Run(tc.user, func(t *testing.T) {
+			in := base()
+			in.CheckRuns = green(c.RequiredChecks...)
+			in.Comments = []Comment{approveComment(tc.user, t0.Add(time.Hour))}
+			v := Decide(c, in)
+			if v.Merge != tc.merge {
+				t.Fatalf("/approve from %s: merge = %v (%s: %s), want %v", tc.user, v.Merge, v.State, v.Description, tc.merge)
+			}
+		})
 	}
 }
 
