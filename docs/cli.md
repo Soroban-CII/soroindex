@@ -1,6 +1,6 @@
 # CLI reference
 
-The binary is `sep47idx`. Historical outputs below were captured on 7 October 2026. Command captures were refreshed from a Linux build on 9 October 2026 (Go 1.27.2). The `maintenance` captures come from a darwin/arm64 build on 20 November 2026 (Go 1.27.4). The `inspect` captures come from a darwin/arm64 build on 21 November 2026 (Go 1.27.4). The `doctor` and `export` captures come from a linux/amd64 build on 24 November 2026 (Go 1.27.3). The `diff` captures come from a linux/amd64 build on 25 November 2026 (Go 1.27.4). The help listing and every flag table are generated from the binary's own flag definitions by `make cli-docs`; `TestCLIDocsMatchTheBinary` fails when one drifts.
+The binary is `sep47idx`. Historical outputs below were captured on 7 October 2026. Command captures were refreshed from a Linux build on 9 October 2026 (Go 1.27.2). The `maintenance` captures come from a darwin/arm64 build on 20 November 2026 (Go 1.27.4). The `inspect` captures come from a darwin/arm64 build on 21 November 2026 (Go 1.27.4). The `doctor` and `export` captures come from a linux/amd64 build on 24 November 2026 (Go 1.27.3). The `diff` captures come from a linux/amd64 build on 25 November 2026 (Go 1.27.4). The `stats --lag` captures come from a windows/amd64 build on 26 December 2026 (Go 1.27.5). The help listing and every flag table are generated from the binary's own flag definitions by `make cli-docs`; `TestCLIDocsMatchTheBinary` fails when one drifts.
 
 Section-1 man pages for every command are generated from the same built-in
 flag definitions with `make man`. Release archives include them under
@@ -995,8 +995,9 @@ also have no originating ledger. `/v1/stats` returns the same fields.
 
 The JSON also carries `sac`, the breakdown of live Stellar Asset Contracts by
 asset that `GET /v1/stats` serves (see
-[Stellar Asset Contracts](api.md#stellar-asset-contracts)). The captures below
-were recorded before that field was added, so they do not show it.
+[Stellar Asset Contracts](api.md#stellar-asset-contracts)). The two captures
+immediately below were recorded before that field was added, so they do not
+show it; the later `--lag` capture does.
 
 ```text
 $ /workspace/scratch/stage-g/sep47idx stats --db /workspace/scratch/stage-g/testnet.db
@@ -1043,6 +1044,94 @@ $ /workspace/scratch/stage-g/sep47idx stats --db /workspace/scratch/stage-g/test
   "parser_version": "1"
 }
 ```
+
+### A real `--lag` run
+
+Captured on 26 December 2026 from a windows/amd64 build (Go 1.27.5) against
+`https://soroban-testnet.stellar.org`, the testnet default. The index was
+seeded from the first 200 rows of the committed `report/testnet-contracts.csv`
+with `sep47idx sync --network testnet --db ./testnet.db --seed ./seed200.csv`,
+which reported `seeded 200 of 200 contracts (0 not found, 140 archived, 13 hash
+hints differed); fetched 93 wasm; last_ledger 6455040`.
+
+```text
+$ ./sep47idx.exe stats --network testnet --db ./testnet.db --lag
+testnet: last indexed ledger 6455040; 200 stored contracts, 140 archived
+Live: 58 Wasm, 2 Wasm references (0 unresolved), 0 SAC (protocol)
+Declared: 0/60 measured contracts, 0/35 used hashes
+Undeclared SEP-41 gap (inferred, sep41-v0.5.2): 2 contracts, 2 hashes
+Anomalies: map[]
+Wasm fetch retry queue: 0; oldest queued ledger: none
+Limits (recorded by the last sync): wasm 1MiB, section 256KiB, sections 10000, xdr depth 500, xdr base64 64MiB
+Sync: RPC latest ledger 6455043, lag 3 ledgers
+```
+
+```text
+$ ./sep47idx.exe stats --network testnet --db ./testnet.db --lag --json
+{
+  "network": "testnet",
+  "adoption": {
+    "LiveSAC": 0,
+    "LiveWasm": 58,
+    "LiveWasmRef": 2,
+    "WasmRefUnresolved": 0,
+    "MeasuredContracts": 60,
+    "UsedHashes": 35,
+    "DeclaringContracts": 0,
+    "DeclaringUsedHashes": 0,
+    "SEP41ByContract": {
+      "match": 2,
+      "mismatch": 57,
+      "partial": 1
+    },
+    "SEP41ByUsedHash": {
+      "match": 2,
+      "mismatch": 32,
+      "partial": 1
+    },
+    "GapContracts": 2,
+    "GapUsedHashes": 2
+  },
+  "sac": {
+    "native": 0,
+    "issued": 0,
+    "unknown": 0,
+    "top_issuers": []
+  },
+  "anomalies": {},
+  "archived_contracts": 140,
+  "total_contracts": 200,
+  "last_ledger": 6455040,
+  "last_protocol": null,
+  "ruleset_versions": {
+    "40": "sep40-v0.1.0",
+    "41": "sep41-v0.5.2",
+    "44": "sep44-v0.2.1",
+    "50": "sep50-v0.2.0",
+    "56": "sep56-v0.1.2-r1",
+    "61": "sep61-v0.0.1"
+  },
+  "parser_version": "1",
+  "queued_wasm_fetches": 0,
+  "oldest_queued_wasm_ledger": null,
+  "limits": {
+    "max_wasm_bytes": 1048576,
+    "max_section_bytes": 262144,
+    "max_sections": 10000,
+    "max_xdr_depth": 500,
+    "max_xdr_base64_bytes": 67108864
+  },
+  "latest_ledger": 6455044,
+  "lag": 4
+}
+```
+
+The two runs are seconds apart against a live network, so `latest_ledger` moved
+from 6455043 to 6455044 and `lag` from 3 to 4 between them. `last_ledger` is
+the same in both: `stats` makes no network request beyond the tip read, so it
+never advances the stored sync point. The binary is `sep47idx.exe` here because
+the capture is from a Windows build; on Linux and macOS the same command reads
+`./sep47idx`.
 
 ## config check
 
