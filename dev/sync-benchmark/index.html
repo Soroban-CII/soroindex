@@ -1856,7 +1856,7 @@
 <h2 id="top-3-cpu-hotspots">Top 3 CPU Hotspots<a class="headerlink" href="#top-3-cpu-hotspots" title="Permanent link">&para;</a></h2>
 <p>Based on CPU profiling (<code>go tool pprof -text cpu.prof</code>):</p>
 <ol>
-<li>*<em>encoding/base64.(<em>decoder).Read</em></em> - 6.63% (1.58s cumulative, 21.82%)</li>
+<li><strong>encoding/base64.(*decoder).Read</strong> - 6.63% (1.58s cumulative, 21.82%)</li>
 <li>
 <p>Base64 decoding of ledger metadata XDR from RPC responses</p>
 </li>
@@ -1867,19 +1867,19 @@
 <p>Memory copying during XDR decoding</p>
 </li>
 <li>
-<p>*<em>encoding/base64.(<em>Encoding).Decode</em></em> - 3.59% (0.40s cumulative, 5.52%)</p>
+<p><strong>encoding/base64.(*Encoding).Decode</strong> - 3.59% (0.40s cumulative, 5.52%)</p>
 </li>
 <li>
 <p>Base64 decoding of XDR data</p>
 </li>
 <li>
-<p>*<em>encoding/base64.(<em>Encoding).Encode</em></em> - 3.59% (0.27s cumulative, 3.73%)</p>
+<p><strong>encoding/base64.(*Encoding).Encode</strong> - 3.59% (0.27s cumulative, 3.73%)</p>
 </li>
 <li>
 <p>Base64 encoding for RPC request/response</p>
 </li>
 <li>
-<p>*<em>github.com/stellar/go-stellar-sdk/xdr.(<em>ScVal).DecodeFrom</em></em> - 0.83% (2.14s cumulative, 29.56%)</p>
+<p><strong>github.com/stellar/go-stellar-sdk/xdr.(*ScVal).DecodeFrom</strong> - 0.83% (2.14s cumulative, 29.56%)</p>
 </li>
 <li>XDR decoding of ScVal types (heavily used in ledger entry processing)</li>
 </ol>
@@ -1892,25 +1892,25 @@
 <p>Slice growth during XDR decoding</p>
 </li>
 <li>
-<p>*<em>encoding/base64.(<em>Encoding).EncodeToString</em></em> - 17.02% (432.10 MB)</p>
+<p><strong>encoding/base64.(*Encoding).EncodeToString</strong> - 17.02% (432.10 MB)</p>
 </li>
 <li>
 <p>Base64 encoding of XDR data</p>
 </li>
 <li>
-<p>*<em>github.com/stellar/go-stellar-sdk/xdr.(<em>ScMap).DecodeFrom</em></em> - 16.24% (412.30 MB flat, 26.99% cumulative)</p>
+<p><strong>github.com/stellar/go-stellar-sdk/xdr.(*ScMap).DecodeFrom</strong> - 16.24% (412.30 MB flat, 26.99% cumulative)</p>
 </li>
 <li>
 <p>Decoding of ScMap (key-value maps in contract events/storage)</p>
 </li>
 <li>
-<p>*<em>github.com/stellar/go-stellar-sdk/xdr.(<em>ScVec).DecodeFrom</em></em> - 12.41% (315.10 MB flat, 25.02% cumulative)</p>
+<p><strong>github.com/stellar/go-stellar-sdk/xdr.(*ScVec).DecodeFrom</strong> - 12.41% (315.10 MB flat, 25.02% cumulative)</p>
 </li>
 <li>
 <p>Decoding of ScVec (vectors/arrays in XDR)</p>
 </li>
 <li>
-<p>*<em>github.com/stellar/go-stellar-sdk/xdr.(<em>ContractEventV0).DecodeFrom</em></em> - 5.85% (148.56 MB flat, 12.12% cumulative)</p>
+<p><strong>github.com/stellar/go-stellar-sdk/xdr.(*ContractEventV0).DecodeFrom</strong> - 5.85% (148.56 MB flat, 12.12% cumulative)</p>
 </li>
 <li>Contract event decoding</li>
 </ol>
