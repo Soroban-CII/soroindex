@@ -220,12 +220,18 @@ job. To see what it would do without changing anything:
 GH_TOKEN=$(gh auth token) go run ./scripts/mergegate -all -dry-run -repo Soroban-CII/soroindex
 ```
 
-GitHub's own rules still apply. If branch protection requires an approving
-review, a `/approve` comment alone cannot merge: GitHub refuses and the gate
-sets `auto-merge` to `error` with GitHub's reason. Either approve with a review,
-or set required approvals to 0 and make `auto-merge` a required check, so the
-gate's status carries the approval. Merges made with `GITHUB_TOKEN` do not start
-the push workflows on `main`; add a `MERGE_GATE_TOKEN` secret (a GitHub App or
+The approvers are `ciscokwiz` and `CELIAu1`.
+
+GitHub's own rules still apply. Branch protection on `main`
+(`scripts/repo-settings.sh`) requires five checks: `lint`, `test`,
+`fuzz-smoke`, `build` and `auto-merge`, with 0 required approvals. The approval
+lives in `auto-merge`: the gate sets it to success only after an approver
+approved the head commit and every check passed, including the gate's own
+`required_checks` (the supply-chain and malware scans among them). If branch
+protection still asks for an approving review, a `/approve` comment alone
+cannot merge: GitHub refuses and the gate sets `auto-merge` to `error` with
+GitHub's reason. Merges made with `GITHUB_TOKEN` do not start the push
+workflows on `main`; add a `MERGE_GATE_TOKEN` secret (a GitHub App or
 fine-grained token with contents, pull requests and statuses write) to fix that.
 
 ## Monthly

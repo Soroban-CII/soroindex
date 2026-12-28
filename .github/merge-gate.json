@@ -1,5 +1,5 @@
 {
-  "approvers": ["ciscokwiz"],
+  "approvers": ["ciscokwiz", "CELIAu1"],
   "required_checks": [
     "lint",
     "test",

@@ -2,6 +2,11 @@
 
 ## Unreleased
 
+- The merge gate accepts `/approve` (or an approving review) from `CELIAu1`
+  as well as `ciscokwiz`. `scripts/repo-settings.sh` now requires five checks
+  on `main` (`lint`, `test`, `fuzz-smoke`, `build`, `auto-merge`) with 0
+  required approvals, so an approver's `/approve` lets the gate merge; the
+  gate itself still requires the supply-chain and malware scans.
 - Add the merge gate (`.github/workflows/merge-gate.yml`, `scripts/mergegate`).
   It posts an `auto-merge` status on open pull requests and merges one with a
   merge commit once every check passed and an approver in

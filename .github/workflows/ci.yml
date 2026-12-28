@@ -1,7 +1,7 @@
-# CI for sep47idx. The checks lint, test, fuzz-smoke, build and
-# merge-gate-self-test are required in branch protection
-# (scripts/repo-settings.sh) and by the merge gate (.github/merge-gate.json);
-# renaming one here means updating both in the same commit.
+# CI for sep47idx. The checks lint, test, fuzz-smoke and build are required
+# in branch protection (scripts/repo-settings.sh), and with
+# merge-gate-self-test by the merge gate (.github/merge-gate.json); renaming
+# one here means updating both in the same commit.
 name: ci
 
 on:
