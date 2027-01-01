@@ -1,103 +1,238 @@
 {
   "network": "testnet",
-  "generated_at": "2026-10-07T06:37:37Z",
-  "latest_ledger": 5066292,
+  "generated_at": "2027-01-01T13:12:40Z",
+  "latest_ledger": 6557099,
   "parser_version": "1",
   "ruleset_versions": [
-    "sep41-v0.5.2"
+    "sep40-v0.1.0",
+    "sep41-v0.5.2",
+    "sep44-v0.2.1",
+    "sep50-v0.2.0",
+    "sep56-v0.1.2-r1",
+    "sep61-v0.0.1"
   ],
-  "method": "Sample, not a census: Hubble does not cover testnet. The RPC retention window (ledgers 4944777–5065736) was split into 20 equal strata; each was scanned from its start with getLedgers until it gave its share of contracts not seen before. A contract enters the sample when its instance entry is created or updated in a scanned ledger, so active contracts are more likely to be drawn than idle ones. Each sampled contract's current instance was then read with getLedgerEntries. By-hash rates are over the distinct hashes the sampled contracts run.",
+  "method": "Sample, not a census: Hubble does not cover testnet. The RPC retention window (ledgers 6436117–6557076) was split into 20 equal strata; each was scanned from its start with getLedgers until it gave its share of contracts not seen before. A contract enters the sample when its instance entry is created or updated in a scanned ledger, so active contracts are more likely to be drawn than idle ones. Each sampled contract's current instance was then read with getLedgerEntries. By-hash rates are over the distinct hashes the sampled contracts run. Every stratum gives the same number of contracts whatever its size, so the by-contract rate weights each sampled contract by the contracts its stratum is estimated to hold (the new contracts its scanned ledgers touched, scaled to its retained ledgers) per contract it gave, and its 95% Wilson interval is taken at Kish's effective sample size. In simulation (TestSampleIntervalCoverage: nine populations of 300 to 21,000 contracts, declare rates from 0% to 30% including rates spread over strata of unequal size, 1,000 runs each, fixed seed) the interval covered the true rate in 94.0% to 100.0% of runs; the unweighted pooled interval used before covered it in 57.8% of runs where the rate differed between strata of unequal size.",
   "limits": {
     "MaxWasmBytes": 1048576,
     "MaxSectionBytes": 262144,
     "MaxSections": 10000,
-    "MaxXDRDepth": 500
+    "MaxXDRDepth": 500,
+    "MaxTypeEntries": 10000,
+    "MaxTypeNameLen": 1024
   },
   "contracts": {
     "total": 2000,
-    "sac": 112,
-    "wasm": 1842,
-    "wasm_ref": 9,
-    "wasm_ref_distinct_refs": 9,
+    "sac": 115,
+    "wasm": 1791,
+    "wasm_ref": 66,
+    "wasm_ref_distinct_refs": 25,
     "wasm_ref_unresolved": 0,
-    "archived_instances": 37,
+    "archived_instances": 28,
     "instance_decode_errors": 0,
-    "measured": 1775
+    "measured": 1844
   },
   "hashes": {
     "code_entries": 0,
     "code_deleted": 0,
-    "population": 505,
-    "archived": 26,
-    "measured": 479,
-    "parse_ok": 479,
+    "population": 565,
+    "archived": 5,
+    "measured": 560,
+    "parse_ok": 560,
     "parse_partial": 0,
     "parse_error": 0,
-    "used_by_a_contract": 479
+    "used_by_a_contract": 560
   },
   "declares_any": {
     "by_hash": {
       "n": 0,
-      "of": 479,
+      "of": 560,
       "pct": 0
     },
     "by_contract": {
       "n": 0,
-      "of": 1775,
+      "of": 1844,
       "pct": 0
+    },
+    "by_contract_weighted": {
+      "pct": 0,
+      "effective_n": 1355.987793213033
     },
     "wilson95_by_contract": {
       "low_pct": 0,
-      "high_pct": 0.21595284962836822
-    }
-,
+      "high_pct": 0.2824956747289363
+    },
     "wilson95_by_hash": {
       "low_pct": 0,
-      "high_pct": 0.7955942370973311
+      "high_pct": 0.6813012346996886
     }
   },
   "with_spec_by_hash": {
-    "n": 479,
-    "of": 479,
+    "n": 560,
+    "of": 560,
     "pct": 100
   },
   "per_sep": [],
+  "inferred_per_sep": [
+    {
+      "sep": 40,
+      "hashes": 24,
+      "contracts": 64
+    },
+    {
+      "sep": 41,
+      "hashes": 22,
+      "contracts": 96
+    },
+    {
+      "sep": 44,
+      "hashes": 0,
+      "contracts": 0
+    },
+    {
+      "sep": 50,
+      "hashes": 0,
+      "contracts": 0
+    },
+    {
+      "sep": 56,
+      "hashes": 1,
+      "contracts": 1
+    },
+    {
+      "sep": 61,
+      "hashes": 0,
+      "contracts": 0
+    }
+  ],
   "anomalies": [],
+  "top_hashes": [
+    {
+      "hash": "c514d35ea67eaea9bfc1fb3327854c0c06111bc1ddebd4fe217c504c1004b9e1",
+      "contracts": 133,
+      "share_pct_of_contracts": 7.212581344902386,
+      "declared_seps": [],
+      "sep41_status": "mismatch",
+      "sep41_ok_count": 0,
+      "ruleset_version": "sep41-v0.5.2"
+    },
+    {
+      "hash": "c1929af5ea5efb93f4fdaf1f7abd179884be34386aa138bf4656da5085c91734",
+      "contracts": 118,
+      "share_pct_of_contracts": 6.399132321041215,
+      "declared_seps": [],
+      "sep41_status": "mismatch",
+      "sep41_ok_count": 0,
+      "ruleset_version": "sep41-v0.5.2"
+    },
+    {
+      "hash": "4f6510396d25784e6526502f6863aae6563ecd0e78ce6ce6c3fcb9e5f051be73",
+      "contracts": 77,
+      "share_pct_of_contracts": 4.1757049891540134,
+      "declared_seps": [],
+      "sep41_status": "mismatch",
+      "sep41_ok_count": 0,
+      "ruleset_version": "sep41-v0.5.2"
+    },
+    {
+      "hash": "fa38b9328d4788e489638a7d65b87cfdd5432a47bcb9d1bce1a5cf3201b0ab78",
+      "contracts": 59,
+      "share_pct_of_contracts": 3.1995661605206074,
+      "declared_seps": [],
+      "sep41_status": "mismatch",
+      "sep41_ok_count": 0,
+      "ruleset_version": "sep41-v0.5.2"
+    },
+    {
+      "hash": "8e9f12ca88aa575eaa28fd959f124eeceb636a3bf28d053254ae1a3ed3f60b3d",
+      "contracts": 47,
+      "share_pct_of_contracts": 2.5488069414316703,
+      "declared_seps": [],
+      "sep41_status": "partial",
+      "sep41_ok_count": 8,
+      "ruleset_version": "sep41-v0.5.2"
+    },
+    {
+      "hash": "f76011e90917459fb93de80d09ee5be50836f129fb55852feb2d125f826521b9",
+      "contracts": 47,
+      "share_pct_of_contracts": 2.5488069414316703,
+      "declared_seps": [],
+      "sep41_status": "mismatch",
+      "sep41_ok_count": 0,
+      "ruleset_version": "sep41-v0.5.2"
+    },
+    {
+      "hash": "26a5cc00ea10b2444c43d46481507bafa4536a90e32065169b8c6df8907aab3b",
+      "contracts": 31,
+      "share_pct_of_contracts": 1.6811279826464207,
+      "declared_seps": [],
+      "sep41_status": "mismatch",
+      "sep41_ok_count": 0,
+      "ruleset_version": "sep41-v0.5.2"
+    },
+    {
+      "hash": "8447525edd62f72ffaf52136358034657ea0511a8fec1cd0ebde649f86cca464",
+      "contracts": 31,
+      "share_pct_of_contracts": 1.6811279826464207,
+      "declared_seps": [],
+      "sep41_status": "match",
+      "sep41_ok_count": 10,
+      "ruleset_version": "sep41-v0.5.2"
+    },
+    {
+      "hash": "a41fc53d6753b6c04eb15b021c55052366a4c8e0e21bc72700f461264ec1350e",
+      "contracts": 27,
+      "share_pct_of_contracts": 1.4642082429501084,
+      "declared_seps": [],
+      "sep41_status": "mismatch",
+      "sep41_ok_count": 0,
+      "ruleset_version": "sep41-v0.5.2"
+    },
+    {
+      "hash": "3b4b313993f0fb385fb3a1ed611f2dbcf5033b56499b1bb81fefd5f1e9347e10",
+      "contracts": 25,
+      "share_pct_of_contracts": 1.3557483731019522,
+      "declared_seps": [],
+      "sep41_status": "mismatch",
+      "sep41_ok_count": 0,
+      "ruleset_version": "sep41-v0.5.2"
+    }
+  ],
+  "top_hashes_limit": 10,
   "sep41": {
     "status": {
       "match": {
-        "hashes": 17,
-        "contracts": 100
+        "hashes": 22,
+        "contracts": 96
       },
       "mismatch": {
-        "hashes": 441,
-        "contracts": 1510
+        "hashes": 520,
+        "contracts": 1660
       },
       "no_spec": {
         "hashes": 0,
         "contracts": 0
       },
       "partial": {
-        "hashes": 21,
-        "contracts": 165
+        "hashes": 18,
+        "contracts": 88
       }
     },
     "ok_histogram": [
-      405,
-      24,
+      448,
+      60,
       6,
       0,
       6,
+      5,
+      0,
+      0,
+      11,
       2,
-      0,
-      0,
-      15,
-      4,
-      17
+      22
     ],
     "undeclared_gap": {
-      "hashes": 17,
-      "contracts": 100
+      "hashes": 22,
+      "contracts": 96
     },
     "declared_41_by_status": {
       "match": {
@@ -121,17 +256,239 @@
   "used_hashes": {
     "declaring": 0,
     "sep41_status": {
-      "match": 17,
-      "mismatch": 441,
-      "partial": 21
+      "match": 22,
+      "mismatch": 520,
+      "partial": 18
     },
-    "undeclared_gap": 17
+    "undeclared_gap": 22
+  },
+  "exec_refs": {
+    "owners": 16,
+    "references": 25,
+    "contracts": 66,
+    "resolved": 25,
+    "missing": 0,
+    "archived": 0,
+    "fanout": [
+      {
+        "min": 1,
+        "max": 1,
+        "references": 21,
+        "contracts": 21
+      },
+      {
+        "min": 2,
+        "max": 9,
+        "references": 2,
+        "contracts": 6
+      },
+      {
+        "min": 10,
+        "max": 99,
+        "references": 2,
+        "contracts": 39
+      },
+      {
+        "min": 100,
+        "max": 999,
+        "references": 0,
+        "contracts": 0
+      },
+      {
+        "min": 1000,
+        "max": 0,
+        "references": 0,
+        "contracts": 0
+      }
+    ],
+    "top": [
+      {
+        "owner": "CB2RVHXSWI6OTAD3KJGCUHPLHNR2GIK5U26LNV6AX4FVHZERB4XV2FXW",
+        "tag": "market_v1",
+        "contracts": 25,
+        "status": "resolved",
+        "wasm_hash": "3b4b313993f0fb385fb3a1ed611f2dbcf5033b56499b1bb81fefd5f1e9347e10",
+        "declared_seps": [],
+        "sep41_inferred": "mismatch"
+      },
+      {
+        "owner": "CDD3G6M2JSJLXBYLY4N6WLWVU2LB5UGPSKFO5ZV4M6BMYQY555Q6FA46",
+        "tag": "amm.constant",
+        "contracts": 14,
+        "status": "resolved",
+        "wasm_hash": "46be48a3a3767b2f3e5fd8e5aba2f89a7f3d83ce6304ab5cf237ffebd5350657",
+        "declared_seps": [],
+        "sep41_inferred": "mismatch"
+      },
+      {
+        "owner": "CDD3G6M2JSJLXBYLY4N6WLWVU2LB5UGPSKFO5ZV4M6BMYQY555Q6FA46",
+        "tag": "amm.concentrated",
+        "contracts": 3,
+        "status": "resolved",
+        "wasm_hash": "9d0df191ce4e20e511aeec7e9d64f7570ae0220f39db1158857b7de7689173ff",
+        "declared_seps": [],
+        "sep41_inferred": "mismatch"
+      },
+      {
+        "owner": "CDFUVRXENYHX3CLJ3J4HAVL2IQ6LSK2T2HGRTJP4UW45QKW6WLPEHZJG",
+        "tag": "veto-vault",
+        "contracts": 3,
+        "status": "resolved",
+        "wasm_hash": "2d7fcc608fd6c237c41cdd5adfc1eb447192ea043b60459b31d78c18de7663c6",
+        "declared_seps": [],
+        "sep41_inferred": "mismatch"
+      },
+      {
+        "owner": "CAPIO7JFMXLQO6QCN467FWGJMLXQSKD7DCOMWDMI432OU27LYZTYU3RM",
+        "tag": "verifier",
+        "contracts": 1,
+        "status": "resolved",
+        "wasm_hash": "9427e3dd71fb29115c6f0efdf2f703b32fec566b151421f991c3b4e248ebb1f7",
+        "declared_seps": [],
+        "sep41_inferred": "mismatch"
+      },
+      {
+        "owner": "CAQNKSAIVMGT5W5FKZMVPQJI5CGHGTR7Q6EFH245CARWDDRTRX4ZENUE",
+        "tag": "canary",
+        "contracts": 1,
+        "status": "resolved",
+        "wasm_hash": "15763a74ac57024ef99fd71945d16ff4784dbc570edab166314db42e1dc1b631",
+        "declared_seps": [],
+        "sep41_inferred": "mismatch"
+      },
+      {
+        "owner": "CAQNKSAIVMGT5W5FKZMVPQJI5CGHGTR7Q6EFH245CARWDDRTRX4ZENUE",
+        "tag": "prod",
+        "contracts": 1,
+        "status": "resolved",
+        "wasm_hash": "15763a74ac57024ef99fd71945d16ff4784dbc570edab166314db42e1dc1b631",
+        "declared_seps": [],
+        "sep41_inferred": "mismatch"
+      },
+      {
+        "owner": "CAU2HHSGN4M3WOWGPNUHN7FD3UTI32ODB53HXW5T7W526LFUGAHGQKUV",
+        "tag": "canary",
+        "contracts": 1,
+        "status": "resolved",
+        "wasm_hash": "d3f05509d9bc9f9be3dbc664beafc6454288f2625918395c91cb1bdf860c8f8f",
+        "declared_seps": [],
+        "sep41_inferred": "mismatch"
+      },
+      {
+        "owner": "CAU2HHSGN4M3WOWGPNUHN7FD3UTI32ODB53HXW5T7W526LFUGAHGQKUV",
+        "tag": "prod",
+        "contracts": 1,
+        "status": "resolved",
+        "wasm_hash": "d3f05509d9bc9f9be3dbc664beafc6454288f2625918395c91cb1bdf860c8f8f",
+        "declared_seps": [],
+        "sep41_inferred": "mismatch"
+      },
+      {
+        "owner": "CB4SWBGAQHHTCF4AUM24VWTFDADO5YHNHU4672GEFGCDJ3JREV7DTURN",
+        "tag": "canary",
+        "contracts": 1,
+        "status": "resolved",
+        "wasm_hash": "d3f05509d9bc9f9be3dbc664beafc6454288f2625918395c91cb1bdf860c8f8f",
+        "declared_seps": [],
+        "sep41_inferred": "mismatch"
+      },
+      {
+        "owner": "CB4SWBGAQHHTCF4AUM24VWTFDADO5YHNHU4672GEFGCDJ3JREV7DTURN",
+        "tag": "prod",
+        "contracts": 1,
+        "status": "resolved",
+        "wasm_hash": "d3f05509d9bc9f9be3dbc664beafc6454288f2625918395c91cb1bdf860c8f8f",
+        "declared_seps": [],
+        "sep41_inferred": "mismatch"
+      },
+      {
+        "owner": "CBHILBA7IW543AA7QV47AU33MDSULQWJ4SYWOZ5574WX4P2XJU2B7HSW",
+        "tag": "oz",
+        "contracts": 1,
+        "status": "resolved",
+        "wasm_hash": "0b28f97bdfdba510f1e0c809a8571438614b14b157235fa3813ff4c36cefb08c",
+        "declared_seps": [],
+        "sep41_inferred": "mismatch"
+      },
+      {
+        "owner": "CC223STZMRMDNOT76WZ5GSKEDZSQUQB7GTU4EONDX3BPSWTSWEHCTTVE",
+        "tag": "canary",
+        "contracts": 1,
+        "status": "resolved",
+        "wasm_hash": "15763a74ac57024ef99fd71945d16ff4784dbc570edab166314db42e1dc1b631",
+        "declared_seps": [],
+        "sep41_inferred": "mismatch"
+      },
+      {
+        "owner": "CC223STZMRMDNOT76WZ5GSKEDZSQUQB7GTU4EONDX3BPSWTSWEHCTTVE",
+        "tag": "prod",
+        "contracts": 1,
+        "status": "resolved",
+        "wasm_hash": "15763a74ac57024ef99fd71945d16ff4784dbc570edab166314db42e1dc1b631",
+        "declared_seps": [],
+        "sep41_inferred": "mismatch"
+      },
+      {
+        "owner": "CCA2X2Z45JLWD2GUNPYOC665N375Y2TMQMCJWFYZH2WFBMJRMS6ELO7R",
+        "tag": "oz",
+        "contracts": 1,
+        "status": "resolved",
+        "wasm_hash": "0b28f97bdfdba510f1e0c809a8571438614b14b157235fa3813ff4c36cefb08c",
+        "declared_seps": [],
+        "sep41_inferred": "mismatch"
+      },
+      {
+        "owner": "CCIMHCZUKXD3O6F2KAPLBIZ2LFZPWFWGBJEFZG5YOED4RMAFKFQNO454",
+        "tag": "oz-smart-account",
+        "contracts": 1,
+        "status": "resolved",
+        "wasm_hash": "0b28f97bdfdba510f1e0c809a8571438614b14b157235fa3813ff4c36cefb08c",
+        "declared_seps": [],
+        "sep41_inferred": "mismatch"
+      },
+      {
+        "owner": "CD54CI7F54QYVLERPXYC7VO5Q63ZF7EVCXBG4HT42BGLEFPZF5TA2B67",
+        "tag": "canary",
+        "contracts": 1,
+        "status": "resolved",
+        "wasm_hash": "15763a74ac57024ef99fd71945d16ff4784dbc570edab166314db42e1dc1b631",
+        "declared_seps": [],
+        "sep41_inferred": "mismatch"
+      },
+      {
+        "owner": "CD54CI7F54QYVLERPXYC7VO5Q63ZF7EVCXBG4HT42BGLEFPZF5TA2B67",
+        "tag": "prod",
+        "contracts": 1,
+        "status": "resolved",
+        "wasm_hash": "15763a74ac57024ef99fd71945d16ff4784dbc570edab166314db42e1dc1b631",
+        "declared_seps": [],
+        "sep41_inferred": "mismatch"
+      },
+      {
+        "owner": "CDAVGU4JT5HFQSYQNK7RH3ZHY65PI64KVTEDSGI5XUYZJI3KAD35A4NJ",
+        "tag": "oz",
+        "contracts": 1,
+        "status": "resolved",
+        "wasm_hash": "0b28f97bdfdba510f1e0c809a8571438614b14b157235fa3813ff4c36cefb08c",
+        "declared_seps": [],
+        "sep41_inferred": "mismatch"
+      },
+      {
+        "owner": "CDC6SOWH4CIEOFPHG3Y6GS25M3ZMGWVCKOAAAOBFAN2WRJIQAS6VOB2J",
+        "tag": "canary",
+        "contracts": 1,
+        "status": "resolved",
+        "wasm_hash": "d3f05509d9bc9f9be3dbc664beafc6454288f2625918395c91cb1bdf860c8f8f",
+        "declared_seps": [],
+        "sep41_inferred": "mismatch"
+      }
+    ]
   },
   "sample": {
-    "OldestLedger": 4944777,
-    "LatestLedger": 5065736,
+    "OldestLedger": 6436117,
+    "LatestLedger": 6557076,
     "Strata": 20,
-    "LedgersScanned": 19600,
+    "LedgersScanned": 1560,
     "PerStratum": [
       100,
       100,
@@ -154,6 +511,220 @@
       100,
       100
     ],
-    "SkippedEntries": 0
+    "SkippedEntries": 0,
+    "per_stratum_ledgers_scanned": [
+      20,
+      30,
+      60,
+      80,
+      140,
+      80,
+      50,
+      60,
+      100,
+      40,
+      60,
+      50,
+      40,
+      130,
+      50,
+      120,
+      150,
+      60,
+      140,
+      100
+    ],
+    "per_stratum_ledgers_retained": [
+      6048,
+      6048,
+      6048,
+      6048,
+      6048,
+      6048,
+      6048,
+      6048,
+      6048,
+      6048,
+      6048,
+      6048,
+      6048,
+      6048,
+      6048,
+      6048,
+      6048,
+      6048,
+      6048,
+      6048
+    ],
+    "per_stratum_contracts_encountered": [
+      110,
+      114,
+      123,
+      104,
+      103,
+      119,
+      103,
+      122,
+      104,
+      111,
+      118,
+      106,
+      101,
+      100,
+      102,
+      105,
+      101,
+      102,
+      102,
+      102
+    ]
+  },
+  "cohort_stats": {
+    "by_unique_hash": [
+      {
+        "from_ledger": 0,
+        "to_ledger": 0,
+        "date_range": "cohort 8/10 (approx year 2019)",
+        "hashes": 56,
+        "contracts": 346
+      },
+      {
+        "from_ledger": 0,
+        "to_ledger": 0,
+        "date_range": "cohort 4/10 (approx year 2019)",
+        "hashes": 56,
+        "contracts": 228
+      },
+      {
+        "from_ledger": 0,
+        "to_ledger": 0,
+        "date_range": "cohort 10/10 (approx year 2019)",
+        "hashes": 56,
+        "contracts": 214
+      },
+      {
+        "from_ledger": 0,
+        "to_ledger": 0,
+        "date_range": "cohort 6/10 (approx year 2019)",
+        "hashes": 56,
+        "contracts": 184
+      },
+      {
+        "from_ledger": 0,
+        "to_ledger": 0,
+        "date_range": "cohort 3/10 (approx year 2019)",
+        "hashes": 56,
+        "contracts": 176
+      },
+      {
+        "from_ledger": 0,
+        "to_ledger": 0,
+        "date_range": "cohort 2/10 (approx year 2019)",
+        "hashes": 56,
+        "contracts": 171
+      },
+      {
+        "from_ledger": 0,
+        "to_ledger": 0,
+        "date_range": "cohort 7/10 (approx year 2019)",
+        "hashes": 56,
+        "contracts": 149
+      },
+      {
+        "from_ledger": 0,
+        "to_ledger": 0,
+        "date_range": "cohort 9/10 (approx year 2019)",
+        "hashes": 56,
+        "contracts": 141
+      },
+      {
+        "from_ledger": 0,
+        "to_ledger": 0,
+        "date_range": "cohort 1/10 (approx year 2019)",
+        "hashes": 56,
+        "contracts": 134
+      },
+      {
+        "from_ledger": 0,
+        "to_ledger": 0,
+        "date_range": "cohort 5/10 (approx year 2019)",
+        "hashes": 56,
+        "contracts": 101
+      }
+    ],
+    "by_contract": [
+      {
+        "from_ledger": 0,
+        "to_ledger": 0,
+        "date_range": "cohort 8/10 (approx year 2019)",
+        "hashes": 56,
+        "contracts": 346
+      },
+      {
+        "from_ledger": 0,
+        "to_ledger": 0,
+        "date_range": "cohort 4/10 (approx year 2019)",
+        "hashes": 56,
+        "contracts": 228
+      },
+      {
+        "from_ledger": 0,
+        "to_ledger": 0,
+        "date_range": "cohort 10/10 (approx year 2019)",
+        "hashes": 56,
+        "contracts": 214
+      },
+      {
+        "from_ledger": 0,
+        "to_ledger": 0,
+        "date_range": "cohort 6/10 (approx year 2019)",
+        "hashes": 56,
+        "contracts": 184
+      },
+      {
+        "from_ledger": 0,
+        "to_ledger": 0,
+        "date_range": "cohort 3/10 (approx year 2019)",
+        "hashes": 56,
+        "contracts": 176
+      },
+      {
+        "from_ledger": 0,
+        "to_ledger": 0,
+        "date_range": "cohort 2/10 (approx year 2019)",
+        "hashes": 56,
+        "contracts": 171
+      },
+      {
+        "from_ledger": 0,
+        "to_ledger": 0,
+        "date_range": "cohort 7/10 (approx year 2019)",
+        "hashes": 56,
+        "contracts": 149
+      },
+      {
+        "from_ledger": 0,
+        "to_ledger": 0,
+        "date_range": "cohort 9/10 (approx year 2019)",
+        "hashes": 56,
+        "contracts": 141
+      },
+      {
+        "from_ledger": 0,
+        "to_ledger": 0,
+        "date_range": "cohort 1/10 (approx year 2019)",
+        "hashes": 56,
+        "contracts": 134
+      },
+      {
+        "from_ledger": 0,
+        "to_ledger": 0,
+        "date_range": "cohort 5/10 (approx year 2019)",
+        "hashes": 56,
+        "contracts": 101
+      }
+    ],
+    "unknown_hashes": 0,
+    "unknown_contracts": 0
   }
 }
